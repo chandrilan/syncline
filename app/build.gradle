@@ -121,14 +121,14 @@ android {
     buildTypes {
         getByName("release") {
             // Fork build: own id and name, so it installs next to the official app.
-            applicationIdSuffix = ".bisync"
+            applicationIdSuffix = ".chandrilan"
             versionNameSuffix = "-bisync." + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
             // A different icon than the official app, as the README asks of forks.
             manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher_debug"
             manifestPlaceholders["appIconRound"] = "@mipmap/ic_launcher_debug_round"
-            buildConfigField "java.lang.String", "VCP_AUTHORITY", "\"" + defaultConfig.applicationId + ".bisync.vcp\"";
-            resValue("string", "app_name", "RS Bisync")
-            resValue("string", "app_short_name", "RS Bisync")
+            buildConfigField "java.lang.String", "VCP_AUTHORITY", "\"" + defaultConfig.applicationId + ".chandrilan.vcp\"";
+            resValue("string", "app_name", "Round Sync")
+            resValue("string", "app_short_name", "Round Sync")
         }
         getByName("debug") {
             applicationIdSuffix = ".debug"
