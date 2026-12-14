@@ -19,6 +19,9 @@ jobs:
           cache: gradle
       - name: Run Linter
         run: ./gradlew lint -x :rclone:buildAll
+      - name: Print lint errors
+        if: failure()
+        run: grep -h -A12 'severity="Error"' */build/reports/lint-results*.xml | grep -E 'id=|message=|file=|line=' || true
       - name: Upload Reports
         if: always()
         uses: actions/upload-artifact@v4
