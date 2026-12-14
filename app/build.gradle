@@ -5,7 +5,9 @@ apply plugin: 'kotlinx-serialization'
 android {
     signingConfigs {
         release {
-            keyAlias 'fdroid'
+            keyAlias System.getenv('KEY_ALIAS') ?: 'fdroid'
+            storePassword System.getenv('KEYSTORE_PASSWORD')
+            keyPassword System.getenv('KEYSTORE_PASSWORD')
             storeFile file('.config/android/roundsync.keystore')
         }
     }
@@ -116,6 +118,14 @@ android {
     }
 
     buildTypes {
+        getByName("release") {
+            // Fork build: own id and name, so it installs next to the official app.
+            applicationIdSuffix = ".bisync"
+            versionNameSuffix = "-bisync"
+            buildConfigField "java.lang.String", "VCP_AUTHORITY", "\"" + defaultConfig.applicationId + ".bisync.vcp\"";
+            resValue("string", "app_name", "RS Bisync")
+            resValue("string", "app_short_name", "RS Bisync")
+        }
         getByName("debug") {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-DEBUG"
