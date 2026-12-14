@@ -1,6 +1,6 @@
 # Roadmap (Fork mit Bisync)
 
-Stand: 14.12.2026. Branch `release`. Erledigtes abhaken.
+Stand: 14.12.2026. Entwicklung auf `master`. Erledigtes abhaken.
 
 ## Dringend (vor der Nutzung mit echten Daten)
 
@@ -9,7 +9,7 @@ Stand: 14.12.2026. Branch `release`. Erledigtes abhaken.
       (offenes Risiko: die App setzt `RCLONE_LOCAL_NO_SET_MODTIME`, Bisync vergleicht Änderungszeiten)
 - [ ] Bisync: Ändern, Anlegen, Löschen und Konflikt auf beiden Seiten testen; Abbruch mitten im Lauf
 - [ ] Grundfunktionen testen (Remote anlegen, Copy/Sync, Dateien ansehen): rclone sprang von 1.71.0 auf 1.76.1
-- [ ] GitHub-Konto mit Zwei-Faktor-Anmeldung schützen (der Signaturschlüssel liegt in den Secrets)
+- [x] GitHub-Konto mit Zwei-Faktor-Anmeldung schützen (der Signaturschlüssel liegt in den Secrets)
 
 ## Bald
 
