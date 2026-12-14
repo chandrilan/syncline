@@ -60,8 +60,10 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
-        gh release create "bisync-${{ github.run_number }}" app/build/outputs/apk/oss/release/*.apk \
-          --draft --target "${{ github.sha }}" --title "Round Sync bisync ${{ github.run_number }}" \
+        BASE="$(sed -n "s/^ *versionName '\(.*\)'.*/\1/p" app/build.gradle)"
+        VERSION="${BASE}-bisync.${{ github.run_number }}"
+        gh release create "v${VERSION}" app/build/outputs/apk/oss/release/*.apk \
+          --draft --target "${{ github.sha }}" --title "Round Sync ${VERSION}" \
           --notes "Unofficial fork build with two-way sync (experimental) and rclone 1.76.1."
     - name: Build app
       run: ./gradlew assembleOssDebug
