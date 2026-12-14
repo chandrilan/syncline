@@ -9,6 +9,8 @@ on:
 jobs:
   createArtifacts:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
     - uses: actions/checkout@v4
     - name: Read Go version from project
@@ -33,6 +35,34 @@ jobs:
       run: |
         NDK_VERSION="$(grep -E "^de\.felixnuesse\.extract\.ndkVersion=" gradle.properties | cut -d'=' -f2)"
         sdkmanager "ndk;${NDK_VERSION}"
+    - name: Prepare signing key
+      env:
+        KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      run: |
+        mkdir -p app/.config/android
+        if [ -n "$KEYSTORE_BASE64" ]; then
+          echo "$KEYSTORE_BASE64" | base64 -d > app/.config/android/roundsync.keystore
+          echo "SIGNED=true" >> "$GITHUB_ENV"
+          echo "KEY_ALIAS=roundsync" >> "$GITHUB_ENV"
+        else
+          # No secret yet: a throwaway key only proves that the release build works.
+          keytool -genkeypair -keystore app/.config/android/roundsync.keystore -alias throwaway \
+            -keyalg RSA -keysize 2048 -validity 2 -storepass throwaway -keypass throwaway -dname CN=throwaway
+          echo "KEY_ALIAS=throwaway" >> "$GITHUB_ENV"
+        fi
+    - name: Build release APK
+      env:
+        KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || 'throwaway' }}
+      run: ./gradlew assembleOssRelease
+    - name: Create draft release
+      if: env.SIGNED == 'true'
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        gh release create "bisync-${{ github.run_number }}" app/build/outputs/apk/oss/release/*.apk \
+          --draft --target "${{ github.sha }}" --title "Round Sync bisync ${{ github.run_number }}" \
+          --notes "Unofficial fork build with two-way sync (experimental) and rclone 1.76.1."
     - name: Build app
       run: ./gradlew assembleOssDebug
     - name: Upload APK (arm)
