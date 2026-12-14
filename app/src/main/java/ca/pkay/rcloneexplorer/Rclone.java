@@ -187,16 +187,15 @@ public class Rclone {
         environmentValues.add("RCLONE_LOCAL_NO_SET_MODTIME=true");
 
         // Allow the caller to overwrite any option for special cases
-        Iterator<String> envVarIter = environmentValues.iterator();
-        while(envVarIter.hasNext()){
-            String envVar = envVarIter.next();
-            String optionName = envVar.substring(0, envVar.indexOf('='));
-            for(String overwrite : overwriteOptions){
-                if(overwrite.startsWith(optionName)) {
+        for(String overwrite : overwriteOptions){
+            String optionName = overwrite.substring(0, overwrite.indexOf('=') + 1);
+            Iterator<String> envVarIter = environmentValues.iterator();
+            while(envVarIter.hasNext()){
+                if(envVarIter.next().startsWith(optionName)) {
                     envVarIter.remove();
-                    environmentValues.add(overwrite);
                 }
             }
+            environmentValues.add(overwrite);
         }
         return environmentValues.toArray(new String[0]);
     }
@@ -696,7 +695,9 @@ public class Rclone {
         ArrayList<String> defaultParameter = new ArrayList<>(Arrays.asList("--transfers", "1", "--stats=1s", "--stats-log-level", "NOTICE", "--use-json-log"));
         ArrayList<String> directionParameter = new ArrayList<>();
 
-        if(useMD5Sum){
+        // Bisync must compare modification times. With --checksum it would rely on hashes only,
+        // which many WebDAV files (e.g. on Nextcloud) do not have.
+        if(useMD5Sum && syncDirection != SyncDirectionObject.SYNC_BIDIRECTIONAL){
             defaultParameter.add("--checksum");
         }
         if(deleteExcluded && syncDirection != SyncDirectionObject.SYNC_BIDIRECTIONAL){
@@ -740,7 +741,11 @@ public class Rclone {
             return null;
         }
 
-        String[] env = getRcloneEnv();
+        // Without local modification times rclone treats files of equal size as unchanged, so bisync
+        // would silently miss edits. A file system that rejects them now fails loudly instead.
+        String[] env = syncDirection == SyncDirectionObject.SYNC_BIDIRECTIONAL
+                ? getRcloneEnv("RCLONE_LOCAL_NO_SET_MODTIME=false")
+                : getRcloneEnv();
         try {
             return getRuntimeProcess(command, env);
         } catch (IOException e) {
@@ -751,7 +756,8 @@ public class Rclone {
 
     private File getBisyncWorkDir(long taskId, String localPath, String remoteSection, ArrayList<FilterEntry> filters) {
         StringBuilder key = new StringBuilder();
-        key.append(taskId).append('\n').append(localPath).append('\n').append(remoteSection);
+        // "mtime": baselines recorded without local modification times must not be reused.
+        key.append("mtime\n").append(taskId).append('\n').append(localPath).append('\n').append(remoteSection);
         for (FilterEntry filter : filters) {
             key.append('\n').append(filter.filterType).append(filter.filter);
         }

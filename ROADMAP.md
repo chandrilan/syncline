@@ -6,7 +6,10 @@ Stand: 14.12.2026. Entwicklung auf `master`. Erledigtes abhaken.
 
 - [ ] Signierten Build mit eigenem Schlüssel erzeugen, Schlüssel und Passwort sichern
 - [ ] **Bisync mit Wegwerf-Ordnern testen.** Zweiter Lauf ohne Änderungen darf nichts übertragen
-      (offenes Risiko: die App setzt `RCLONE_LOCAL_NO_SET_MODTIME`, Bisync vergleicht Änderungszeiten)
+      (bis bisync.7 übersah Bisync Änderungen bei gleicher Dateigröße; behoben, am Gerät noch zu bestätigen)
+- [ ] Änderung mit **gleicher Dateigröße** auf jeder Seite testen (z. B. ein Zeichen ersetzen)
+- [ ] Prüfen, ob Android das Setzen der Änderungszeit erlaubt (sonst schlägt Bisync mit Fehler fehl), auch auf SD-Karte
+- [ ] Bisync nur mit Remotes, die Änderungszeiten liefern (Nextcloud ja); sonst App-seitig sperren
 - [ ] Bisync: Ändern, Anlegen, Löschen und Konflikt auf beiden Seiten testen; Abbruch mitten im Lauf
 - [ ] Grundfunktionen testen (Remote anlegen, Copy/Sync, Dateien ansehen): rclone sprang von 1.71.0 auf 1.76.1
 - [x] GitHub-Konto mit Zwei-Faktor-Anmeldung schützen (der Signaturschlüssel liegt in den Secrets)
