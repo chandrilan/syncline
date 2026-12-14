@@ -43,6 +43,7 @@ import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
+import java.util.UUID;
 
 import ca.pkay.rcloneexplorer.Database.json.Exporter;
 import ca.pkay.rcloneexplorer.Database.json.SharedPreferencesBackup;
@@ -683,6 +684,10 @@ public class Rclone {
     }
 
     public Process sync(RemoteItem remoteItem, String localPath, String remotePath, int syncDirection, boolean useMD5Sum, ArrayList<FilterEntry> filters, boolean deleteExcluded) {
+        return sync(remoteItem, localPath, remotePath, syncDirection, useMD5Sum, filters, deleteExcluded, 0);
+    }
+
+    public Process sync(RemoteItem remoteItem, String localPath, String remotePath, int syncDirection, boolean useMD5Sum, ArrayList<FilterEntry> filters, boolean deleteExcluded, long taskId) {
         String[] command;
         String remoteName = remoteItem.getName();
         String localRemotePath = (remoteItem.isRemoteType(RemoteItem.LOCAL)) ? getLocalRemotePathPrefix(remoteItem, context)  + "/" : "";
@@ -694,7 +699,7 @@ public class Rclone {
         if(useMD5Sum){
             defaultParameter.add("--checksum");
         }
-        if(deleteExcluded){
+        if(deleteExcluded && syncDirection != SyncDirectionObject.SYNC_BIDIRECTIONAL){
             defaultParameter.add("--delete-excluded");
         }
 
@@ -719,6 +724,18 @@ public class Rclone {
             Collections.addAll(directionParameter, "copy", remoteSection, localPath);
             directionParameter.addAll(defaultParameter);
             command = createCommandWithOptions(directionParameter);
+        } else if (syncDirection == SyncDirectionObject.SYNC_BIDIRECTIONAL) {
+            // Changing the paths or filters yields a new working directory, and with it a new baseline.
+            File workDir = getBisyncWorkDir(taskId, localPath, remoteSection, filters);
+            Collections.addAll(directionParameter, "bisync", localPath, remoteSection,
+                    "--workdir", workDir.getAbsolutePath(),
+                    "--resilient", "--recover", "--max-lock", "2m");
+            if (needsResync(workDir)) {
+                // Only for the very first run. A resync merges both sides and deletes nothing.
+                Collections.addAll(directionParameter, "--resync", "--resync-mode", "newer");
+            }
+            directionParameter.addAll(defaultParameter);
+            command = createCommandWithOptions(directionParameter);
         }else {
             return null;
         }
@@ -730,6 +747,31 @@ public class Rclone {
             FLog.e(TAG, "sync: error starting rclone", e);
             return null;
         }
+    }
+
+    private File getBisyncWorkDir(long taskId, String localPath, String remoteSection, ArrayList<FilterEntry> filters) {
+        StringBuilder key = new StringBuilder();
+        key.append(taskId).append('\n').append(localPath).append('\n').append(remoteSection);
+        for (FilterEntry filter : filters) {
+            key.append('\n').append(filter.filterType).append(filter.filter);
+        }
+        String id = UUID.nameUUIDFromBytes(key.toString().getBytes(StandardCharsets.UTF_8)).toString();
+        // Not the cache directory: losing the listings would lose the baseline.
+        return new File(context.getFilesDir(), "bisync/" + id);
+    }
+
+    private boolean needsResync(File workDir) {
+        String[] files = workDir.list();
+        if (files == null) {
+            return true;
+        }
+        for (String file : files) {
+            // .lst-err marks a critical failure. Never resync automatically after one.
+            if (file.endsWith(".lst") || file.endsWith(".lst-err")) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public Process downloadFile(RemoteItem remote, FileItem downloadItem, String downloadPath) {

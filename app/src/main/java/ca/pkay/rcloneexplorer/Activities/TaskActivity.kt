@@ -238,7 +238,7 @@ class TaskActivity : AppCompatActivity(), FolderSelectorCallback{
         taskToPopulate.title = findViewById<EditText>(R.id.task_title_textfield).text.toString()
         val remotename = remoteDropdown.selectedItem.toString()
         taskToPopulate.remoteId = remotename
-        val direction = syncDirection.selectedItemPosition + 1
+        val direction = positionToDirection(syncDirection.selectedItemPosition)
         for (ri in rcloneInstance.remotes) {
             if (ri.name == taskToPopulate.remoteId) {
                 taskToPopulate.remoteType = ri.type
@@ -486,12 +486,22 @@ class TaskActivity : AppCompatActivity(), FolderSelectorCallback{
                 position: Int,
                 id: Long
             ) {
-                updateSpinnerDescription(position + 1)
+                updateSpinnerDescription(positionToDirection(position))
             }
 
             override fun onNothingSelected(adapterView: AdapterView<*>?) {}
         }
-        syncDirection.setSelection((((existingTask?.direction?.minus(1)) ?: 0)) )
+        syncDirection.setSelection(directionToPosition(existingTask?.direction))
+    }
+
+    // The fifth entry is bisync. Its constant is not adjacent to the other directions.
+    private fun positionToDirection(position: Int): Int =
+        if (position == BISYNC_POSITION) SyncDirectionObject.SYNC_BIDIRECTIONAL else position + 1
+
+    private fun directionToPosition(direction: Int?): Int = when (direction) {
+        null -> 0
+        SyncDirectionObject.SYNC_BIDIRECTIONAL -> BISYNC_POSITION
+        else -> direction - 1
     }
 
     private fun updateSpinnerDescription(value: Int) {
@@ -516,6 +526,7 @@ class TaskActivity : AppCompatActivity(), FolderSelectorCallback{
         const val REQUEST_CODE_FP_LOCAL = 500
         const val REQUEST_CODE_FP_REMOTE = 444
         const val REQUEST_CODE_FILTER = 333
+        private const val BISYNC_POSITION = 4
 
     }
 
