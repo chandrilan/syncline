@@ -19,7 +19,6 @@ import de.felixnuesse.extract.onboarding.IdentifiableAppIntroFragment
 import de.felixnuesse.extract.onboarding.IdentifiableSwitchAppIntroFragment
 import de.felixnuesse.extract.onboarding.SlideLeaveInterface
 import de.felixnuesse.extract.onboarding.SlideSwitchCallback
-import de.felixnuesse.extract.updates.UpdateChecker
 
 
 class OnboardingActivity : AppIntro2(), SlideLeaveInterface, SlideSwitchCallback {
@@ -39,12 +38,10 @@ class OnboardingActivity : AppIntro2(), SlideLeaveInterface, SlideSwitchCallback
         private const val SLIDE_ID_BATTERY_OPTIMIZATION = "SLIDE_ID_BATTERY_OPTIMIZATION"
         private const val SLIDE_ID_ALARMS = "SLIDE_ID_ALARMS"
         private const val SLIDE_ID_SUCCESS = "SLIDE_ID_SUCCESS"
-        private const val SLIDE_ID_UPDATECHECK = "SLIDE_ID_UPDATECHECK"
 
         fun completedIntro(context: Context): Boolean {
             val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-            // if it is a managed installation, dont show the intro screen for updates.
-            return prefs.getBoolean(latest_intro, UpdateChecker(context).isManagedInstallation())
+            return prefs.getBoolean(latest_intro, false)
         }
     }
 
@@ -179,21 +176,6 @@ class OnboardingActivity : AppIntro2(), SlideLeaveInterface, SlideSwitchCallback
             switchColor()
         }
 
-        val updatesAlreadyEnabled = mPreferences.getBoolean(getString(R.string.pref_key_app_updates), false)
-        if(!UpdateChecker(this.applicationContext).isManagedInstallation() && !updatesAlreadyEnabled) {
-            addSlide(
-                IdentifiableSwitchAppIntroFragment.createInstance(
-                    title = getString(R.string.intro_update_checks_title),
-                    description = getString(R.string.intro_update_checks_description),
-                    imageDrawable = R.drawable.undraw_update,
-                    backgroundColorRes = color,
-                    id = SLIDE_ID_UPDATECHECK,
-                    callback = this,
-                    switchCallback = this
-                ))
-            switchColor()
-        }
-
         addSlide(
             IdentifiableAppIntroFragment.createInstance(
                 title = getString(R.string.intro_success),
@@ -266,9 +248,6 @@ class OnboardingActivity : AppIntro2(), SlideLeaveInterface, SlideSwitchCallback
 
     override fun switchChanged(id: String, isChecked: Boolean) {
         when(id) {
-            SLIDE_ID_UPDATECHECK -> {
-                mPreferences.edit().putBoolean(getString(R.string.pref_key_app_updates), isChecked).apply()
-            }
             else -> {}
         }
     }

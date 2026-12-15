@@ -10,6 +10,12 @@ class RoundSyncApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // Update checks were removed; drop the periodic job older versions may have queued.
+        try {
+            androidx.work.WorkManager.getInstance(this).cancelUniqueWork("TAG_REPEATING")
+        } catch (e: Exception) {
+            // WorkManager not ready: nothing to cancel.
+        }
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
 
