@@ -767,17 +767,40 @@ public class Rclone {
     }
 
     private boolean needsResync(File workDir) {
-        String[] files = workDir.list();
+        File[] files = workDir.listFiles();
         if (files == null) {
             return true;
         }
-        for (String file : files) {
+        boolean hasListing = false;
+        for (File file : files) {
             // .lst-err marks a critical failure. Never resync automatically after one.
-            if (file.endsWith(".lst") || file.endsWith(".lst-err")) {
+            if (file.getName().endsWith(".lst-err")) {
                 return false;
             }
+            if (file.getName().endsWith(".lst")) {
+                hasListing = true;
+                // A listing without entries (first run on an empty side) makes bisync refuse to run.
+                // Resync is safe then: it merges both sides and deletes nothing.
+                if (!hasEntries(file)) {
+                    return true;
+                }
+            }
         }
-        return true;
+        return !hasListing;
+    }
+
+    private boolean hasEntries(File listing) {
+        try (java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.FileReader(listing))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (!line.isEmpty() && !line.startsWith("#")) {
+                    return true;
+                }
+            }
+        } catch (IOException e) {
+            return false;
+        }
+        return false;
     }
 
     public Process downloadFile(RemoteItem remote, FileItem downloadItem, String downloadPath) {
