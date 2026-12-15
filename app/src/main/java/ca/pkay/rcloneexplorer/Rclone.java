@@ -47,10 +47,12 @@ import java.util.UUID;
 
 import ca.pkay.rcloneexplorer.Database.json.Exporter;
 import ca.pkay.rcloneexplorer.Database.json.SharedPreferencesBackup;
+import ca.pkay.rcloneexplorer.Items.BisyncMode;
 import ca.pkay.rcloneexplorer.Items.FileItem;
 import ca.pkay.rcloneexplorer.Items.FilterEntry;
 import ca.pkay.rcloneexplorer.Items.RemoteItem;
 import ca.pkay.rcloneexplorer.Items.SyncDirectionObject;
+import ca.pkay.rcloneexplorer.Items.Task;
 import ca.pkay.rcloneexplorer.rclone.Provider;
 import ca.pkay.rcloneexplorer.util.FLog;
 import ca.pkay.rcloneexplorer.util.SyncLog;
@@ -687,20 +689,20 @@ public class Rclone {
     }
 
     public Process sync(RemoteItem remoteItem, String localPath, String remotePath, int syncDirection, boolean useMD5Sum, ArrayList<FilterEntry> filters, boolean deleteExcluded, long taskId) {
+        if (syncDirection == SyncDirectionObject.SYNC_BIDIRECTIONAL) {
+            return bisync(remoteItem, localPath, remotePath, filters, null, BisyncMode.NORMAL);
+        }
+
         String[] command;
-        String remoteName = remoteItem.getName();
-        String localRemotePath = (remoteItem.isRemoteType(RemoteItem.LOCAL)) ? getLocalRemotePathPrefix(remoteItem, context)  + "/" : "";
-        String remoteSection = (remotePath.compareTo("//" + remoteName) == 0) ? remoteName + ":" + localRemotePath : remoteName + ":" + localRemotePath + remotePath;
+        String remoteSection = getRemoteSection(remoteItem, remotePath);
 
         ArrayList<String> defaultParameter = new ArrayList<>(Arrays.asList("--transfers", "1", "--stats=1s", "--stats-log-level", "NOTICE", "--use-json-log"));
         ArrayList<String> directionParameter = new ArrayList<>();
 
-        // Bisync must compare modification times. With --checksum it would rely on hashes only,
-        // which many WebDAV files (e.g. on Nextcloud) do not have.
-        if(useMD5Sum && syncDirection != SyncDirectionObject.SYNC_BIDIRECTIONAL){
+        if(useMD5Sum){
             defaultParameter.add("--checksum");
         }
-        if(deleteExcluded && syncDirection != SyncDirectionObject.SYNC_BIDIRECTIONAL){
+        if(deleteExcluded){
             defaultParameter.add("--delete-excluded");
         }
 
@@ -725,27 +727,11 @@ public class Rclone {
             Collections.addAll(directionParameter, "copy", remoteSection, localPath);
             directionParameter.addAll(defaultParameter);
             command = createCommandWithOptions(directionParameter);
-        } else if (syncDirection == SyncDirectionObject.SYNC_BIDIRECTIONAL) {
-            // Changing the paths or filters yields a new working directory, and with it a new baseline.
-            File workDir = getBisyncWorkDir(taskId, localPath, remoteSection, filters);
-            Collections.addAll(directionParameter, "bisync", localPath, remoteSection,
-                    "--workdir", workDir.getAbsolutePath(),
-                    "--resilient", "--recover", "--max-lock", "2m");
-            if (needsResync(workDir)) {
-                // Only for the very first run. A resync merges both sides and deletes nothing.
-                Collections.addAll(directionParameter, "--resync", "--resync-mode", "newer");
-            }
-            directionParameter.addAll(defaultParameter);
-            command = createCommandWithOptions(directionParameter);
-        }else {
+        } else {
             return null;
         }
 
-        // Without local modification times rclone treats files of equal size as unchanged, so bisync
-        // would silently miss edits. A file system that rejects them now fails loudly instead.
-        String[] env = syncDirection == SyncDirectionObject.SYNC_BIDIRECTIONAL
-                ? getRcloneEnv("RCLONE_LOCAL_NO_SET_MODTIME=false")
-                : getRcloneEnv();
+        String[] env = getRcloneEnv();
         try {
             return getRuntimeProcess(command, env);
         } catch (IOException e) {
@@ -754,10 +740,140 @@ public class Rclone {
         }
     }
 
-    private File getBisyncWorkDir(long taskId, String localPath, String remoteSection, ArrayList<FilterEntry> filters) {
+    private String getRemoteSection(RemoteItem remoteItem, String remotePath) {
+        String remoteName = remoteItem.getName();
+        String localRemotePath = (remoteItem.isRemoteType(RemoteItem.LOCAL)) ? getLocalRemotePathPrefix(remoteItem, context)  + "/" : "";
+        return (remotePath.compareTo("//" + remoteName) == 0) ? remoteName + ":" + localRemotePath : remoteName + ":" + localRemotePath + remotePath;
+    }
+
+    /**
+     * Starts a bidirectional sync (rclone bisync). Path 1 is the local folder, Path 2 the remote.
+     *
+     * @param task Supplies the conflict and deletion options. Null uses the defaults.
+     * @param mode See {@link BisyncMode}. {@link BisyncMode#RESET} deletes the stored baseline first.
+     */
+    public Process bisync(RemoteItem remoteItem, String localPath, String remotePath, ArrayList<FilterEntry> filters, @Nullable Task task, BisyncMode mode) {
+        String remoteSection = getRemoteSection(remoteItem, remotePath);
+        // Changing the paths or filters yields a new working directory, and with it a new baseline.
+        File workDir = getBisyncWorkDir(localPath, remoteSection, filters);
+        if (mode == BisyncMode.RESET) {
+            deleteRecursively(workDir);
+        }
+
+        String conflictResolve = task != null ? task.getBisyncConflictResolve() : Task.BISYNC_CONFLICT_RESOLVE_DEFAULT;
+        String conflictLoser = task != null ? task.getBisyncConflictLoser() : Task.BISYNC_CONFLICT_LOSER_DEFAULT;
+        int maxDelete = task != null ? task.getBisyncMaxDelete() : Task.BISYNC_MAX_DELETE_DEFAULT;
+
+        ArrayList<String> parameters = new ArrayList<>();
+        Collections.addAll(parameters, "bisync", localPath, remoteSection,
+                "--workdir", workDir.getAbsolutePath(),
+                // Retry after minor errors and continue after an interrupted run, both without --resync.
+                "--resilient", "--recover",
+                // A lock left by a killed process expires after two minutes (rclone renews it while running).
+                "--max-lock", "2m",
+                // Files are compared by size and modification time. Without this rclone would hash every
+                // local file on each run, which is slow and drains the battery.
+                "--ignore-listing-checksum",
+                "--max-delete", String.valueOf(Math.max(0, Math.min(100, maxDelete))),
+                "--conflict-resolve", conflictResolve,
+                "--conflict-loser", conflictLoser);
+
+        if (mode == BisyncMode.RESET || needsResync(workDir)) {
+            // A resync merges both sides and deletes nothing.
+            Collections.addAll(parameters, "--resync", "--resync-mode", "newer");
+        }
+        if (mode == BisyncMode.DRY_RUN) {
+            parameters.add("--dry-run");
+        }
+        if (mode == BisyncMode.FORCE) {
+            parameters.add("--force");
+        }
+
+        Collections.addAll(parameters, "--transfers", "1", "--stats=1s", "--stats-log-level", "NOTICE", "--use-json-log");
+        for (FilterEntry filter : filters) {
+            parameters.add("--filter");
+            parameters.add((filter.filterType == FilterEntry.FILTER_INCLUDE ? "+ " : "- ") + filter.filter);
+        }
+
+        String[] command = createCommandWithOptions(parameters);
+        // Without local modification times rclone treats files of equal size as unchanged, so bisync
+        // would silently miss edits. A file system that rejects them now fails loudly instead.
+        String[] env = getRcloneEnv("RCLONE_LOCAL_NO_SET_MODTIME=false");
+        try {
+            return getRuntimeProcess(command, env);
+        } catch (IOException e) {
+            FLog.e(TAG, "bisync: error starting rclone", e);
+            return null;
+        }
+    }
+
+    /**
+     * Asks rclone for the precision of the file times of a remote.
+     *
+     * @return The precision in nanoseconds, or -1 if it could not be determined.
+     */
+    public double getRemoteTimePrecision(RemoteItem remoteItem, String remotePath) {
+        String[] command = createCommandWithOptions("backend", "features", getRemoteSection(remoteItem, remotePath));
+        Process process = null;
+        Thread watchdog = null;
+        try {
+            process = getRuntimeProcess(command, getRcloneEnv());
+            final Process running = process;
+            watchdog = new Thread(() -> {
+                try {
+                    Thread.sleep(60000);
+                    running.destroy();
+                } catch (InterruptedException ignored) {
+                }
+            });
+            watchdog.setDaemon(true);
+            watchdog.start();
+
+            StringBuilder output = new StringBuilder();
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    output.append(line);
+                }
+            }
+            if (process.waitFor() != 0) {
+                return -1;
+            }
+            return new JSONObject(output.toString()).optDouble("Precision", -1);
+        } catch (IOException | JSONException e) {
+            FLog.e(TAG, "getRemoteTimePrecision: could not read remote features", e);
+            return -1;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return -1;
+        } finally {
+            if (watchdog != null) {
+                watchdog.interrupt();
+            }
+            if (process != null) {
+                process.destroy();
+            }
+        }
+    }
+
+    private void deleteRecursively(File file) {
+        File[] children = file.listFiles();
+        if (children != null) {
+            for (File child : children) {
+                deleteRecursively(child);
+            }
+        }
+        if (file.exists() && !file.delete()) {
+            FLog.e(TAG, "deleteRecursively: could not delete " + file.getAbsolutePath());
+        }
+    }
+
+    private File getBisyncWorkDir(String localPath, String remoteSection, ArrayList<FilterEntry> filters) {
         StringBuilder key = new StringBuilder();
-        // "mtime": baselines recorded without local modification times must not be reused.
-        key.append("mtime\n").append(taskId).append('\n').append(localPath).append('\n').append(remoteSection);
+        // The version prefix invalidates baselines written by older builds. The baseline depends only
+        // on the two paths and the filters, so every task and shortcut using them shares it.
+        String normalizedLocal = localPath.length() > 1 ? localPath.replaceAll("/+$", "") : localPath;
+        key.append("v3\n").append(normalizedLocal).append('\n').append(remoteSection);
         for (FilterEntry filter : filters) {
             key.append('\n').append(filter.filterType).append(filter.filter);
         }
@@ -772,21 +888,24 @@ public class Rclone {
             return true;
         }
         boolean hasListing = false;
+        boolean hasEmptyListing = false;
         for (File file : files) {
-            // .lst-err marks a critical failure. Never resync automatically after one.
-            if (file.getName().endsWith(".lst-err")) {
+            String name = file.getName();
+            // .lst-err marks a critical failure. Never resync automatically after one: the user
+            // decides with "Reset bisync".
+            if (name.endsWith(".lst-err")) {
                 return false;
             }
-            if (file.getName().endsWith(".lst")) {
+            if (name.endsWith(".lst")) {
                 hasListing = true;
                 // A listing without entries (first run on an empty side) makes bisync refuse to run.
                 // Resync is safe then: it merges both sides and deletes nothing.
                 if (!hasEntries(file)) {
-                    return true;
+                    hasEmptyListing = true;
                 }
             }
         }
-        return !hasListing;
+        return !hasListing || hasEmptyListing;
     }
 
     private boolean hasEntries(File listing) {

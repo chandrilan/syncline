@@ -30,6 +30,7 @@ import ca.pkay.rcloneexplorer.R
 import ca.pkay.rcloneexplorer.Rclone
 import ca.pkay.rcloneexplorer.SpinnerAdapters.FilterSpinnerAdapter
 import ca.pkay.rcloneexplorer.util.ActivityHelper
+import ca.pkay.rcloneexplorer.util.PermissionManager
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import es.dmoral.toasty.Toasty
 import java.io.UnsupportedEncodingException
@@ -56,6 +57,11 @@ class TaskActivity : AppCompatActivity(), FolderSelectorCallback{
     private lateinit var createNewFilterButton: Button
     private lateinit var switchDeleteExcluded: Switch
 
+
+    private lateinit var bisyncCard: View
+    private lateinit var bisyncConflictResolve: Spinner
+    private lateinit var bisyncConflictLoser: Spinner
+    private lateinit var bisyncMaxDelete: EditText
 
     private lateinit var onFailDropdown: Spinner
     private lateinit var onSuccessDropdown: Spinner
@@ -134,6 +140,10 @@ class TaskActivity : AppCompatActivity(), FolderSelectorCallback{
         fab = findViewById(R.id.saveButton)
         switchWifi = findViewById(R.id.task_wifionly)
         switchMD5sum = findViewById(R.id.task_md5sum)
+        bisyncCard = findViewById(R.id.task_bisync_card)
+        bisyncConflictResolve = findViewById(R.id.task_bisync_conflict_resolve_spinner)
+        bisyncConflictLoser = findViewById(R.id.task_bisync_conflict_loser_spinner)
+        bisyncMaxDelete = findViewById(R.id.task_bisync_max_delete)
 
         rcloneInstance = Rclone(this)
         dbHandler = DatabaseHandler(this)
@@ -176,6 +186,7 @@ class TaskActivity : AppCompatActivity(), FolderSelectorCallback{
         switchWifi.isChecked = existingTask?.wifionly ?: false
         switchMD5sum.isChecked = existingTask?.md5sum ?: false
         switchDeleteExcluded.isChecked = existingTask?.deleteExcluded ?: false
+        prepareBisyncOptions()
         prepareSyncDirectionDropdown()
         prepareLocal()
         prepareRemote()
@@ -251,6 +262,12 @@ class TaskActivity : AppCompatActivity(), FolderSelectorCallback{
         taskToPopulate.wifionly = switchWifi.isChecked
         taskToPopulate.md5sum = switchMD5sum.isChecked
         taskToPopulate.deleteExcluded = switchDeleteExcluded.isChecked
+        taskToPopulate.bisyncConflictResolve = Task.BISYNC_CONFLICT_RESOLVE_VALUES
+            .getOrElse(bisyncConflictResolve.selectedItemPosition) { Task.BISYNC_CONFLICT_RESOLVE_DEFAULT }
+        taskToPopulate.bisyncConflictLoser = Task.BISYNC_CONFLICT_LOSER_VALUES
+            .getOrElse(bisyncConflictLoser.selectedItemPosition) { Task.BISYNC_CONFLICT_LOSER_DEFAULT }
+        taskToPopulate.bisyncMaxDelete = (bisyncMaxDelete.text.toString().toIntOrNull()
+            ?: Task.BISYNC_MAX_DELETE_DEFAULT).coerceIn(0, 100)
         taskToPopulate.filterId = if(filterDropdown.selectedItemPosition == 0 || filterDropdown.selectedItemPosition == -1) null else filterItems[filterDropdown.selectedItemPosition - 1].id
         taskToPopulate.onFailFollowup = (onFailDropdown.selectedItem as TaskNameIdPair).id
         taskToPopulate.onSuccessFollowup = (onSuccessDropdown.selectedItem as TaskNameIdPair).id
@@ -474,6 +491,45 @@ class TaskActivity : AppCompatActivity(), FolderSelectorCallback{
         startActivityForResult(intent, REQUEST_CODE_FILTER)
     }
 
+    private fun prepareBisyncOptions() {
+        bisyncConflictResolve.adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_dropdown_item,
+            resources.getStringArray(R.array.bisync_conflict_resolve_entries)
+        )
+        bisyncConflictLoser.adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_dropdown_item,
+            resources.getStringArray(R.array.bisync_conflict_loser_entries)
+        )
+        val task = existingTask
+        bisyncConflictResolve.setSelection(
+            Task.BISYNC_CONFLICT_RESOLVE_VALUES.indexOf(task?.bisyncConflictResolve).coerceAtLeast(0)
+        )
+        bisyncConflictLoser.setSelection(
+            Task.BISYNC_CONFLICT_LOSER_VALUES.indexOf(task?.bisyncConflictLoser).coerceAtLeast(0)
+        )
+        bisyncMaxDelete.setText((task?.bisyncMaxDelete ?: Task.BISYNC_MAX_DELETE_DEFAULT).toString())
+    }
+
+    // Bisync has its own options. Checksums and "delete excluded" do not apply to it.
+    private fun updateBisyncVisibility(direction: Int) {
+        val bisync = direction == SyncDirectionObject.SYNC_BIDIRECTIONAL
+        bisyncCard.visibility = if (bisync) View.VISIBLE else View.GONE
+        val plainOnly = if (bisync) View.GONE else View.VISIBLE
+        switchMD5sum.visibility = plainOnly
+        findViewById<View>(R.id.task_md5_hint).visibility = plainOnly
+        switchDeleteExcluded.visibility = plainOnly
+        if (bisync && !PermissionManager(this).grantedStorage()) {
+            Toasty.warning(
+                this,
+                getString(R.string.bisync_precheck_no_storage_access),
+                Toast.LENGTH_LONG,
+                true
+            ).show()
+        }
+    }
+
     private fun prepareSyncDirectionDropdown() {
         val options = SyncDirectionObject.getOptionsArray(this)
         val directionAdapter =
@@ -487,6 +543,7 @@ class TaskActivity : AppCompatActivity(), FolderSelectorCallback{
                 id: Long
             ) {
                 updateSpinnerDescription(positionToDirection(position))
+                updateBisyncVisibility(positionToDirection(position))
             }
 
             override fun onNothingSelected(adapterView: AdapterView<*>?) {}

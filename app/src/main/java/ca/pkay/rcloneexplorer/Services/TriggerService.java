@@ -176,18 +176,26 @@ public class TriggerService extends Service {
         long id = intent.getLongExtra(TRIGGER_ID, -1);
         this.dbHandler = new DatabaseHandler(getBaseContext());
         this.context = getBaseContext();
+        runTrigger(id);
+        stopForeground(true);
+        return Service.START_NOT_STICKY;
+    }
+
+    /**
+     * Starts the task of a trigger and schedules the next run. This only queues work, so it is quick
+     * and needs no foreground service. Android 12 and newer do not allow starting one from the
+     * (inexact) alarms of interval triggers.
+     */
+    public void runTrigger(long id) {
         Trigger t = dbHandler.getTrigger(id);
 
         // this can happen if the trigger was scheduled, but then deleted.
         if(t == null) {
-            stopForeground(true);
-            return Service.START_NOT_STICKY;
+            return;
         }
 
         startTask(t);
         queueSingleTrigger(t);
-        stopForeground(true);
-        return Service.START_NOT_STICKY;
     }
 
     @Nullable

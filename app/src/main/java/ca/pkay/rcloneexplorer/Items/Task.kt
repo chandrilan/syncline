@@ -22,6 +22,11 @@ data class Task(var id: Long) {
     var onFailFollowup: Long? = null
     var onSuccessFollowup: Long? = null
 
+    // Only used by bidirectional sync (rclone bisync).
+    var bisyncConflictResolve = BISYNC_CONFLICT_RESOLVE_DEFAULT
+    var bisyncConflictLoser = BISYNC_CONFLICT_LOSER_DEFAULT
+    var bisyncMaxDelete = BISYNC_MAX_DELETE_DEFAULT
+
     override fun toString(): String {
         return "$title: $remoteId: $remoteType: $remotePath: $localPath: $direction"
     }
@@ -41,9 +46,22 @@ data class Task(var id: Long) {
         var COLUMN_NAME_DELETE_EXCLUDED = "task_delete_excluded"
         var COLUMN_NAME_ONFAIL_FOLLOWUP = "task_onFailFollowupTask"
         var COLUMN_NAME_ONSUCCESS_FOLLOWUP = "task_onSuccessFollowupTask"
+        var COLUMN_NAME_BISYNC_CONFLICT_RESOLVE = "task_bisync_conflict_resolve"
+        var COLUMN_NAME_BISYNC_CONFLICT_LOSER = "task_bisync_conflict_loser"
+        var COLUMN_NAME_BISYNC_MAX_DELETE = "task_bisync_max_delete"
 
         const val TASK_MD5SUM_DEFAULT = false
         const val TASK_WIFIONLY_DEFAULT = false
+
+        // Values are the literal arguments of rclone's --conflict-resolve and --conflict-loser.
+        const val BISYNC_CONFLICT_RESOLVE_DEFAULT = "none"
+        const val BISYNC_CONFLICT_LOSER_DEFAULT = "num"
+        // Percentage of files bisync may delete on one side before it aborts (rclone --max-delete).
+        const val BISYNC_MAX_DELETE_DEFAULT = 50
+
+        val BISYNC_CONFLICT_RESOLVE_VALUES = listOf("none", "newer", "older", "larger", "smaller", "path1", "path2")
+        // "delete" is left out on purpose: without a winner rclone would delete both files.
+        val BISYNC_CONFLICT_LOSER_VALUES = listOf("num", "pathname")
 
         fun fromString(json: String): Task {
             return Json.decodeFromString(json)

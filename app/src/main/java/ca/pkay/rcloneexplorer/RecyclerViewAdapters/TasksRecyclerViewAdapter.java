@@ -19,6 +19,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.core.content.pm.ShortcutInfoCompat;
@@ -32,6 +33,7 @@ import java.util.List;
 import ca.pkay.rcloneexplorer.Activities.ShortcutServiceActivity;
 import ca.pkay.rcloneexplorer.Activities.TaskActivity;
 import ca.pkay.rcloneexplorer.Database.DatabaseHandler;
+import ca.pkay.rcloneexplorer.Items.BisyncMode;
 import ca.pkay.rcloneexplorer.Items.RemoteItem;
 import ca.pkay.rcloneexplorer.Items.SyncDirectionObject;
 import ca.pkay.rcloneexplorer.Items.Task;
@@ -90,11 +92,12 @@ public class TasksRecyclerViewAdapter extends RecyclerView.Adapter<TasksRecycler
         }
 
         if(direction == SyncDirectionObject.SYNC_BIDIRECTIONAL || direction == SyncDirectionObject.SYNC_BIDIRECTIONAL_INITIAL){
-            holder.fromID.setText(String.format("%s:", selectedTask.getRemoteId()));
-            holder.fromPath.setText(selectedTask.getRemotePath());
+            // Path 1 is the local folder and Path 2 the remote, as in the messages of rclone bisync.
+            holder.fromID.setVisibility(View.GONE);
+            holder.fromPath.setText(selectedTask.getLocalPath());
 
-            holder.toID.setVisibility(View.GONE);
-            holder.toPath.setText(selectedTask.getLocalPath());
+            holder.toID.setText(String.format("%s:", selectedTask.getRemoteId()));
+            holder.toPath.setText(selectedTask.getRemotePath());
 
             holder.to.setText(this.context.getString(R.string.task_item_label_to_bisync));
             holder.from.setText(this.context.getString(R.string.task_item_label_from_bisync));
@@ -135,6 +138,19 @@ public class TasksRecyclerViewAdapter extends RecyclerView.Adapter<TasksRecycler
         sm.queue(task);
     }
 
+    private void startBisyncTask(Task task, BisyncMode mode) {
+        new SyncManager(context).queue(task, mode);
+    }
+
+    private void confirmBisync(Task task, BisyncMode mode, int title, String message, int confirm) {
+        new AlertDialog.Builder(context)
+                .setTitle(title)
+                .setMessage(message)
+                .setPositiveButton(confirm, (dialog, which) -> startBisyncTask(task, mode))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
     private void editTask(Task task) {
         Intent intent = new Intent(context, TaskActivity.class);
         intent.putExtra(TaskActivity.ID_EXTRA, task.getId());
@@ -167,10 +183,26 @@ public class TasksRecyclerViewAdapter extends RecyclerView.Adapter<TasksRecycler
     private void showFileMenu(View view, final Task task) {
         PopupMenu popupMenu = new PopupMenu(context, view);
         popupMenu.getMenuInflater().inflate(R.menu.task_item_menu, popupMenu.getMenu());
+        boolean isBisync = task.getDirection() == SyncDirectionObject.SYNC_BIDIRECTIONAL;
+        popupMenu.getMenu().findItem(R.id.action_bisync_dry_run).setVisible(isBisync);
+        popupMenu.getMenu().findItem(R.id.action_bisync_reset).setVisible(isBisync);
+        popupMenu.getMenu().findItem(R.id.action_bisync_force).setVisible(isBisync);
         popupMenu.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
                 case R.id.action_start_task:
                     startTask(task);
+                    break;
+                case R.id.action_bisync_dry_run:
+                    startBisyncTask(task, BisyncMode.DRY_RUN);
+                    break;
+                case R.id.action_bisync_reset:
+                    confirmBisync(task, BisyncMode.RESET, R.string.bisync_reset_title,
+                            context.getString(R.string.bisync_reset_message), R.string.bisync_reset_confirm);
+                    break;
+                case R.id.action_bisync_force:
+                    confirmBisync(task, BisyncMode.FORCE, R.string.bisync_force_title,
+                            context.getString(R.string.bisync_force_message, task.getBisyncMaxDelete()),
+                            R.string.bisync_force_confirm);
                     break;
                 case R.id.action_edit_task:
                     editTask(task);

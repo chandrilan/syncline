@@ -623,4 +623,51 @@
     <string name="pref_proxy_password">Password</string>
     <string name="intro_update_checks_title">Update Notifications</string>
     <string name="intro_update_checks_description">If you want to recieve updates, you can enable the switch below! We will notify if an update is available, and you can then choose to apply it.</string>
+
+    <!-- Bidirectional sync (bisync) -->
+    <string name="bisync_options_title">Bidirectional options</string>
+    <string name="bisync_options_info">Path 1 is the local folder, Path 2 the remote. Changes are detected by size and modification time, so the remote must provide modification times (Nextcloud does). Files are only deleted on one side when they were deleted on the other since the last run.</string>
+    <string name="bisync_conflict_resolve_label">If a file changed on both sides</string>
+    <string name="bisync_conflict_resolve_none">Keep both (rename them)</string>
+    <string name="bisync_conflict_resolve_newer">The newer file wins</string>
+    <string name="bisync_conflict_resolve_older">The older file wins</string>
+    <string name="bisync_conflict_resolve_larger">The larger file wins</string>
+    <string name="bisync_conflict_resolve_smaller">The smaller file wins</string>
+    <string name="bisync_conflict_resolve_path1">The local file wins</string>
+    <string name="bisync_conflict_resolve_path2">The remote file wins</string>
+    <string name="bisync_conflict_loser_label">The file that does not win is</string>
+    <string name="bisync_conflict_loser_num">renamed with a number</string>
+    <string name="bisync_conflict_loser_pathname">renamed with its side (path1 or path2)</string>
+    <string name="bisync_max_delete_label">Deletion limit (percent of the files per side)</string>
+    <string name="bisync_max_delete_hint">Bisync stops instead of deleting more than this share of the files. 50 means: stop if more than half would be deleted. 0 means: never delete automatically.</string>
+
+    <string name="action_bisync_dry_run">Preview changes (dry run)</string>
+    <string name="action_bisync_reset">Reset bisync…</string>
+    <string name="action_bisync_force">Run ignoring safety checks…</string>
+    <string name="bisync_reset_title">Reset bisync?</string>
+    <string name="bisync_reset_message">Round Sync forgets the last synced state, compares both sides and copies files in both directions (the newer version wins). Nothing is deleted.</string>
+    <string name="bisync_reset_confirm">Reset and sync</string>
+    <string name="bisync_force_title">Run ignoring the safety checks?</string>
+    <string name="bisync_force_message">Bisync carries out all changes it found, even if they exceed the deletion limit of %1$d percent or change every file on one side. Make a dry run first if you are unsure.</string>
+    <string name="bisync_force_confirm">Run anyway</string>
+
+    <string name="bisync_dry_run_title">Dry run: %1$s</string>
+    <string name="bisync_dry_run_nothing">Nothing would change.</string>
+    <string name="bisync_dry_run_result">%1$d messages about planned changes. Nothing was changed. Details are in the log.</string>
+
+    <string name="bisync_issue_too_many_deletes">Bisync stopped because it would delete more files than allowed (limit: %1$d percent per side). If that is intended, start the task from its menu with \"Run ignoring safety checks\".</string>
+    <string name="bisync_issue_all_changed">Bisync stopped because every file on one side changed. That can mean a different storage was mounted or the folder was replaced. If that is intended, start the task from its menu with \"Run ignoring safety checks\".</string>
+    <string name="bisync_issue_empty_local">The local folder looks empty, although files were synced earlier. Bisync stopped to protect your data. Check that the storage is available and that Round Sync has \"All files access\". If the folder really is empty, use \"Reset bisync\" in the task menu: it restores the files from the remote and deletes nothing.</string>
+    <string name="bisync_issue_empty_remote">The remote folder looks empty, although files were synced earlier. Bisync stopped to protect your data. Check the connection and the remote path. If it really is empty, use \"Reset bisync\" in the task menu: it uploads the local files again and deletes nothing.</string>
+    <string name="bisync_issue_locked">Another bisync run of this task is still running or was interrupted a moment ago. Try again in about two minutes.</string>
+    <string name="bisync_issue_needs_reset">Bisync lost its record of the last sync after a critical error. Use \"Reset bisync\" in the task menu. It merges both sides and deletes nothing.</string>
+    <string name="bisync_issue_overlap">The local folder and the remote path overlap. Bisync cannot sync folders that contain each other.</string>
+    <string name="bisync_issue_modtime">The file system rejected setting modification times. Bisync needs them to detect changes reliably.</string>
+    <string name="bisync_issue_listing_errors">Bisync could not read all files (permissions, connection or storage problem), so it stopped before changing anything. Details are in the log.</string>
+
+    <string name="bisync_precheck_no_storage_access">Round Sync has no \"All files access\". Without it the local folder can look empty, so bisync was not started. Allow it in the Android settings for this app.</string>
+    <string name="bisync_precheck_local_missing">The local folder %1$s is not available (is the storage mounted?). Bisync was not started.</string>
+    <string name="bisync_precheck_local_not_dir">%1$s is not a folder. Bisync was not started.</string>
+    <string name="bisync_precheck_local_unreadable">The local folder %1$s cannot be read or written. Bisync was not started.</string>
+    <string name="bisync_precheck_no_modtime">The remote %1$s does not provide modification times, so bisync cannot detect changes reliably. The task was not started.</string>
 </resources>

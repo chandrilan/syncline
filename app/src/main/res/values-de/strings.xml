@@ -469,4 +469,51 @@
     <string name="breadcrumb_home_description">Remote-Startpunkt</string>
     <string name="breadcrumb_next_description">Nächster Breadcrumb-Pfeil-Indikator</string>
     <string name="remote_creation_next_step">Nächster Schritt</string>
+
+    <!-- Bidirektionaler Abgleich (Bisync) -->
+    <string name="bisync_options_title">Optionen für bidirektional</string>
+    <string name="bisync_options_info">Pfad 1 ist der lokale Ordner, Pfad 2 das Remote. Änderungen werden an Größe und Änderungszeit erkannt, das Remote muss also Änderungszeiten liefern (Nextcloud tut das). Dateien werden nur auf einer Seite gelöscht, wenn sie seit dem letzten Lauf auf der anderen gelöscht wurden.</string>
+    <string name="bisync_conflict_resolve_label">Wenn eine Datei auf beiden Seiten geändert wurde</string>
+    <string name="bisync_conflict_resolve_none">Beide behalten (umbenennen)</string>
+    <string name="bisync_conflict_resolve_newer">Die neuere Datei gewinnt</string>
+    <string name="bisync_conflict_resolve_older">Die ältere Datei gewinnt</string>
+    <string name="bisync_conflict_resolve_larger">Die größere Datei gewinnt</string>
+    <string name="bisync_conflict_resolve_smaller">Die kleinere Datei gewinnt</string>
+    <string name="bisync_conflict_resolve_path1">Die lokale Datei gewinnt</string>
+    <string name="bisync_conflict_resolve_path2">Die Datei im Remote gewinnt</string>
+    <string name="bisync_conflict_loser_label">Die Datei, die nicht gewinnt, wird</string>
+    <string name="bisync_conflict_loser_num">mit einer Nummer umbenannt</string>
+    <string name="bisync_conflict_loser_pathname">mit ihrer Seite umbenannt (path1 oder path2)</string>
+    <string name="bisync_max_delete_label">Löschgrenze (Prozent der Dateien pro Seite)</string>
+    <string name="bisync_max_delete_hint">Bisync bricht ab, statt mehr als diesen Anteil der Dateien zu löschen. 50 heißt: Abbruch, wenn mehr als die Hälfte gelöscht würde. 0 heißt: nie automatisch löschen.</string>
+
+    <string name="action_bisync_dry_run">Änderungen ansehen (Probelauf)</string>
+    <string name="action_bisync_reset">Bisync zurücksetzen…</string>
+    <string name="action_bisync_force">Ohne Sicherheitsprüfungen ausführen…</string>
+    <string name="bisync_reset_title">Bisync zurücksetzen?</string>
+    <string name="bisync_reset_message">Round Sync vergisst den zuletzt abgeglichenen Stand, vergleicht beide Seiten und kopiert Dateien in beide Richtungen (die neuere Version gewinnt). Es wird nichts gelöscht.</string>
+    <string name="bisync_reset_confirm">Zurücksetzen und abgleichen</string>
+    <string name="bisync_force_title">Ohne Sicherheitsprüfungen ausführen?</string>
+    <string name="bisync_force_message">Bisync führt alle gefundenen Änderungen aus, auch wenn sie die Löschgrenze von %1$d Prozent überschreiten oder jede Datei einer Seite ändern. Mach vorher einen Probelauf, wenn du unsicher bist.</string>
+    <string name="bisync_force_confirm">Trotzdem ausführen</string>
+
+    <string name="bisync_dry_run_title">Probelauf: %1$s</string>
+    <string name="bisync_dry_run_nothing">Es würde sich nichts ändern.</string>
+    <string name="bisync_dry_run_result">%1$d Meldungen zu geplanten Änderungen. Es wurde nichts geändert. Details stehen im Log.</string>
+
+    <string name="bisync_issue_too_many_deletes">Bisync wurde gestoppt, weil mehr Dateien gelöscht würden als erlaubt (Grenze: %1$d Prozent pro Seite). Wenn das gewollt ist, starte den Task über sein Menü mit \"Ohne Sicherheitsprüfungen ausführen\".</string>
+    <string name="bisync_issue_all_changed">Bisync wurde gestoppt, weil sich jede Datei auf einer Seite geändert hat. Das kann heißen, dass ein anderer Speicher eingehängt oder der Ordner ersetzt wurde. Wenn das gewollt ist, starte den Task über sein Menü mit \"Ohne Sicherheitsprüfungen ausführen\".</string>
+    <string name="bisync_issue_empty_local">Der lokale Ordner wirkt leer, obwohl früher Dateien abgeglichen wurden. Bisync wurde zum Schutz deiner Daten gestoppt. Prüfe, ob der Speicher verfügbar ist und Round Sync \"Zugriff auf alle Dateien\" hat. Wenn der Ordner wirklich leer ist, nutze \"Bisync zurücksetzen\" im Task-Menü: Es holt die Dateien aus dem Remote zurück und löscht nichts.</string>
+    <string name="bisync_issue_empty_remote">Der Remote-Ordner wirkt leer, obwohl früher Dateien abgeglichen wurden. Bisync wurde zum Schutz deiner Daten gestoppt. Prüfe die Verbindung und den Remote-Pfad. Wenn er wirklich leer ist, nutze \"Bisync zurücksetzen\" im Task-Menü: Es lädt die lokalen Dateien erneut hoch und löscht nichts.</string>
+    <string name="bisync_issue_locked">Ein anderer Bisync-Lauf dieses Tasks läuft noch oder wurde gerade unterbrochen. Versuche es in etwa zwei Minuten erneut.</string>
+    <string name="bisync_issue_needs_reset">Bisync hat nach einem kritischen Fehler den Stand des letzten Abgleichs verloren. Nutze \"Bisync zurücksetzen\" im Task-Menü. Es führt beide Seiten zusammen und löscht nichts.</string>
+    <string name="bisync_issue_overlap">Der lokale Ordner und der Remote-Pfad überlappen sich. Bisync kann keine Ordner abgleichen, die einander enthalten.</string>
+    <string name="bisync_issue_modtime">Das Dateisystem hat das Setzen von Änderungszeiten abgelehnt. Bisync braucht sie, um Änderungen zuverlässig zu erkennen.</string>
+    <string name="bisync_issue_listing_errors">Bisync konnte nicht alle Dateien lesen (Berechtigung, Verbindung oder Speicherproblem) und hat gestoppt, bevor etwas geändert wurde. Details stehen im Log.</string>
+
+    <string name="bisync_precheck_no_storage_access">Round Sync hat keinen \"Zugriff auf alle Dateien\". Ohne ihn kann der lokale Ordner leer wirken, deshalb wurde Bisync nicht gestartet. Erlaube ihn in den Android-Einstellungen dieser App.</string>
+    <string name="bisync_precheck_local_missing">Der lokale Ordner %1$s ist nicht verfügbar (ist der Speicher eingehängt?). Bisync wurde nicht gestartet.</string>
+    <string name="bisync_precheck_local_not_dir">%1$s ist kein Ordner. Bisync wurde nicht gestartet.</string>
+    <string name="bisync_precheck_local_unreadable">Der lokale Ordner %1$s kann nicht gelesen oder beschrieben werden. Bisync wurde nicht gestartet.</string>
+    <string name="bisync_precheck_no_modtime">Das Remote %1$s liefert keine Änderungszeiten, daher kann Bisync Änderungen nicht zuverlässig erkennen. Der Task wurde nicht gestartet.</string>
 </resources>

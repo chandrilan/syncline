@@ -3,7 +3,6 @@ package ca.pkay.rcloneexplorer.BroadcastReceivers;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.os.Build;
 
 import ca.pkay.rcloneexplorer.Services.TriggerService;
 import ca.pkay.rcloneexplorer.util.FLog;
@@ -23,14 +22,8 @@ public class TriggerReciever extends BroadcastReceiver {
             if(i==-1)
                 return;
 
-            Intent service = new Intent(context, TriggerService.class);
-            service.setAction(TriggerService.TRIGGER_RECIEVE);
-            service.putExtra(TriggerService.TRIGGER_ID, i);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(service);
-            }else{
-                context.startService(service);
-            }
+            // Only queues work, so no foreground service is needed (it is not allowed from inexact alarms).
+            new TriggerService(context).runTrigger(i);
         }
     }
 
