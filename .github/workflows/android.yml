@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     tags:
-      - '*'
+      - 'v[0-9]+.[0-9]+.[0-9]+'
 
 jobs:
   createArtifacts:
@@ -56,15 +56,23 @@ jobs:
         KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || 'throwaway' }}
       run: ./gradlew assembleOssRelease
     - name: Create draft release
-      if: env.SIGNED == 'true'
+      if: env.SIGNED == 'true' && github.ref_type == 'tag'
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
-        BASE="$(sed -n "s/^ *versionName '\(.*\)'.*/\1/p" app/build.gradle)"
-        VERSION="${BASE}-bisync.${{ github.run_number }}"
-        gh release create "v${VERSION}" app/build/outputs/apk/oss/release/*.apk \
-          --draft --target "${{ github.sha }}" --title "Round Sync ${VERSION}" \
-          --notes "Unofficial fork build with two-way sync (experimental) and rclone 1.76.1."
+        VERSION="$(sed -n "s/^ *versionName '\(.*\)'.*/\1/p" app/build.gradle)"
+        if [ "v${VERSION}" != "${GITHUB_REF_NAME}" ]; then
+          echo "Tag ${GITHUB_REF_NAME} does not match versionName ${VERSION} in app/build.gradle" >&2
+          exit 1
+        fi
+        # Release notes = the matching section of CHANGELOG.md.
+        awk -v v="${VERSION}" '/^## /{p = ($2 == v); next} p' CHANGELOG.md > notes.md
+        if [ ! -s notes.md ]; then
+          echo "No section '## ${VERSION}' in CHANGELOG.md" >&2
+          exit 1
+        fi
+        gh release create "${GITHUB_REF_NAME}" app/build/outputs/apk/oss/release/*.apk \
+          --draft --verify-tag --title "Round Sync ${VERSION}" --notes-file notes.md
     - name: Build app
       run: ./gradlew assembleOssDebug
     - name: Upload APK (arm)
