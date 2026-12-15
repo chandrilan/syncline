@@ -7,13 +7,19 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
 import android.net.wifi.WifiManager
+import android.os.Build
+import android.system.Os
+import android.system.OsConstants
 import androidx.annotation.StringRes
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.preference.PreferenceManager
 import androidx.work.ForegroundInfo
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import ca.pkay.rcloneexplorer.Database.DatabaseHandler
+import ca.pkay.rcloneexplorer.Items.BisyncMode
 import ca.pkay.rcloneexplorer.Items.RemoteItem
 import ca.pkay.rcloneexplorer.Items.SyncDirectionObject
 import ca.pkay.rcloneexplorer.Items.Task
@@ -25,7 +31,12 @@ import ca.pkay.rcloneexplorer.notifications.ReportNotifications
 import ca.pkay.rcloneexplorer.notifications.SyncServiceNotifications
 import ca.pkay.rcloneexplorer.notifications.SyncServiceNotifications.Companion.GROUP_ID
 import ca.pkay.rcloneexplorer.notifications.support.StatusObject
+import ca.pkay.rcloneexplorer.util.BisyncErrorInterpreter
+import ca.pkay.rcloneexplorer.util.BisyncIssue
+import ca.pkay.rcloneexplorer.util.BisyncPreflight
+import ca.pkay.rcloneexplorer.util.BisyncProblem
 import ca.pkay.rcloneexplorer.util.FLog
+import ca.pkay.rcloneexplorer.util.PermissionManager
 import ca.pkay.rcloneexplorer.util.SyncLog
 import ca.pkay.rcloneexplorer.util.WifiConnectivitiyUtil
 import kotlinx.serialization.json.Json
@@ -42,6 +53,9 @@ class SyncWorker (private var mContext: Context, workerParams: WorkerParameters)
     companion object {
         const val TASK_ID = "TASK_ID"
         const val TASK_EPHEMERAL = "TASK_EPHEMERAL"
+        const val TASK_BISYNC_MODE = "TASK_BISYNC_MODE"
+        private const val MAX_DRY_RUN_LINES = 500
+        private const val GRACEFUL_STOP_WAIT_SECONDS = 8L
         private const val TAG = "SyncWorker"
 
         //those Extras do not follow the above schema, because they are exposed to external applications
@@ -57,7 +71,7 @@ class SyncWorker (private var mContext: Context, workerParams: WorkerParameters)
 
 
     internal enum class FAILURE_REASON {
-        NO_FAILURE, NO_UNMETERED, NO_CONNECTION, RCLONE_ERROR, CONNECTIVITY_CHANGED, CANCELLED, NO_TASK
+        NO_FAILURE, NO_UNMETERED, NO_CONNECTION, RCLONE_ERROR, CONNECTIVITY_CHANGED, CANCELLED, NO_TASK, BISYNC_PRECHECK
     }
 
     // Objects
@@ -80,11 +94,19 @@ class SyncWorker (private var mContext: Context, workerParams: WorkerParameters)
     private var failureReason = FAILURE_REASON.NO_FAILURE
     private var endNotificationAlreadyPosted = false
     private var silentRun = false
+    private var receiverRegistered = false
+
+    // Bisync
+    private var bisyncMode = BisyncMode.NORMAL
+    private var bisyncProblem: BisyncProblem? = null
+    private val rcloneErrorMessages = ArrayList<String>()
+    private val dryRunLines = ArrayList<String>()
     private val ongoingNotificationID = Random().nextInt()
 
 
     // Task
     private lateinit var mTask: Task
+    private var taskLoaded = false
     private var mTitle: String = mContext.getString(R.string.sync_service_notification_startingsync)
 
 
@@ -123,15 +145,36 @@ class SyncWorker (private var mContext: Context, workerParams: WorkerParameters)
 
         if (ephemeralTask != null) {
             mTask = ephemeralTask
+            taskLoaded = true
+            bisyncMode = BisyncMode.fromKey(inputData.getString(TASK_BISYNC_MODE))
             handleTask()
             postSync()
         } else {
+            failureReason = FAILURE_REASON.NO_TASK
             postSync()
             return Result.failure()
         }
 
-        // Indicate whether the work finished successfully with the Result
-        return Result.success()
+        unregisterBroadcastReceivers()
+        // Keep the result of WorkManager consistent with the result the user sees.
+        return if (failureReason == FAILURE_REASON.NO_FAILURE) Result.success() else Result.failure()
+    }
+
+    // Required for expedited work. Android below 12 calls it to show the notification of the run.
+    override fun getForegroundInfo(): ForegroundInfo {
+        prepareNotifications()
+        val notification = mNotificationManager.updateSyncNotification(
+            mTitle,
+            mTitle,
+            ArrayList(),
+            0,
+            ongoingNotificationID
+        ) ?: NotificationCompat.Builder(mContext, SyncServiceNotifications.CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_twotone_rounded_cloud_sync_24)
+            .setContentTitle(mTitle)
+            .setOngoing(true)
+            .build()
+        return ForegroundInfo(ongoingNotificationID, notification, FOREGROUND_SERVICE_TYPE_DATA_SYNC)
     }
 
     override fun onStopped() {
@@ -143,9 +186,29 @@ class SyncWorker (private var mContext: Context, workerParams: WorkerParameters)
     }
 
     private fun finishWork() {
-        sRcloneProcess?.destroy()
-        mContext.unregisterReceiver(connectivityChangeBroadcastReceiver)
+        sRcloneProcess?.let { stopRclone(it) }
+        unregisterBroadcastReceivers()
         postSync()
+    }
+
+    /**
+     * Asks rclone to stop and gives it a moment to finish. A bisync that is killed outright can leave
+     * a lock file and half written listings behind, which a graceful stop avoids.
+     */
+    private fun stopRclone(process: Process) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            try {
+                // Process.pid() exists since Android 13. Reflection keeps this compiling against every JDK stub.
+                val pid = (Process::class.java.getMethod("pid").invoke(process) as Long).toInt()
+                Os.kill(pid, OsConstants.SIGTERM)
+                if (process.waitFor(GRACEFUL_STOP_WAIT_SECONDS, java.util.concurrent.TimeUnit.SECONDS)) {
+                    return
+                }
+            } catch (e: Exception) {
+                FLog.e(TAG, "stopRclone: graceful stop failed", e)
+            }
+        }
+        process.destroy()
     }
 
     private fun handleTask() {
@@ -157,21 +220,59 @@ class SyncWorker (private var mContext: Context, workerParams: WorkerParameters)
             mTitle = mTask.remotePath
         }
         if(arePreconditionsMet()) {
-            val taskFilter = if(mTask.filterId != null ) mDatabase.getFilter(mTask.filterId!!) else null;
+            val filterId = mTask.filterId
+            val taskFilter = if (filterId != null && filterId > 0) mDatabase.getFilter(filterId) else null
             val taskFilterList = taskFilter?.getFilters() ?: ArrayList()
-            sRcloneProcess = mRclone.sync(
-                remoteItem,
-                mTask.localPath,
-                mTask.remotePath,
-                mTask.direction,
-                mTask.md5sum,
-                taskFilterList,
-                mTask.deleteExcluded,
-                mTask.id
-            )
+            if (mTask.direction == SyncDirectionObject.SYNC_BIDIRECTIONAL) {
+                val problem = checkBisyncPreconditions(remoteItem)
+                if (problem != null) {
+                    bisyncProblem = problem
+                    failureReason = FAILURE_REASON.BISYNC_PRECHECK
+                    return
+                }
+                sRcloneProcess = mRclone.bisync(
+                    remoteItem,
+                    mTask.localPath,
+                    mTask.remotePath,
+                    taskFilterList,
+                    mTask,
+                    bisyncMode
+                )
+            } else {
+                sRcloneProcess = mRclone.sync(
+                    remoteItem,
+                    mTask.localPath,
+                    mTask.remotePath,
+                    mTask.direction,
+                    mTask.md5sum,
+                    taskFilterList,
+                    mTask.deleteExcluded,
+                    mTask.id
+                )
+            }
             handleSync(mTitle)
             sendUploadFinishedBroadcast(remoteItem.name, mTask.remotePath)
         }
+    }
+
+    /**
+     * Bisync is only safe when the local folder is really available and both sides provide
+     * modification times. Anything else would look like an empty folder or hide changes.
+     */
+    private fun checkBisyncPreconditions(remoteItem: RemoteItem): BisyncProblem? {
+        val localProblem = BisyncPreflight.checkLocalFolder(
+            mTask.localPath,
+            PermissionManager(mContext).grantedStorage(),
+            mContext.packageName
+        )
+        if (localProblem != null) {
+            return localProblem
+        }
+        val precision = mRclone.getRemoteTimePrecision(remoteItem, mTask.remotePath)
+        if (precision >= 0 && !BisyncPreflight.supportsModTime(precision)) {
+            return BisyncProblem(R.string.bisync_precheck_no_modtime, mTask.remoteId)
+        }
+        return null
     }
 
     private fun handleSync(title: String) {
@@ -190,8 +291,11 @@ class SyncWorker (private var mContext: Context, workerParams: WorkerParameters)
                             if (sIsLoggingEnabled) {
                                 log2File?.log(line)
                             }
+                            // rclone often puts the telling part ("Safety abort") into the object field.
+                            rcloneErrorMessages.add(logline.optString("object", "") + " " + logline.optString("msg", ""))
                             statusObject.parseLoglineToStatusObject(logline)
                         } else if (logline.getString("level") == "warning") {
+                            collectDryRunLine(logline)
                             statusObject.parseLoglineToStatusObject(logline)
                         }
 
@@ -214,21 +318,55 @@ class SyncWorker (private var mContext: Context, workerParams: WorkerParameters)
             }
             try {
                 val exitCode = localProcessReference.waitFor()
-                // A failed bisync must not be reported as successful.
-                if (exitCode != 0 && mTask.direction == SyncDirectionObject.SYNC_BIDIRECTIONAL
-                    && failureReason == FAILURE_REASON.NO_FAILURE) {
+                // A failed run must not be reported as successful, whatever the direction.
+                if (exitCode != 0 && failureReason == FAILURE_REASON.NO_FAILURE) {
                     failureReason = FAILURE_REASON.RCLONE_ERROR
                 }
             } catch (e: InterruptedException) {
+                Thread.currentThread().interrupt()
                 FLog.e(TAG, "onHandleIntent: error waiting for process", e)
+                if (failureReason == FAILURE_REASON.NO_FAILURE) {
+                    failureReason = FAILURE_REASON.RCLONE_ERROR
+                }
             }
         } else {
             log("Sync: No Rclone Process!")
+            if (failureReason == FAILURE_REASON.NO_FAILURE) {
+                failureReason = FAILURE_REASON.RCLONE_ERROR
+            }
         }
         mNotificationManager.cancelSyncNotification(ongoingNotificationID)
     }
 
+    // In a dry run rclone reports what it would do as notices. They are the result of the run.
+    private fun collectDryRunLine(logline: JSONObject) {
+        if (bisyncMode != BisyncMode.DRY_RUN || logline.has("stats") || !logline.has("msg")) {
+            return
+        }
+        if (dryRunLines.size < MAX_DRY_RUN_LINES) {
+            val obj = logline.optString("object", "")
+            val msg = logline.optString("msg", "")
+            dryRunLines.add(if (obj.isEmpty()) msg else "$obj: $msg")
+        }
+    }
+
+    private fun bisyncIssueText(): String? {
+        if (mTask.direction != SyncDirectionObject.SYNC_BIDIRECTIONAL) {
+            return null
+        }
+        val issue = BisyncErrorInterpreter.interpret(rcloneErrorMessages) ?: return null
+        return if (issue == BisyncIssue.TOO_MANY_DELETES) {
+            mContext.getString(issue.messageRes, mTask.bisyncMaxDelete)
+        } else {
+            mContext.getString(issue.messageRes)
+        }
+    }
+
     private fun postSync() {
+        if (!taskLoaded) {
+            // No task, so there is nothing to report on or to follow up.
+            return
+        }
         if (endNotificationAlreadyPosted) {
             return
         }
@@ -242,7 +380,10 @@ class SyncWorker (private var mContext: Context, workerParams: WorkerParameters)
         when (failureReason) {
             FAILURE_REASON.NO_FAILURE -> {
                 showSuccessNotification(notificationId)
-                followupTask(mTask.onSuccessFollowup)
+                // A dry run changes nothing, so it must not start the tasks that follow a real run.
+                if (bisyncMode != BisyncMode.DRY_RUN) {
+                    followupTask(mTask.onSuccessFollowup)
+                }
                 return
             }
             FAILURE_REASON.CANCELLED -> {
@@ -264,9 +405,20 @@ class SyncWorker (private var mContext: Context, workerParams: WorkerParameters)
             }
             FAILURE_REASON.RCLONE_ERROR -> {
                 content = mContext.getString(R.string.operation_failed_unknown_rclone_error, mTitle)
+                bisyncIssueText()?.let { content += "\n\n" + it }
+            }
+            FAILURE_REASON.BISYNC_PRECHECK -> {
+                val problem = bisyncProblem
+                content = if (problem != null) {
+                    mContext.getString(problem.messageRes, problem.argument)
+                } else {
+                    mContext.getString(R.string.operation_failed_unknown_rclone_error, mTitle)
+                }
             }
         }
-        followupTask(mTask.onFailFollowup)
+        if (bisyncMode != BisyncMode.DRY_RUN) {
+            followupTask(mTask.onFailFollowup)
+        }
         showFailNotification(notificationId, content)
         endNotificationAlreadyPosted = true
         finishWork()
@@ -284,6 +436,10 @@ class SyncWorker (private var mContext: Context, workerParams: WorkerParameters)
     private fun showSuccessNotification(notificationId: Int) {
         //Todo: Show sync-errors in notification. Also see line 169
 
+        if (bisyncMode == BisyncMode.DRY_RUN) {
+            showDryRunNotification(notificationId)
+            return
+        }
         var message = generateSuccessMessage(statusObject)
         mNotificationManager.showSuccessNotificationOrReport(
             mTitle,
@@ -297,6 +453,17 @@ class SyncWorker (private var mContext: Context, workerParams: WorkerParameters)
         Avg. Speed: ${statusObject.getLastItemAverageSpeed()}
                         """.trimIndent()
         SyncLog.info(mContext, mContext.getString(R.string.operation_success, mTitle), message)
+    }
+
+    private fun showDryRunNotification(notificationId: Int) {
+        val title = mContext.getString(R.string.bisync_dry_run_title, mTitle)
+        val message = if (dryRunLines.isEmpty()) {
+            mContext.getString(R.string.bisync_dry_run_nothing)
+        } else {
+            mContext.getString(R.string.bisync_dry_run_result, dryRunLines.size)
+        }
+        mNotificationManager.showSuccessNotificationOrReport(title, message, notificationId)
+        SyncLog.info(mContext, title, if (dryRunLines.isEmpty()) message else message + "\n\n" + dryRunLines.joinToString("\n"))
     }
 
     // this is currently only a useless mapper. It is supposed to keep this worker in sync with the ephemeral one.
@@ -427,7 +594,27 @@ class SyncWorker (private var mContext: Context, workerParams: WorkerParameters)
     private fun registerBroadcastReceivers() {
         val intentFilter = IntentFilter()
         intentFilter.addAction(WifiManager.SUPPLICANT_CONNECTION_CHANGE_ACTION)
-        mContext.registerReceiver(connectivityChangeBroadcastReceiver, intentFilter)
+        ContextCompat.registerReceiver(
+            mContext,
+            connectivityChangeBroadcastReceiver,
+            intentFilter,
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        receiverRegistered = true
+    }
+
+    // Unregistering twice or without registering throws, and a receiver that stays registered leaks.
+    @Synchronized
+    private fun unregisterBroadcastReceivers() {
+        if (!receiverRegistered) {
+            return
+        }
+        receiverRegistered = false
+        try {
+            mContext.unregisterReceiver(connectivityChangeBroadcastReceiver)
+        } catch (e: IllegalArgumentException) {
+            FLog.e(TAG, "unregisterBroadcastReceivers: receiver was not registered", e)
+        }
     }
 
     private val connectivityChangeBroadcastReceiver: BroadcastReceiver =
@@ -442,7 +629,7 @@ class SyncWorker (private var mContext: Context, workerParams: WorkerParameters)
         }
 
     private fun followupTask(followUpTaskID: Long?) {
-        if (followUpTaskID == null || followUpTaskID == -1L) {
+        if (followUpTaskID == null || followUpTaskID <= 0L) {
             return
         }
         Thread.sleep(1000)

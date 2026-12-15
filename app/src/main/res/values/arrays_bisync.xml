@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The order must match Task.BISYNC_CONFLICT_RESOLVE_VALUES -->
+    <string-array name="bisync_conflict_resolve_entries">
+        <item>@string/bisync_conflict_resolve_none</item>
+        <item>@string/bisync_conflict_resolve_newer</item>
+        <item>@string/bisync_conflict_resolve_older</item>
+        <item>@string/bisync_conflict_resolve_larger</item>
+        <item>@string/bisync_conflict_resolve_smaller</item>
+        <item>@string/bisync_conflict_resolve_path1</item>
+        <item>@string/bisync_conflict_resolve_path2</item>
+    </string-array>
+    <!-- The order must match Task.BISYNC_CONFLICT_LOSER_VALUES -->
+    <string-array name="bisync_conflict_loser_entries">
+        <item>@string/bisync_conflict_loser_num</item>
+        <item>@string/bisync_conflict_loser_pathname</item>
+    </string-array>
+</resources>

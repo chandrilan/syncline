@@ -17,6 +17,9 @@ import ca.pkay.rcloneexplorer.Database.DatabaseInfo.Companion.SQL_UPDATE_TASK_AD
 import ca.pkay.rcloneexplorer.Database.DatabaseInfo.Companion.SQL_UPDATE_TASK_ADD_FILTER_ID
 import ca.pkay.rcloneexplorer.Database.DatabaseInfo.Companion.SQL_UPDATE_TASK_ADD_FOLLOWUPS_FAIL
 import ca.pkay.rcloneexplorer.Database.DatabaseInfo.Companion.SQL_UPDATE_TASK_ADD_FOLLOWUPS_SUCCESS
+import ca.pkay.rcloneexplorer.Database.DatabaseInfo.Companion.SQL_UPDATE_TASK_ADD_BISYNC_CONFLICT_RESOLVE
+import ca.pkay.rcloneexplorer.Database.DatabaseInfo.Companion.SQL_UPDATE_TASK_ADD_BISYNC_CONFLICT_LOSER
+import ca.pkay.rcloneexplorer.Database.DatabaseInfo.Companion.SQL_UPDATE_TASK_ADD_BISYNC_MAX_DELETE
 import ca.pkay.rcloneexplorer.Database.DatabaseInfo.Companion.SQL_UPDATE_TRIGGER_ADD_TYPE
 import ca.pkay.rcloneexplorer.Items.Filter
 import ca.pkay.rcloneexplorer.Items.Task
@@ -37,6 +40,9 @@ class DatabaseHandler(context: Context?) :
         sqLiteDatabase.execSQL(SQL_UPDATE_TASK_ADD_DELETE_EXCLUDED)
         sqLiteDatabase.execSQL(SQL_UPDATE_TASK_ADD_FOLLOWUPS_FAIL)
         sqLiteDatabase.execSQL(SQL_UPDATE_TASK_ADD_FOLLOWUPS_SUCCESS)
+        sqLiteDatabase.execSQL(SQL_UPDATE_TASK_ADD_BISYNC_CONFLICT_RESOLVE)
+        sqLiteDatabase.execSQL(SQL_UPDATE_TASK_ADD_BISYNC_CONFLICT_LOSER)
+        sqLiteDatabase.execSQL(SQL_UPDATE_TASK_ADD_BISYNC_MAX_DELETE)
     }
 
     override fun onUpgrade(sqLiteDatabase: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -58,6 +64,11 @@ class DatabaseHandler(context: Context?) :
         if (oldVersion < 6) {
             sqLiteDatabase.execSQL(SQL_UPDATE_TASK_ADD_FOLLOWUPS_FAIL)
             sqLiteDatabase.execSQL(SQL_UPDATE_TASK_ADD_FOLLOWUPS_SUCCESS)
+        }
+        if (oldVersion < 7) {
+            sqLiteDatabase.execSQL(SQL_UPDATE_TASK_ADD_BISYNC_CONFLICT_RESOLVE)
+            sqLiteDatabase.execSQL(SQL_UPDATE_TASK_ADD_BISYNC_CONFLICT_LOSER)
+            sqLiteDatabase.execSQL(SQL_UPDATE_TASK_ADD_BISYNC_MAX_DELETE)
         }
     }
 
@@ -143,7 +154,10 @@ class DatabaseHandler(context: Context?) :
             Task.COLUMN_NAME_FILTER_ID,
             Task.COLUMN_NAME_DELETE_EXCLUDED,
             Task.COLUMN_NAME_ONFAIL_FOLLOWUP,
-            Task.COLUMN_NAME_ONSUCCESS_FOLLOWUP
+            Task.COLUMN_NAME_ONSUCCESS_FOLLOWUP,
+            Task.COLUMN_NAME_BISYNC_CONFLICT_RESOLVE,
+            Task.COLUMN_NAME_BISYNC_CONFLICT_LOSER,
+            Task.COLUMN_NAME_BISYNC_MAX_DELETE
         )
 
     private fun taskFromCursor(cursor: Cursor): Task {
@@ -156,10 +170,17 @@ class DatabaseHandler(context: Context?) :
         task.direction = cursor.getInt(6)
         task.md5sum = getBoolean(cursor, 7)
         task.wifionly = getBoolean(cursor, 8)
-        task.filterId = cursor.getLong(9)
+        // A NULL column (tasks created before the column existed) must stay null, not become 0.
+        task.filterId = if (cursor.isNull(9)) null else cursor.getLong(9)
         task.deleteExcluded = getBoolean(cursor, 10)
-        task.onFailFollowup = cursor.getLong(11)
-        task.onSuccessFollowup = cursor.getLong(12)
+        task.onFailFollowup = if (cursor.isNull(11)) null else cursor.getLong(11)
+        task.onSuccessFollowup = if (cursor.isNull(12)) null else cursor.getLong(12)
+        task.bisyncConflictResolve = cursor.getString(13)
+            ?.takeIf { it in Task.BISYNC_CONFLICT_RESOLVE_VALUES } ?: Task.BISYNC_CONFLICT_RESOLVE_DEFAULT
+        task.bisyncConflictLoser = cursor.getString(14)
+            ?.takeIf { it in Task.BISYNC_CONFLICT_LOSER_VALUES } ?: Task.BISYNC_CONFLICT_LOSER_DEFAULT
+        task.bisyncMaxDelete = if (cursor.isNull(15)) Task.BISYNC_MAX_DELETE_DEFAULT
+            else cursor.getInt(15).coerceIn(0, 100)
         return task
     }
 
@@ -192,6 +213,9 @@ class DatabaseHandler(context: Context?) :
         values.put(Task.COLUMN_NAME_DELETE_EXCLUDED, task.deleteExcluded)
         values.put(Task.COLUMN_NAME_ONFAIL_FOLLOWUP, task.onFailFollowup)
         values.put(Task.COLUMN_NAME_ONSUCCESS_FOLLOWUP, task.onSuccessFollowup)
+        values.put(Task.COLUMN_NAME_BISYNC_CONFLICT_RESOLVE, task.bisyncConflictResolve)
+        values.put(Task.COLUMN_NAME_BISYNC_CONFLICT_LOSER, task.bisyncConflictLoser)
+        values.put(Task.COLUMN_NAME_BISYNC_MAX_DELETE, task.bisyncMaxDelete.coerceIn(0, 100))
         return values
     }
 

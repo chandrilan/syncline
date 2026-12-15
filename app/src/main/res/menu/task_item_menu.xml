@@ -5,6 +5,15 @@
         android:icon="@drawable/ic_cloud_download_black_24dp"
         android:title="@string/start_task" />
     <item
+        android:id="@+id/action_bisync_dry_run"
+        android:title="@string/action_bisync_dry_run" />
+    <item
+        android:id="@+id/action_bisync_reset"
+        android:title="@string/action_bisync_reset" />
+    <item
+        android:id="@+id/action_bisync_force"
+        android:title="@string/action_bisync_force" />
+    <item
         android:id="@+id/action_edit_task"
         android:icon="@drawable/ic_edit_black"
         android:title="@string/edit" />
