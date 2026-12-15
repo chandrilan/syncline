@@ -19,9 +19,10 @@ android {
         minSdkVersion 23
         compileSdk 35
         targetSdkVersion 35
-        // last digit is reserved for ABI, only ever end on 0! Grows with every CI run so updates are recognized.
-        versionCode 410 + 10 * ((System.getenv('GITHUB_RUN_NUMBER') ?: '0') as int)
-        versionName '2.5.6'
+        // Version = MAJOR.MINOR.PATCH, the single source of truth (a release is the git tag v<versionName>).
+        // versionCode is derived from it: (major*10000 + minor*100 + patch) * 10. The last digit is reserved for the ABI.
+        versionName '2.6.0'
+        versionCode versionName.split('\\.').with { (it[0] as int) * 10000 + (it[1] as int) * 100 + (it[2] as int) } * 10
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField "java.lang.String", "CLI", System.getenv('RCX_BUILD_CLI') ? System.getenv('RCX_BUILD_CLI') : "\"c03129b6-b09f-9cb4-8fcd-7f143b8f94ef\""
         buildConfigField "java.lang.String", "VCP_AUTHORITY", "\"" + applicationId + ".vcp\"";
@@ -122,7 +123,6 @@ android {
         getByName("release") {
             // Fork build: own id and name, so it installs next to the official app.
             applicationIdSuffix = ".chandrilan"
-            versionNameSuffix = "-bisync." + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
             // A different icon than the official app, as the README asks of forks.
             manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher_debug"
             manifestPlaceholders["appIconRound"] = "@mipmap/ic_launcher_debug_round"
