@@ -15,4 +15,5 @@ First release of Syncline, a fork of Round Sync that focuses on reliable two-way
 - Removed the optional crash reporter and all telemetry code.
 - Two-way sync: conflict rules, delete limit, dry run, reset, safety checks and clear error messages
   (carried over from the last Round Sync fork release).
+- The About screen and README credit Round Sync, RCX and rcloneExplorer.
 - rclone 1.76.1.

@@ -32,12 +32,23 @@ Release builds are made by CI from a `vX.Y.Z` tag, see [CONTRIBUTING.md](CONTRIB
 Android versions: minSdk 23, targetSdk 35, moving to 37. The plan is in [docs/PLAN.md](docs/PLAN.md),
 the per-release Android checklist in [docs/ANDROID-API-MATRIX.md](docs/ANDROID-API-MATRIX.md).
 
-## License and origin
+## Origin and credits
 
-GPL-3.0-or-later, see [LICENSE](LICENSE).
-
-Syncline is a fork of [Round Sync](https://github.com/newhinton/Round-Sync) (Felix Nüsse),
-which descends from [RCX](https://github.com/x0b/rcx) (x0b) and
+Syncline would not exist without the people before it. It is built on the work of
+[Round Sync](https://github.com/newhinton/Round-Sync) (Felix Nüsse and contributors), which builds on
+[RCX](https://github.com/x0b/rcx) (x0b), which builds on
 [rcloneExplorer](https://github.com/patrykcoding/rcloneExplorer) (Patryk Kaczmarkiewicz).
-Their notices are kept in [NOTICE](NOTICE) and [LICENSES/](LICENSES/).
-rclone is a trademark of its owner. Syncline is not an official rclone product.
+The sync engine runs on [rclone](https://rclone.org) (Nick Craig-Wood and contributors).
+
+What comes from them: the Android integration of rclone, remote setup, tasks, triggers and schedules, the first
+bisync support, and `safdav`, which lets rclone reach Android's storage. What Syncline changes: the file explorer is
+gone, the code is being rewritten step by step in Kotlin, and sync safety and automatic tests come first
+(see [docs/PLAN.md](docs/PLAN.md)). The git history keeps the original commits and their authors.
+
+If you want a file explorer for rclone remotes, use Round Sync. Syncline only syncs.
+
+## License
+
+GPL-3.0-or-later, see [LICENSE](LICENSE). The notices of all earlier projects are kept in
+[NOTICE](NOTICE) and [LICENSES/](LICENSES/). rclone is a trademark of its owner.
+Syncline is not an official rclone product.
