@@ -190,6 +190,13 @@ class TaskActivity : AppCompatActivity(), FolderSelectorCallback{
         prepareSyncDirectionDropdown()
         prepareLocal()
         prepareRemote()
+        if (existingTask == null) {
+            // Opened from the remote list: preselect that remote.
+            intent.getStringExtra(REMOTE_EXTRA)?.let { name ->
+                val index = remoteItems.indexOf(name)
+                if (index >= 0) remoteDropdown.setSelection(index)
+            }
+        }
         prepareFilterDropdown()
         prepareOnFailDropdown()
         prepareOnSuccessDropdown()
@@ -580,6 +587,7 @@ class TaskActivity : AppCompatActivity(), FolderSelectorCallback{
 
     companion object {
         const val ID_EXTRA = "TASK_EDIT_ID"
+        const val REMOTE_EXTRA = "TASK_NEW_REMOTE"
         const val REQUEST_CODE_FP_LOCAL = 500
         const val REQUEST_CODE_FP_REMOTE = 444
         const val REQUEST_CODE_FILTER = 333

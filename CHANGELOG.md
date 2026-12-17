@@ -16,5 +16,6 @@ First release of Syncline, a fork of Round Sync that aims at reliable two-way sy
 - Two-way sync (bisync) with conflict rules, delete limit, dry run, reset, safety checks and clear error messages.
   No earlier project had this; it was added in the author's Round Sync fork shortly before Syncline.
   **Experimental:** it has not been verified on real devices yet. Keep a backup of important data.
+- Tapping a remote now starts a new sync task with that remote instead of showing a hint.
 - The About screen and README credit Round Sync, RCX and rcloneExplorer.
 - rclone 1.76.1.

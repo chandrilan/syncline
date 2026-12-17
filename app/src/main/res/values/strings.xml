@@ -2,7 +2,6 @@
     <string name="app_name">Syncline</string>
     <string name="app_description">Rclone for Android</string>
     <string name="app_short_name">Syncline</string>
-    <string name="remote_click_hint">Syncline has no file browser. Pick this remote when you create a sync task.</string>
 
     <string name="title_activity_about">About</string>
     <string name="title_activity_changelog">Changelog</string>

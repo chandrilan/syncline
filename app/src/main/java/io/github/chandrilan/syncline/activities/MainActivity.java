@@ -562,8 +562,10 @@ public class MainActivity extends AppCompatActivity
 
     @Override
     public void onRemoteClick(RemoteItem remote) {
-        // Syncline has no file browser. Remotes are used as sync targets in tasks.
-        Toasty.info(this, getString(R.string.remote_click_hint), Toast.LENGTH_SHORT, true).show();
+        // Syncline has no file browser: a tap on a remote starts a new sync task with that remote.
+        Intent intent = new Intent(this, TaskActivity.class);
+        intent.putExtra(TaskActivity.REMOTE_EXTRA, remote.getName());
+        startActivity(intent);
     }
 
     @Override
