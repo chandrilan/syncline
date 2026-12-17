@@ -12,8 +12,6 @@ import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 
-import io.github.chandrilan.syncline.settings.FileAccessPreferencesFragment;
-import io.github.chandrilan.syncline.settings.FileAccessSettingsFragment;
 import io.github.chandrilan.syncline.settings.LogPreferencesFragment;
 import io.github.chandrilan.syncline.settings.NotificationPreferencesFragment;
 import io.github.chandrilan.syncline.settings.SettingsFragment;
@@ -88,8 +86,6 @@ public class SettingsActivity extends AppCompatActivity implements SettingsFragm
     private void restoreFragment(Fragment fragment) {
         if (fragment instanceof GeneralPreferencesFragment) {
             startGeneralSettingsFragment();
-        } else if (fragment instanceof FileAccessSettingsFragment) {
-            startFileAccessSettingsFragment();
         } else if (fragment instanceof ThemingPreferencesFragment) {
             startLookAndFeelSettingsFragment();
         } else if (fragment instanceof NotificationPreferencesFragment) {
@@ -108,15 +104,6 @@ public class SettingsActivity extends AppCompatActivity implements SettingsFragm
     private void startGeneralSettingsFragment() {
         FragmentTransaction transaction = getSupportFragmentManager().beginTransaction();
         transaction.replace(R.id.flFragment, new GeneralPreferencesFragment(), SAVED_FRAGMENT);
-        transaction.addToBackStack(null);
-        transaction.commit();
-    }
-
-    private void startFileAccessSettingsFragment() {
-        FragmentTransaction transaction = getSupportFragmentManager().beginTransaction();
-        transaction.replace(R.id.flFragment, FileAccessSettingsFragment.newInstance(), SAVED_FRAGMENT);
-        //todo:  for now, use the old one until i can fully migrate the new one.
-        //transaction.replace(R.id.flFragment, new FileAccessPreferencesFragment(), SAVED_FRAGMENT);
         transaction.addToBackStack(null);
         transaction.commit();
     }
@@ -147,9 +134,6 @@ public class SettingsActivity extends AppCompatActivity implements SettingsFragm
         switch (category) {
             case SettingsFragment.GENERAL_SETTINGS:
                 startGeneralSettingsFragment();
-                break;
-            case SettingsFragment.FILE_ACCESS_SETTINGS:
-                startFileAccessSettingsFragment();
                 break;
             case SettingsFragment.LOOK_AND_FEEL_SETTINGS:
                 startLookAndFeelSettingsFragment();

@@ -18,10 +18,6 @@
         <item name="android:windowNoTitle">true</item>
     </style>
 
-    <style name="DialogThemeFullScreen">
-        <item name="android:windowNoTitle">true</item>
-        <item name="android:windowIsFloating">false</item>
-    </style>
 
 
 
@@ -59,12 +55,6 @@
         <item name="android:tint">?attr/colorOnSurfaceVariant</item>
     </style>
 
-    <style name="FileListBottomBars">
-        <item name="android:textColor">?attr/colorOnTertiary</item>
-        <item name="android:tint">?attr/colorOnTertiary</item>
-        <item name="android:background">?attr/colorTertiary</item>
-        <item name="cardBackgroundColor">?attr/colorTertiary</item>
-    </style>
 
     <style name="SettingsTheme">
         <item name="android:textColor">?attr/colorOnBackground</item>

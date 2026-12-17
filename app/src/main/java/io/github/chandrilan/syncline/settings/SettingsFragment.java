@@ -79,8 +79,6 @@ public class SettingsFragment extends Fragment {
 
         view.findViewById(R.id.notification_settings).setOnClickListener(v -> clickListener.onSettingCategoryClicked(NOTIFICATION_SETTINGS));
 
-        view.findViewById(R.id.file_access_settings).setOnClickListener(v -> clickListener.onSettingCategoryClicked(FILE_ACCESS_SETTINGS));
-
         view.findViewById(R.id.importSettings).setOnClickListener(v -> startActivity(getImportIntent()));
         view.findViewById(R.id.exportSettings).setOnClickListener(v -> startActivity(getExportIntent()));
     }

@@ -53,7 +53,6 @@ import io.github.chandrilan.syncline.items.RemoteItem;
 import io.github.chandrilan.syncline.R;
 import io.github.chandrilan.syncline.Rclone;
 import io.github.chandrilan.syncline.recyclerviewadapters.FileExplorerRecyclerViewAdapter;
-import io.github.chandrilan.syncline.services.ThumbnailsLoadingService;
 import io.github.chandrilan.syncline.util.FLog;
 import io.github.chandrilan.syncline.util.LargeParcel;
 import io.github.chandrilan.syncline.ui.BreadcrumbView;
@@ -101,7 +100,6 @@ public class RemoteFolderPickerFragment extends Fragment implements   FileExplor
     private Boolean isSearchMode;
     private String searchString;
     private boolean showThumbnails;
-    private boolean isThumbnailsServiceRunning;
     private boolean startAtRoot;
     private boolean goToDefaultSet;
     private Context context;
@@ -173,7 +171,7 @@ public class RemoteFolderPickerFragment extends Fragment implements   FileExplor
 
         SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(context);
         sortOrder = sharedPreferences.getInt(SHARED_PREFS_SORT_ORDER, SortDialog.ALPHA_ASCENDING);
-        showThumbnails = sharedPreferences.getBoolean(getString(R.string.pref_key_show_thumbnails), false);
+        showThumbnails = false; // the folder picker shows no thumbnails
         goToDefaultSet = sharedPreferences.getBoolean(getString(R.string.pref_key_go_to_default_set), false);
         String wrapFilenamesKey = getString(R.string.pref_key_wrap_filenames);
         prefChangeListener = (pref, key) -> {
@@ -201,11 +199,6 @@ public class RemoteFolderPickerFragment extends Fragment implements   FileExplor
             startAtRoot = savedInstanceState.getBoolean(SAVED_START_AT_BOOT);
         }
 
-        if (showThumbnails) {
-            initializeThumbnailParams();
-            startThumbnailService();
-        }
-
         swipeRefreshLayout = view.findViewById(R.id.file_explorer_srl);
         swipeRefreshLayout.setOnRefreshListener(this);
 
@@ -216,7 +209,8 @@ public class RemoteFolderPickerFragment extends Fragment implements   FileExplor
         recyclerView.setItemAnimator(new LandingAnimator());
         recyclerView.setLayoutManager(recyclerViewLinearLayoutManager);
         View emptyFolderView = view.findViewById(R.id.empty_folder_view);
-        View noSearchResultsView = view.findViewById(R.id.no_search_results_view);
+        // The picker layout has no "no search results" view; the adapter only toggles its visibility.
+        View noSearchResultsView = new View(context);
         recyclerViewAdapter = new FileExplorerRecyclerViewAdapter(context, emptyFolderView, noSearchResultsView, this);
         recyclerViewAdapter.showThumbnails(showThumbnails);
         recyclerViewAdapter.setWrapFileNames(wrapFilenames);
@@ -274,10 +268,6 @@ public class RemoteFolderPickerFragment extends Fragment implements   FileExplor
     public void onStart() {
         super.onStart();
         registerReceivers();
-
-        if (showThumbnails) {
-            startThumbnailService();
-        }
 
         if (directoryObject.isContentValid()) {
             return;
@@ -407,9 +397,6 @@ public class RemoteFolderPickerFragment extends Fragment implements   FileExplor
             case R.id.action_sort:
                 showSortMenu();
                 return true;
-            case R.id.action_go_to:
-                showSFTPgoToDialog();
-                return true;
             case R.id.action_new_folder:
                 onCreateNewDirectory();
                 return true;
@@ -428,41 +415,20 @@ public class RemoteFolderPickerFragment extends Fragment implements   FileExplor
         fm.beginTransaction().remove(this).commit();
     }
 
+    /*
+     * Swipe to refresh
+     */
     private void showSFTPgoToDialog() {
         GoToDialog goToDialog = new GoToDialog();
         goToDialog.show(getChildFragmentManager(), "go to dialog");
     }
 
-    /*
-     * Swipe to refresh
-     */
     @Override
     public void onRefresh() {
         if (fetchDirectoryTask != null) {
             fetchDirectoryTask.cancel(true);
         }
         fetchDirectoryTask = new FetchDirectoryContent(true).execute();
-    }
-
-    private void startThumbnailService() {
-        if(RemoteItem.SAFW == remote.getType()){
-            // safdav also serves files for thumbnails
-            return;
-        }
-        Intent serveIntent = new Intent(getContext(), ThumbnailsLoadingService.class);
-        serveIntent.putExtra(ThumbnailsLoadingService.REMOTE_ARG, remote);
-        serveIntent.putExtra(ThumbnailsLoadingService.HIDDEN_PATH, thumbnailServerAuth);
-        serveIntent.putExtra(ThumbnailsLoadingService.SERVER_PORT, thumbnailServerPort);
-        tryStartService(context, serveIntent);
-        isThumbnailsServiceRunning = true;
-    }
-
-    private void initializeThumbnailParams() {
-        SecureRandom random = new SecureRandom();
-        byte[] values = new byte[16];
-        random.nextBytes(values);
-        thumbnailServerAuth = Base64.encodeToString(values, Base64.NO_PADDING | Base64.NO_WRAP | Base64.URL_SAFE);
-        thumbnailServerPort = allocatePort(29179, true);
     }
 
     private static int allocatePort(int port, boolean allocateFallback) {
@@ -660,11 +626,6 @@ public class RemoteFolderPickerFragment extends Fragment implements   FileExplor
     @Override
     public void onStop() {
         super.onStop();
-        if (isThumbnailsServiceRunning) {
-            Intent intent = new Intent(context, ThumbnailsLoadingService.class);
-            context.stopService(intent);
-            isThumbnailsServiceRunning = false;
-        }
         ((FragmentActivity) context).setTitle(originalToolbarTitle);
         LocalBroadcastManager.getInstance(context).unregisterReceiver(backgroundTaskBroadcastReceiver);
     }

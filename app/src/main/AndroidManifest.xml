@@ -21,8 +21,6 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
     <application
         android:name=".SynclineApp"
@@ -58,34 +56,12 @@
             android:taskAffinity=""
             android:theme="@style/HiddenWindowShortcutSyncStartTheme" />
 
-        <provider
-            android:name=".VirtualContentProvider"
-            android:authorities="${applicationId}.vcp"
-            android:exported="true"
-            android:grantUriPermissions="true"
-            android:permission="android.permission.MANAGE_DOCUMENTS">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/virtual_content_provider_paths" />
 
-            <intent-filter>
-                <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
-            </intent-filter>
-        </provider>
-
-        <service
-            android:name=".services.StreamingService"
-            android:foregroundServiceType="dataSync" />
-        <service
-            android:name=".services.ThumbnailsLoadingService"
-            android:foregroundServiceType="dataSync" />
         <service
             android:name=".services.TriggerService"
             android:exported="true"
             android:foregroundServiceType="dataSync" />
-        <service
-            android:name=".services.RcdService"
-            android:foregroundServiceType="dataSync" /> <!-- Used to expose tasks to other apps, no other functionality -->
+        <!-- Used to expose tasks to other apps, no other functionality -->
         <service
             android:name=".services.SyncService"
             android:exported="true" /> <!-- This is a default service required for any and all Workers. Do not remove. -->
@@ -93,8 +69,6 @@
             android:name="androidx.work.impl.foreground.SystemForegroundService"
             android:foregroundServiceType="dataSync" />
 
-        <receiver android:name=".broadcastreceivers.ServeCancelAction" />
-        <receiver android:name=".services.RcdService$RcdServiceAction" />
         <receiver
             android:name=".broadcastreceivers.BootReciever"
             android:exported="true">
@@ -149,54 +123,6 @@
             tools:ignore="InnerclassSeparator">
             <intent-filter>
                 <action android:name="android.intent.action.APPLICATION_PREFERENCES" />
-            </intent-filter>
-        </activity>
-        <activity
-            android:name=".activities.SharingActivity"
-            android:exported="true"
-            android:label="@string/app_name"
-            android:theme="@style/AppTheme.NoActionBar">
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-
-                <data android:mimeType="image/*" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-
-                <data android:mimeType="video/*" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-
-                <data android:mimeType="*/*" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND_MULTIPLE" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-
-                <data android:mimeType="image/*" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND_MULTIPLE" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-
-                <data android:mimeType="video/*" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND_MULTIPLE" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-
-                <data android:mimeType="*/*" />
             </intent-filter>
         </activity>
         <activity

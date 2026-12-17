@@ -73,64 +73,6 @@
 
 
         <androidx.constraintlayout.widget.ConstraintLayout
-            android:id="@+id/file_access_settings"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:clickable="true"
-            android:focusable="true">
-
-            <ImageView
-                android:id="@+id/file_access_settings_icon_background"
-                android:layout_width="@dimen/settingsIconSize"
-                android:layout_height="@dimen/settingsIconSize"
-                android:layout_margin="@dimen/settingsIconMargin"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
-                app:srcCompat="@drawable/shape_circle"
-                app:tint="#3584D8" />
-
-            <ImageView
-                android:id="@+id/file_access_settings_icon"
-                android:layout_width="@dimen/settings_icon_image_size"
-                android:layout_height="@dimen/settings_icon_image_size"
-                android:contentDescription="@string/file_access_settings_icon_content_description"
-                android:src="@drawable/ic_file_black"
-                app:layout_constraintBottom_toBottomOf="@+id/file_access_settings_icon_background"
-                app:layout_constraintEnd_toEndOf="@+id/file_access_settings_icon_background"
-                app:layout_constraintStart_toStartOf="@+id/file_access_settings_icon_background"
-                app:layout_constraintTop_toTopOf="@+id/file_access_settings_icon_background"
-                app:tint="@color/iconTint" />
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/settingsIconMargin"
-                android:layout_marginEnd="@dimen/settingsIconMargin"
-                android:orientation="vertical"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toEndOf="@+id/file_access_settings_icon_background"
-                app:layout_constraintTop_toTopOf="parent">
-
-                <TextView
-                    android:id="@+id/fileAccessTitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/file_access"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/fileAccessDescription"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/fileAccessSettingsDescription" />
-            </LinearLayout>
-
-        </androidx.constraintlayout.widget.ConstraintLayout>
-
-
-        <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/look_and_feel_settings"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
