@@ -5,9 +5,8 @@ Erledigtes wird gestrichen, nicht abgehakt gesammelt.
 
 ## Nur du (ich habe keinen Zugriff)
 
-- [ ] Neuen Signaturschlüssel mit Alias `syncline` anlegen, `KEYSTORE_BASE64` und `KEYSTORE_PASSWORD` in den GitHub-Secrets setzen (Befehle in `CONTRIBUTING.md`). Schlüssel und Passwort sichern.
-- [ ] Im eigenen App-Repo den alten Eintrag (`de.felixnuesse.extract`) löschen und den neuen (`io.github.chandrilan.syncline`) anlegen.
-- [ ] GitHub-Repo von `Round-Sync` in `syncline` umbenennen (der Token in der Arbeitsumgebung war ungültig, daher nicht automatisch möglich).
+- [ ] Release `v0.1.0` anstoßen: `git tag v0.1.0 && git push origin v0.1.0` (Tags kann ich aus der Arbeitsumgebung nicht pushen). Der bestehende Schlüssel und die Secrets `KEYSTORE_BASE64`/`KEYSTORE_PASSWORD` bleiben, der Alias `roundsync` ist im Workflow eingetragen. Den Entwurf auf GitHub veröffentlichen.
+- [ ] Auf dem Server den alten App-Eintrag im F-Droid-Repo löschen und das neue Release holen (Befehle im Chat; `apps.txt` ist im Repo docker-stacks schon umgestellt).
 - [ ] GitHub-Konto mit Zwei-Faktor-Anmeldung schützen (der Signaturschlüssel liegt in den Secrets).
 
 ## Vor der Nutzung mit echten Daten
