@@ -1,5 +1,7 @@
 Syncline hält einen Ordner auf dem Handy und einen Ordner in der Cloud im Gleichstand: hochladen, herunterladen oder beidseitig abgleichen (rclone bisync, wie der Nextcloud-Desktop-Client). Änderungen auf einer Seite kommen auf der anderen an, Löschungen eingeschlossen, mit Sicherheitsprüfungen, die einen Lauf stoppen, bevor ein Ordner leergeräumt wird.
 
+Der beidseitige Abgleich ist neu und wird noch erprobt. Sichere wichtige Daten zusätzlich.
+
 Der Schwerpunkt liegt auf Nextcloud und WebDAV. Anderer Speicher, den rclone unterstützt, funktioniert ebenfalls, hat aber keine Priorität.
 
 <b>Abgleich</b>

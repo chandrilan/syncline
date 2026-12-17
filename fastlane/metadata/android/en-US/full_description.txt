@@ -1,5 +1,7 @@
 Syncline keeps a folder on your phone and a folder in the cloud in step. It is built around rclone bisync: changes on either side are carried over to the other, deletions included, with safety checks that stop a run before it can wipe a folder.
 
+Two-way sync is new and still being proven. Keep a backup of important data.
+
 The focus is Nextcloud and WebDAV. Other storage that rclone supports works as well, but is not the priority.
 
 <b>Sync</b>

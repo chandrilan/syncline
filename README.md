@@ -3,7 +3,9 @@
 Reliable folder sync for Android, powered by [rclone](https://rclone.org).
 Built for Nextcloud and WebDAV: upload, download or two-way, like the Nextcloud desktop client.
 
-> **Status: 0.1.x, pre-release.** The sync core is usable, the rest of the app is being rebuilt.
+> **Status: 0.1.x, pre-release.** Upload and download are inherited from Round Sync. Two-way sync (bisync) is new
+> and **experimental**: it has not yet proven itself on real devices, so keep a backup of anything important.
+> The rest of the app is being rebuilt.
 > See [docs/PLAN.md](docs/PLAN.md) for where this is going and [ROADMAP.md](ROADMAP.md) for what is open.
 
 ## What it does
@@ -40,8 +42,10 @@ Syncline would not exist without the people before it. It is built on the work o
 [rcloneExplorer](https://github.com/patrykcoding/rcloneExplorer) (Patryk Kaczmarkiewicz).
 The sync engine runs on [rclone](https://rclone.org) (Nick Craig-Wood and contributors).
 
-What comes from them: the Android integration of rclone, remote setup, tasks, triggers and schedules, the first
-bisync support, and `safdav`, which lets rclone reach Android's storage. What Syncline changes: the file explorer is
+What comes from them: the Android integration of rclone, remote setup, tasks, triggers and schedules, one-way sync, and
+`safdav`, which lets rclone reach Android's storage. Two-way sync (rclone bisync) is **not** from them: none of the earlier
+projects supported it. It was added in the author's fork of Round Sync shortly before Syncline started and is still unproven
+on real devices. What Syncline changes: the file explorer is
 gone, the code is being rewritten step by step in Kotlin, and sync safety and automatic tests come first
 (see [docs/PLAN.md](docs/PLAN.md)). The git history keeps the original commits and their authors.
 

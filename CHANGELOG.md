@@ -6,14 +6,15 @@ New features raise MINOR, fixes only raise PATCH.
 
 ## 0.1.0
 
-First release of Syncline, a fork of Round Sync that focuses on reliable two-way sync
+First release of Syncline, a fork of Round Sync that aims at reliable two-way sync
 (rclone bisync) with Nextcloud and WebDAV.
 
 - New name and application id (`io.github.chandrilan.syncline`). It installs next to Round Sync
   and does not share its settings. Use "Import configuration" to bring your rclone config over.
 - The file explorer is gone. Syncline syncs folders, it does not browse them.
 - Removed the optional crash reporter and all telemetry code.
-- Two-way sync: conflict rules, delete limit, dry run, reset, safety checks and clear error messages
-  (carried over from the last Round Sync fork release).
+- Two-way sync (bisync) with conflict rules, delete limit, dry run, reset, safety checks and clear error messages.
+  No earlier project had this; it was added in the author's Round Sync fork shortly before Syncline.
+  **Experimental:** it has not been verified on real devices yet. Keep a backup of important data.
 - The About screen and README credit Round Sync, RCX and rcloneExplorer.
 - rclone 1.76.1.
