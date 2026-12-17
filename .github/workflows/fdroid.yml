@@ -1,0 +1,101 @@
+name: F-Droid repository
+
+# Builds a small F-Droid repository from the latest release and publishes it on GitHub Pages:
+#   https://<owner>.github.io/<repo>/repo
+# Needs the secrets FDROID_KEYSTORE_BASE64 (keystore.p12 of the repo key) and FDROID_CONFIG (config.yml),
+# and Settings > Pages > Source = GitHub Actions. See CONTRIBUTING.md.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  APP_ID: io.github.chandrilan.syncline
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare repository data
+        env:
+          FDROID_KEYSTORE_BASE64: ${{ secrets.FDROID_KEYSTORE_BASE64 }}
+          FDROID_CONFIG: ${{ secrets.FDROID_CONFIG }}
+        run: |
+          if [ -z "$FDROID_KEYSTORE_BASE64" ] || [ -z "$FDROID_CONFIG" ]; then
+            echo "Secrets FDROID_KEYSTORE_BASE64 and FDROID_CONFIG are missing." >&2
+            exit 1
+          fi
+          mkdir -p data/repo data/metadata
+          echo "$FDROID_KEYSTORE_BASE64" | base64 -d > data/keystore.p12
+          printf '%s\n' "$FDROID_CONFIG" > data/config.yml
+          chmod 600 data/keystore.p12 data/config.yml
+          REPO_URL="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/repo"
+          sed -i '/^repo_url:/d' data/config.yml
+          echo "repo_url: \"$REPO_URL\"" >> data/config.yml
+          echo "REPO_URL=$REPO_URL" >> "$GITHUB_ENV"
+      - name: Download the release APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ github.event.release.tag_name }}"
+          if [ -z "$TAG" ]; then TAG="$(gh release view --json tagName -q .tagName)"; fi
+          echo "Release: $TAG"
+          gh release download "$TAG" --pattern '*arm64-v8a*.apk' --dir data/repo
+          ls -l data/repo
+      - name: Store texts and images from fastlane
+        run: |
+          for d in fastlane/metadata/android/*/; do
+            locale="$(basename "$d")"
+            mkdir -p "data/metadata/$APP_ID/$locale"
+            cp "$d"*.txt "data/metadata/$APP_ID/$locale/" 2>/dev/null || true
+            if [ -d "${d}images" ]; then
+              mkdir -p "data/repo/$APP_ID/$locale"
+              cp -r "${d}images/." "data/repo/$APP_ID/$locale/"
+            fi
+          done
+      - name: Build the index
+        run: |
+          docker build -t fdroid-tools fdroid
+          run_fdroid() { docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD/data":/data fdroid-tools "$@"; }
+          run_fdroid update --create-metadata
+          FINGERPRINT="$(docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD/data":/data --entrypoint sh fdroid-tools -c \
+            'keytool -list -v -keystore keystore.p12 -storepass "$(sed -n "s/^keystorepass: *//p" config.yml | tr -d "\"")" 2>/dev/null' \
+            | sed -n 's/.*SHA256: *//p' | head -1 | tr -d ':')"
+          mkdir -p site
+          cp -r data/repo site/repo
+          cat > site/index.html <<HTML
+          <!doctype html><meta charset="utf-8"><title>Syncline F-Droid repository</title>
+          <h1>Syncline F-Droid repository</h1>
+          <p>Add this address in F-Droid under Settings, Repositories:</p>
+          <p><code>${REPO_URL}?fingerprint=${FINGERPRINT}</code></p>
+          HTML
+          {
+            echo "### F-Droid repository"
+            echo
+            echo "Add in F-Droid: \`${REPO_URL}?fingerprint=${FINGERPRINT}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

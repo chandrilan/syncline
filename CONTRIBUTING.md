@@ -49,3 +49,21 @@ base64 -w0 syncline.keystore   # value for KEYSTORE_BASE64
 ```
 
 Then update both secrets. If you pick another alias, change `KEY_ALIAS` in `release.yml`.
+
+## F-Droid repository
+
+`.github/workflows/fdroid.yml` builds a small F-Droid repository from the latest release and publishes it
+on GitHub Pages (`https://chandrilan.github.io/syncline/repo`). It runs whenever a release is published, or by hand.
+It only contains the arm64-v8a APK of the latest release plus the texts and images from `fastlane/`.
+
+One-time setup (the repository key is the one that already signs the index of the old server repo):
+
+```sh
+gh api -X POST repos/chandrilan/syncline/pages -f build_type=workflow   # Pages source: GitHub Actions
+ssh <server> 'base64 -w0 /opt/docker/fdroid/data/keystore.p12' | gh secret set FDROID_KEYSTORE_BASE64 -R chandrilan/syncline
+ssh <server> 'cat /opt/docker/fdroid/data/config.yml' | gh secret set FDROID_CONFIG -R chandrilan/syncline
+gh workflow run fdroid.yml -R chandrilan/syncline
+```
+
+The workflow replaces `repo_url` in `config.yml` with the Pages address. Keeping the same key means the
+fingerprint stays the same; devices only need the new address.
