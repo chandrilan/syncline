@@ -34,4 +34,4 @@ Diese Punkte sollen nach Phase 0 durch automatische Tests belegt sein (Szenarien
 
 ## Später
 
-- [ ] Voreinstellung „Sicherung“ im Task-Editor (nur kopieren, nie löschen).
+- [ ] Voreinstellungen im Task-Editor (Phase 4), nur andere Vorbelegung der vorhandenen Betriebsarten: „Sicherung“ (nur kopieren, nie löschen) und „Kamera-Upload“ (Ordner `DCIM/Camera`, hochladen und lokal verschieben, nur WLAN oder Laden).
