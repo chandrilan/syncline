@@ -1,47 +1,34 @@
-# Roadmap (Fork mit Bisync)
+# Roadmap
 
-Stand: 15.12.2026. Entwicklung auf `master`. Erledigtes abhaken.
+Stand: 17.12.2026. Das große Bild steht in [docs/PLAN.md](docs/PLAN.md). Hier stehen nur die offenen Punkte.
+Erledigtes wird gestrichen, nicht abgehakt gesammelt.
 
-## Dringend (vor der Nutzung mit echten Daten)
+## Nur du (ich habe keinen Zugriff)
 
-- [x] Signierten Build mit eigenem Schlüssel erzeugen, Schlüssel und Passwort sichern
-- [ ] **Bisync mit Wegwerf-Ordnern testen.** Zweiter Lauf ohne Änderungen darf nichts übertragen
-      (bis bisync.7 übersah Bisync Änderungen bei gleicher Dateigröße; behoben, am Gerät noch zu bestätigen)
-- [ ] Änderung mit **gleicher Dateigröße** auf jeder Seite testen (z. B. ein Zeichen ersetzen)
-- [ ] Am Gerät prüfen, ob Android das Setzen der Änderungszeit erlaubt (sonst schlägt Bisync mit Fehler fehl), auch auf SD-Karte
-- [x] Bisync nur mit Remotes, die Änderungszeiten liefern (Nextcloud ja); sonst App-seitig gesperrt (Vorabprüfung)
-- [ ] Bisync: Ändern, Anlegen, Löschen und Konflikt auf beiden Seiten testen; Abbruch mitten im Lauf
-- [ ] Grundfunktionen testen (Remote anlegen, Copy/Sync, Dateien ansehen): rclone sprang von 1.71.0 auf 1.76.1
-- [x] GitHub-Konto mit Zwei-Faktor-Anmeldung schützen (der Signaturschlüssel liegt in den Secrets)
+- [ ] Neuen Signaturschlüssel mit Alias `syncline` anlegen, `KEYSTORE_BASE64` und `KEYSTORE_PASSWORD` in den GitHub-Secrets setzen (Befehle in `CONTRIBUTING.md`). Schlüssel und Passwort sichern.
+- [ ] Im eigenen App-Repo den alten Eintrag (`de.felixnuesse.extract`) löschen und den neuen (`io.github.chandrilan.syncline`) anlegen.
+- [ ] GitHub-Repo von `Round-Sync` in `syncline` umbenennen (der Token in der Arbeitsumgebung war ungültig, daher nicht automatisch möglich).
+- [ ] GitHub-Konto mit Zwei-Faktor-Anmeldung schützen (der Signaturschlüssel liegt in den Secrets).
 
-## Bald
+## Vor der Nutzung mit echten Daten
 
-- [x] Workflow „Verify dependency chain“ (mit `tj-actions/changed-files`) entfernt, 17.12.2026
-- [ ] Übrige fremde GitHub Actions auf feste Commits pinnen
-- [x] 16-KB-Speicherseiten: `librclone.so` ist auf allen vier ABIs 16-KB-ausgerichtet (Linker-Flag in `rclone/build.gradle`)
-- [x] F-Droid-Repo auf dem Homeserver einrichten (Stack `fdroid` in docker-stacks)
+Diese Punkte sollen nach Phase 0 durch automatische Tests belegt sein (Szenarien S1 bis S8, `docs/PLAN.md`). Bis dahin gelten sie als ungeprüft:
 
-## Bisync ausbauen
+- [ ] Zweiter Bisync-Lauf ohne Änderung überträgt nichts.
+- [ ] Änderung mit gleicher Dateigröße auf jeder Seite wird erkannt.
+- [ ] Ändern, Anlegen, Löschen und Konflikt auf beiden Seiten; Abbruch mitten im Lauf.
+- [ ] Setzen der Änderungszeit auf internem Speicher und SD-Karte (Emulator und einmal am Gerät).
+- [ ] Grundfunktionen nach dem Sprung von rclone 1.71.0 auf 1.76.1 (Remote anlegen, Copy, Sync).
+- [ ] Benachrichtigung, Akku-Optimierung, Zeitpläne mit und ohne genaue Alarme am Gerät.
 
-- [x] Knopf „Bisync zurücksetzen“ (Task-Menü, mit Rückfrage)
-- [x] Probelauf (`--dry-run`) im Task-Menü, Ergebnis im Log
-- [x] Verständliche Meldungen bei Abbruch (leerer Ordner, Löschgrenze, alle Dateien geändert, Sperrdatei, fehlende Baseline u. a.)
-- [x] Optionen pro Task: Konfliktregel, Umgang mit der unterlegenen Datei, Löschgrenze
-- [x] „Ohne Sicherheitsprüfungen ausführen“ (`--force`) im Task-Menü, mit Rückfrage
-- [x] Vorabprüfungen: Zugriff auf alle Dateien, lokaler Ordner lesbar und beschreibbar
-- [x] Pro Task nur ein Bisync-Lauf gleichzeitig
-- [ ] Erst nach gründlichem Test: PR an newhinton/Round-Sync (#17), von Branch `feature/bisync`
+## Phase 1 abschließen
 
-## Android-Kompatibilität
+- [ ] App-Shortcuts und „an Drawer anheften“ für Remotes entfernen (`AppShortcutsHelper`, `MainActivity`, `RemotesFragment`).
+- [ ] `MANAGE_EXTERNAL_STORAGE` gegen den System-Ordnerwähler abwägen; `dataSync`-Dienste kürzen.
+- [ ] Die letzten 7 ungenutzten Ressourcen entfernen (`./gradlew lintDebug`, Bericht `UnusedResources`).
 
-- [x] Ziel-SDK und Compile-SDK 35, WorkManager 2.10, AppCompat 1.7, Material 1.12
-- [x] Sync-Läufe als „expedited“ Work (sonst endet ein Lauf im Hintergrund nach etwa 10 Minuten)
-- [x] Zeitplan-Trigger starten keinen Foreground-Service mehr (ab Android 12 aus ungenauen Alarmen nicht erlaubt)
-- [x] Inhalt bleibt innerhalb der Systemleisten (Edge-to-Edge ab Android 15)
-- [ ] Am Gerät prüfen: Benachrichtigung, Akku-Optimierung, Zeitpläne mit und ohne genaue Alarme, Android 15/16
-- [ ] Ziel-SDK 36: Edge-to-Edge ohne Ausnahme und vorhersagendes Zurück (`onBackPressed`) prüfen, AGP 8.9+
+## Fortlaufend
 
-## Später
-
-- [ ] rclone und Go regelmäßig prüfen und anheben (`gradle.properties`)
-- [ ] Android-Bibliotheken aktualisieren
+- [ ] Actions in `.github/workflows` auf feste Commit-Hashes pinnen.
+- [ ] rclone und Go regelmäßig prüfen und anheben (`gradle.properties`).
+- [ ] Android-Bibliotheken aktualisieren; Ziel-SDK 36 und 37 nach `docs/ANDROID-API-MATRIX.md`.

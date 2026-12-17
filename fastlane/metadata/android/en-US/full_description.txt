@@ -1,7 +1,15 @@
-Round Sync helps you to mange your files, everywhere you go, on your local device or on most cloud providers.
+Syncline keeps a folder on your phone and a folder in the cloud in step. It is built around rclone bisync: changes on either side are carried over to the other, deletions included, with safety checks that stop a run before it can wipe a folder.
 
-* <b>File Management:</b> You can list, view, download, upload, move, rename, delete files and folders
-* <b>Streaming:</b> Stream media files, serve files and directories over FTP, HTTP, WebDAV or DLNA
-* <b>Syncing:</b> You can create tasks to automatically schedule syncs of your files
-* <b>Material Design:</b> Supports automatic dark theme in the style of material you!
-* <b>Access everything:</b> Supports Storage Access Framework (SAF) for SD card and USB device access, regular storage devices and of course any cloud compatible with rclone.
+The focus is Nextcloud and WebDAV. Other storage that rclone supports works as well, but is not the priority.
+
+<b>Sync</b>
+• Two-way sync (bisync), one-way sync, copy and move
+• Conflict rules, delete limit and a dry run that changes nothing
+• Schedules, triggers and conditions such as Wi-Fi only or charging only
+• Clear error messages instead of raw rclone output
+
+<b>Private</b>
+• No account, no ads, no analytics, no crash reporting
+• Talks only to the storage you configure
+
+Syncline is free software (GPL-3.0). It is a fork of Round Sync, which descends from RCX and rcloneExplorer. rclone is a trademark of its owner; Syncline is not an official rclone product.

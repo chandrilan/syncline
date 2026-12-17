@@ -70,3 +70,7 @@ debug/
 .idea/codeStyles/codeStyleConfig.xml
 .idea/inspectionProfiles/Project_Default.xml
 .idea/
+
+# Signing material
+*.keystore
+app/.config/

@@ -1,1 +1,1 @@
-A file manager for Android, using rclone for the heavy lifting.
+Reliable two-way folder sync for Nextcloud and WebDAV, powered by rclone.

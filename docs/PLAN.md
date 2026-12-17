@@ -1,6 +1,6 @@
-# Plan: Round Sync zur schlanken Sync-App 2027
+# Plan: Syncline, die schlanke Sync-App 2027
 
-Stand: 17.12.2026. Gilt für den Fork `chandrilan/Round-Sync`. Offene Fehler und Praxistests bleiben in `ROADMAP.md`; dieses Dokument beschreibt den Umbau.
+Stand: 17.12.2026. Gilt für `chandrilan/syncline` (Fork von Round Sync; das GitHub-Repo heißt noch `Round-Sync`). Offene Fehler und Praxistests bleiben in `ROADMAP.md`; dieses Dokument beschreibt den Umbau.
 
 ## 1. Leitbild
 
@@ -127,80 +127,43 @@ Die Checkliste oben ist ein Auszug. Die vollständige, belegbare Abdeckung steht
 Aufwand grob: S (klein), M (mittel), L (groß). Jede Phase endet mit einem **Gate**, das automatisch prüfbar ist.
 
 ### Phase 0: Fundament und Messbarkeit (M)
-0. Umbenennung vorbereiten (Abschnitt 8): neuer Name und neue `applicationId`, solange noch keine echten Daten in der App liegen.
+0. ✅ Umbenennung (Abschnitt 8): Name Syncline, `applicationId` `io.github.chandrilan.syncline`, erledigt am 17.12.2026.
 1. Version-Catalog, Kotlin-DSL, AGP 9 mit eingebautem Kotlin, Kotlin 2.x, KSP, aktuelles Gradle. Core-Library-Desugaring statt `android-retrostreams`. `legacy-support-v4` und JitPack-Abhängigkeiten, wo möglich, entfernen. Ziel-SDK 36.
 2. Modul `rclone-core` anlegen. Kommando-Bau, Fehlerdeutung, Preflight und Parser aus `Rclone.java`, `SyncWorker` und `util` dorthin verschieben (Verhalten unverändert).
 3. Host-Testharness (Ebene B) mit Szenarien S1 bis S8, Nextcloud-Container und Zufallstest.
 4. Emulator-CI (Ebene C) mit Smoke-Test.
 5. Schnittstellen-Matrix (`docs/ANDROID-API-MATRIX.md`) mit der Zusammenfassungstabelle von Android 17 füllen, Compat-Lauf („alle Änderungen der nächsten Version erzwungen“) und Lint mit `warningsAsErrors` einrichten.
-6. CI-Hygiene: übrige Actions auf feste Commits pinnen (der Workflow „Verify dependency chain“ samt `tj-actions` ist bereits entfernt), Abhängigkeiten automatisch aktualisieren lassen.
+6. CI-Hygiene: ✅ neue Workflows `ci.yml` (Lint und JVM-Tests bei jedem Push) und `release.yml` (Tag `v*`), „Verify dependency chain“ samt `tj-actions` entfernt. Offen: Actions auf feste Commit-Hashes pinnen (derzeit Major-Tags der Standard-Actions), Abhängigkeiten automatisch aktualisieren lassen.
 
 Gate: CI grün auf API 35/36/37. Die offenen „Dringend“-Punkte der Roadmap sind durch Tests belegt.
 
-### Phase 1: Entschlacken (S bis M)
-1. Git-Tag `explorer-final` setzen.
-2. Entfernen: `FileExplorerFragment` und Adapter, `ShareFragment`, `ShareRemotesFragment`, `SharingActivity`, `FilePropertiesDialog`, `StreamingService`, `ThumbnailsLoadingService` und Hilfsklassen, dazu (Entscheidung D1) `VirtualContentProvider`, `RcloneRcd`, `RcdService`. Zusammen rund 7.400 Zeilen. Dabei verschwinden mindestens 29 der 51 `AsyncTask`-Fundstellen von selbst.
-3. Behalten: Remote-Ordnerauswahl (für die Task-Konfiguration), Remote-Einrichtung, Task- und Trigger-Verwaltung, `safdav`.
-4. Berechtigungen und Services bereinigen (Abschnitt 6).
-5. Code-Paket `io.github.chandrilan.syncline` in einem reinen Umbenennungs-Commit auf den neuen Namen setzen (Abschnitt 8).
+### Phase 1: Entschlacken (S bis M), größtenteils erledigt
+1. ✅ Git-Tag `explorer-final` auf Commit `da76a5d` (letzter Stand mit Explorer).
+2. ✅ Entfernt: `FileExplorerFragment`, Sharing-Oberfläche, `StreamingService`, `ThumbnailsLoadingService`, `VirtualContentProvider`, `RcloneRcd`, `RcdService`, die „Ephemeral“-Worker (Upload/Download/Verschieben/Löschen), nicht mehr benutzte Dialoge, die Einstellungsseite „Dateizugriff“. Dazu 40 Ressourcendateien und rund 200 Werte, die Android Lint als ungenutzt gemeldet hat.
+3. ✅ Behalten: Remote-Ordnerauswahl (für die Task-Konfiguration), Remote-Einrichtung, Task- und Trigger-Verwaltung, `safdav`.
+4. ✅ Berechtigungen: `REQUEST_INSTALL_PACKAGES` und `UPDATE_PACKAGES_WITHOUT_USER_ACTION` entfernt. Offen: `MANAGE_EXTERNAL_STORAGE` gegen den System-Ordnerwähler (SAF) abwägen, `dataSync`-Dienste auf das Nötige kürzen (Abschnitt 6).
+5. ✅ Code-Paket `io.github.chandrilan.syncline`, Teilpakete kleingeschrieben (`Settings` und `settings` kollidierten auf Dateisystemen ohne Groß-/Kleinschreibung).
 
-Gate: App baut, Tests grün, Tasks, Remotes, Einstellungen laufen im Emulator-Smoke-Test.
+Messung nach dem Entschlacken (vorher in Klammern): 18.100 Zeilen Code (30.400), davon 11.400 Java (22.300) und 6.700 Kotlin (8.100); `AsyncTask` 22 Treffer in 8 Dateien (51 in 13); `onBackPressed` 13 (15); `startActivityForResult` 7 (10); `LocalBroadcastManager` 5 (10); `findViewById` 227 (354); `new Rclone(` 7 in 6 Dateien (29 in 24).
 
-### Phase 2: rclone-Schicht neu (L)
-1. `RcloneClient` als Schnittstelle, `FakeRcloneClient` für Tests.
-2. `ProcessRunner` mit Coroutines: stdout und stderr gleichzeitig lesen (verhindert Hänger bei viel stderr), Zeitlimits, saubere Abbruchlogik.
-3. Remote-Konfiguration, Anbieterliste, interaktive OAuth-Einrichtung, Config-Import/Export als eigene kleine Klassen.
-4. **Spike S1:** Für interaktive Aufrufe (Anbieter, Verbindungstest, Ordnerliste, Speicherplatz): Prozess pro Aufruf messen und mit einem kurzlebigen `rclone rcd` (Unix-Socket, mit Authentifizierung) vergleichen. Ergebnis als kurze Entscheidungsnotiz. Sync und Bisync bleiben bei „ein Prozess pro Lauf“.
-5. `Rclone.java` und Jackson entfernen.
+Noch offen in dieser Phase:
+- App-Shortcuts und „an Drawer anheften“ für Remotes (`AppShortcutsHelper`, Drawer-Menü in `MainActivity`): Überbleibsel des Explorers, öffnen jetzt nur noch die Remote-Liste.
+- `FilePicker` und `FileExplorerRecyclerViewAdapter`/`DirectoryObject` (nur noch von Ordnerauswahl und Task-Editor genutzt): ersetzen, wenn die Oberfläche in Phase 4 neu entsteht.
+- Die 7 verbliebenen ungenutzten Ressourcen, die Lint meldet.
 
-Gate: Alle Host-Szenarien laufen über den neuen Client, kein Zugriff mehr auf `Rclone.java`.
+Gate: App baut, Tests grün, Tasks, Remotes, Einstellungen laufen im Emulator-Smoke-Test. Das Bauen und die JVM-Tests sind bestätigt, der Emulator-Smoke-Test gehört zu Phase 0 Punkt 4 und fehlt noch.
 
-### Phase 3: Daten und Sync-Domäne (L)
-1. Room mit Migrationstest (Datenbank der aktuellen Version als Testdatei).
-2. SyncEngine als Zustandsautomat: Vorabprüfung, Lauf, Deutung, Bericht. Läuft im Prozess `:sync`, kein statischer Zustand, sauberes Verhalten bei `onStopped`/Zeitlimit.
-3. **Bisync ausbauen:** Erststart-Ablauf (Probelauf, Baseline), Sicherungsordner, Konfliktregeln, Reset, Lauf-Verlauf in der Datenbank, Gesundheitsstatus pro Task („letzter Erfolg“, „Baseline vorhanden“), Meldungen nur bei Problemen.
-4. **Nextcloud-Profil:** Einrichtung per Login Flow v2 (App-Passwort ohne Tippen), `vendor=nextcloud`, Verbindungs- und Änderungszeit-Prüfung, passende Chunk-Größe, LAN/Internet-Hinweis.
+## 8. Umbenennung (erledigt)
 
-Gate: Zufallstest und alle Szenarien laufen gegen die neue SyncEngine, Migration von der alten Datenbank verlustfrei.
+**Name: Syncline.** Entschieden am 17.12.2026, Anforderung war ein englischer Name.
 
-### Phase 4: Oberfläche neu in Compose (L)
-1. Material 3 mit dynamischen Farben, adaptiv (Fenstergrößenklassen), vorhersagendes Zurück, Kante-zu-Kante, Sprache pro App, Barrierefreiheit.
-2. Bildschirme in dieser Reihenfolge: Task-Liste, Task-Editor, Lauf-Details und Log, Remotes mit Nextcloud-Assistent, Einstellungen, Onboarding. Eingebettet über `ComposeView`, am Ende eine einzige Activity.
-3. Entfernen: XML-Layouts, ViewBinding, AppIntro, speed-dial, recyclerview-animators, Toasty, markdownj, `findViewById`.
-4. Screenshot-Tests für jeden Bildschirm.
-
-Gate: Kein Java mehr in der App, keine Views-Bibliotheken, Screenshot-Tests grün.
-
-### Phase 5: Android 17/18 und Veröffentlichung (S bis M)
-1. targetSdk 37 mit allen Punkten aus Abschnitt 6. Danach targetSdk 38, sobald Plattform-Stabilität erreicht ist (ab Februar 2027) und der Beta-Emulator grün ist.
-2. Release-Pipeline: Versionsschema und Release Notes sind vorhanden. Ergänzen: reproduzierbarer Build, R8-Vollmodus, Baseline-Profil.
-3. 10-Minuten-Checkliste am Handy.
-
-Gate: Release-Kandidat, alle CI-Ebenen grün, Handy-Checkliste einmal durchlaufen.
-
-### Später (optional)
-- rclone in-process über `librclone` statt eigenem Prozess (nur falls Prozessstart zum Problem wird).
-- Dokumenten-Anbieter für Remotes als eigenes, optionales Modul.
-- Weitere Backend-Assistenten.
-
-## 8. Umbenennung
-
-**Empfehlung: ja, einmal und früh.**
-
-- **Warum:** Das README des Upstream-Projekts bittet Forks um einen anderen Namen, ein anderes Icon und eine andere Paket-ID sowie um saubere Namensnennung. Der Fork erfüllt Icon und Paket-ID bereits (Suffix `.chandrilan`), den Namen noch nicht („Round Sync“). Nach dem Umbau ist es außerdem ein anderes Produkt (Sync statt Explorer), und der gleiche Name würde mit der Upstream-App verwechselt.
-- **Was „umbenennen“ heißt:**
-
-| Ebene | Heute | Aufwand und Folge |
-|---|---|---|
-| Anzeigename | „Round Sync“ (`app_name`, `resValue`, Texte im Onboarding) | klein; Übersetzungen mitziehen |
-| `applicationId` | `io.github.chandrilan.syncline` mit Suffix `.chandrilan` | klein, aber es entsteht eine **neue App**: parallel installierbar, Einstellungen und Tasks werden nicht übernommen. Heute kostet das nichts, weil keine echten Daten drin liegen. |
-| Code-Paket | `io.github.chandrilan.syncline` | mechanisch, ein Commit; sinnvoll **nach Phase 1**, wenn rund 7.400 Zeilen weg sind |
-| Dateinamen, Doku, Repo | `roundsync_v…`, README, About | klein |
-
-- **Zeitpunkt:** Name und `applicationId` zuerst (Phase 0), Code-Paket nach Phase 1. Der Schlüssel-Alias im Keystore und die Signatur bleiben unverändert.
-- **Herkunft bleibt sichtbar:** Die Lizenz (GPL v3) und die Urheberhinweise bleiben. README und Über-Seite führen die Kette rcloneExplorer, RCX, Round Sync, dieser Fork. Die Bibliothek `safdav` behält ihr Paket `io.github.x0b.safdav`. Das ist keine Rechtsberatung.
-- **Namenswahl:** kurz, aussprechbar, in Suchmaschine und auf GitHub frei, und ohne den Eindruck, ein offizielles rclone- oder Round-Sync-Produkt zu sein (die Namensregeln des rclone-Projekts vor der Festlegung ansehen). Ideen, ungeprüft: „Gleichlauf“, „Twinsync“.
-- **Eigenes Repo:** Die neue `applicationId` erscheint dort als neue App. Der alte Eintrag kann nach dem Wechsel entfernt werden.
+- **Bedeutung:** Eine *Syncline* ist in der Geologie eine muldenförmige Gesteinsfalte: Schichten von beiden Seiten laufen in der Mitte zusammen. Das ist, was zweiseitiger Abgleich tut. Dazu klingt „sync“ im Namen mit. Das Logo zeigt drei so gefaltete Schichten (`docs/BRANDING.md`).
+- **Warum nicht die anderen:** *Lockstep* (Obsidian-Plugin „Lockstep Sync“ trägt den Namen fast), *Twofold* und *Parity* (zu allgemein, schwer zu finden). Der Name ist ungewöhnlich genug, dass eine Suche den Fork findet.
+- **Geprüft (nur Websuche, keine Markenrecherche):** Auf F-Droid und in den Suchergebnissen fiel keine Android-Sync-App namens Syncline auf. Das ist kein Beweis der Freiheit; vor einer Veröffentlichung in einem Store eine Marken- und Namenssuche machen. Der Name enthält weder „Nextcloud“ (eingetragene Marke von Nextcloud GmbH) noch „rclone“ (Marke des rclone-Autors); die Beschreibung sagt, dass es kein offizielles rclone-Produkt ist.
+- **Was geändert wurde:** Anzeigename, `applicationId` und `namespace` `io.github.chandrilan.syncline` (Debug-Build mit Suffix `.debug`), Code-Pakete, Gradle-Eigenschaften (`syncline.*`), Dateinamen (`syncline_v…`), Keystore-Datei und Schlüssel-Alias `syncline`, Exportdateien (`syncline.json`), Icon, README, Fastlane-Texte.
+- **Folge der neuen `applicationId`:** Es ist eine **neue App**. Sie läuft neben Round Sync; Einstellungen und Tasks werden nicht übernommen (rclone-Konfiguration über „Konfiguration importieren“). Die Versionszählung beginnt bei 0.1.0 (`versionCode` 1000, ABI-Ziffer kommt dazu).
+- **Herkunft bleibt sichtbar:** Die Lizenz (GPL-3.0-or-later) bleibt, `NOTICE` und `LICENSES/` führen die Kette rcloneExplorer (MIT), RCX, Round Sync; die Über-Seite nennt sie. `safdav` behält sein Paket `io.github.x0b.safdav`. Das ist keine Rechtsberatung.
+- **Noch zu tun (nur du):** neuen Signaturschlüssel mit Alias `syncline` anlegen und die GitHub-Secrets setzen, im eigenen App-Repo den alten Eintrag löschen und den neuen anlegen, das GitHub-Repo umbenennen (`Round-Sync` zu `syncline`). Anleitung in `CONTRIBUTING.md`.
 
 ## 9. Sprachwahl
 
@@ -215,18 +178,18 @@ Gate: Release-Kandidat, alle CI-Ebenen grün, Handy-Checkliste einmal durchlaufe
 
 | Nr. | Frage | Empfehlung |
 |---|---|---|
-| D1 | Explorer samt `VirtualContentProvider` entfernen? | Ja, mit Tag `explorer-final`, jederzeit wiederherstellbar |
+| D1 | Explorer samt `VirtualContentProvider` entfernen? | ✅ Ja, Tag `explorer-final` (Commit `da76a5d`) |
 | D2 | Oberfläche komplett in Compose? | Ja, die Restoberfläche ist klein genug |
 | D3 | rclone-Anbindung für interaktive Aufrufe | Nach Spike S1 entscheiden |
 | D4 | minSdk | 33, wenn alle deine Geräte mindestens Android 13 haben |
-| D5 | Umbenennen? Name? | Ja, früh (Abschnitt 8). Der Name ist deine Wahl. |
+| D5 | Umbenennen? Name? | ✅ Syncline (Abschnitt 8) |
 
 ## 11. Fortschritt
 
 | Phase | Stand |
 |---|---|
-| 0 Fundament und Messbarkeit | ░░░░░░░░░░ 0 % |
-| 1 Entschlacken | ░░░░░░░░░░ 0 % |
+| 0 Fundament und Messbarkeit | ███░░░░░░░ 30 % (Umbenennung, CI-Grundlage, Plan und Matrix) |
+| 1 Entschlacken | █████████░ 90 % (Rest: Shortcuts, Picker) |
 | 2 rclone-Schicht | ░░░░░░░░░░ 0 % |
 | 3 Daten und Sync-Domäne | ░░░░░░░░░░ 0 % |
 | 4 Oberfläche in Compose | ░░░░░░░░░░ 0 % |
