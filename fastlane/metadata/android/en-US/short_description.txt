@@ -1,1 +1,1 @@
-Reliable two-way folder sync for Nextcloud and WebDAV, powered by rclone.
+Reliable folder sync for Nextcloud and WebDAV, powered by rclone.
