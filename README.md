@@ -1,28 +1,23 @@
 # Syncline
 
-Reliable two-way folder sync for Android, powered by [rclone](https://rclone.org).
-Built for Nextcloud and WebDAV.
+Reliable folder sync for Android, powered by [rclone](https://rclone.org).
+Built for Nextcloud and WebDAV: upload, download or two-way, like the Nextcloud desktop client.
 
 > **Status: 0.1.x, pre-release.** The sync core is usable, the rest of the app is being rebuilt.
 > See [docs/PLAN.md](docs/PLAN.md) for where this is going and [ROADMAP.md](ROADMAP.md) for what is open.
 
 ## What it does
 
-- **Two-way sync** with rclone bisync: changes on either side are carried over, deletions included
+- **Three main modes:** upload (phone to server), download (server to phone) and **two-way** with rclone bisync, where changes on either side are carried over, deletions included
 - Safety checks before every run: empty-folder guard, delete limit, modification-time support, storage access
 - Dry run, conflict rules, "reset state", clear error messages
 - Schedules and triggers (Wi-Fi, charging)
-- One-way sync, copy and move as well
+- Copy and move as well
 - No account, no ads, no analytics
 
 ## What it does not do
 
 Syncline is **not a file manager**. Browsing and previewing files is left to other apps.
-
-## Name
-
-A *syncline* is a trough-shaped rock fold in which layers from both sides meet in the middle.
-That is what two-way sync does. See [docs/BRANDING.md](docs/BRANDING.md).
 
 ## Build
 
