@@ -5,7 +5,7 @@ Erledigtes wird gestrichen, nicht abgehakt gesammelt.
 
 ## Nur du (ich habe keinen Zugriff)
 
-- [ ] Release `v0.1.0` anstoßen: `git tag v0.1.0 && git push origin v0.1.0` (Tags kann ich aus der Arbeitsumgebung nicht pushen). Der bestehende Schlüssel und die Secrets `KEYSTORE_BASE64`/`KEYSTORE_PASSWORD` bleiben, der Alias `roundsync` ist im Workflow eingetragen. Den Entwurf auf GitHub veröffentlichen.
+- [ ] Release `v0.1.0` neu anstoßen (die Historie wurde umgeschrieben, der alte Tag zeigt auf die alte): `gh api -X DELETE repos/chandrilan/syncline/git/refs/tags/v0.1.0`, dann im frischen Klon `git tag v0.1.0 && git push origin v0.1.0`. Der Alias `roundsync` und die Secrets `KEYSTORE_BASE64`/`KEYSTORE_PASSWORD` sind im Workflow eingetragen. Den Entwurf auf GitHub veröffentlichen.
 - [ ] Auf dem Server den alten App-Eintrag im F-Droid-Repo löschen und das neue Release holen (Befehle im Chat; `apps.txt` ist im Repo docker-stacks schon umgestellt).
 - [ ] GitHub-Konto mit Zwei-Faktor-Anmeldung schützen (der Signaturschlüssel liegt in den Secrets).
 
@@ -31,3 +31,7 @@ Diese Punkte sollen nach Phase 0 durch automatische Tests belegt sein (Szenarien
 - [ ] Actions in `.github/workflows` auf feste Commit-Hashes pinnen.
 - [ ] rclone und Go regelmäßig prüfen und anheben (`gradle.properties`).
 - [ ] Android-Bibliotheken aktualisieren; Ziel-SDK 36 und 37 nach `docs/ANDROID-API-MATRIX.md`.
+
+## Später
+
+- [ ] Voreinstellung „Sicherung“ im Task-Editor (nur kopieren, nie löschen).
