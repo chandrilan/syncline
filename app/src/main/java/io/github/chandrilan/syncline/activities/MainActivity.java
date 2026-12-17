@@ -62,7 +62,6 @@ import io.github.chandrilan.syncline.database.json.SharedPreferencesBackup;
 import io.github.chandrilan.syncline.dialogs.Dialogs;
 import io.github.chandrilan.syncline.dialogs.InputDialog;
 import io.github.chandrilan.syncline.dialogs.LoadingDialog;
-import io.github.chandrilan.syncline.fragments.FileExplorerFragment;
 import io.github.chandrilan.syncline.fragments.LogFragment;
 import io.github.chandrilan.syncline.fragments.PermissionFragment;
 import io.github.chandrilan.syncline.fragments.RemotesFragment;
@@ -73,7 +72,6 @@ import io.github.chandrilan.syncline.R;
 import io.github.chandrilan.syncline.Rclone;
 import io.github.chandrilan.syncline.remoteconfig.RemoteConfigHelper;
 import io.github.chandrilan.syncline.RuntimeConfiguration;
-import io.github.chandrilan.syncline.services.StreamingService;
 import io.github.chandrilan.syncline.services.TriggerService;
 import io.github.chandrilan.syncline.util.ActivityHelper;
 import io.github.chandrilan.syncline.util.FLog;
@@ -97,7 +95,6 @@ public class MainActivity extends AppCompatActivity
     private static final int REQUEST_PERMISSION_CODE_POST_NOTIFICATIONS = 63;
     private static final int SETTINGS_CODE = 71; // code when coming back from settings
     private static final int WRITE_REQUEST_CODE = 81; // code when exporting config
-    private final String FILE_EXPLORER_FRAGMENT_TAG = "ca.pkay.rcexplorer.MAIN_ACTIVITY_FILE_EXPLORER_TAG";
     private NavigationView navigationView;
     private DrawerLayout drawer;
     private Rclone rclone;
@@ -164,20 +161,13 @@ public class MainActivity extends AppCompatActivity
         } else if (rclone.isConfigEncrypted()) {
             askForConfigPassword();
         } else if (savedInstanceState != null) {
-            fragment = getSupportFragmentManager().findFragmentByTag(FILE_EXPLORER_FRAGMENT_TAG);
-            if (fragment instanceof FileExplorerFragment) {
-                FragmentTransaction transaction = getSupportFragmentManager().beginTransaction();
-                transaction.replace(R.id.flFragment, fragment, FILE_EXPLORER_FRAGMENT_TAG);
-                transaction.commit();
-            } else {
-                startRemotesFragment();
-            }
+            startRemotesFragment();
         } else if (bundle != null && bundle.containsKey(AppShortcutsHelper.APP_SHORTCUT_REMOTE_NAME)) {
             String remoteName = bundle.getString(AppShortcutsHelper.APP_SHORTCUT_REMOTE_NAME);
             RemoteItem remoteItem = rclone.getRemoteItemFromName(remoteName);
             if (remoteItem != null) {
                 AppShortcutsHelper.reportAppShortcutUsage(this, remoteItem.getName());
-                startRemote(remoteItem, false);
+                startRemotesFragment();
             } else {
                 Toasty.error(this, getString(R.string.remote_not_found), Toast.LENGTH_SHORT, true).show();
                 finish();
@@ -240,7 +230,7 @@ public class MainActivity extends AppCompatActivity
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-        if (item.getItemId() == android.R.id.home && !(fragment instanceof FileExplorerFragment)) {
+        if (item.getItemId() == android.R.id.home) {
             drawer.openDrawer(GravityCompat.START);
             return true;
         } else {
@@ -279,9 +269,6 @@ public class MainActivity extends AppCompatActivity
                     Toasty.error(this, getString(R.string.error_exporting_config_file), Toast.LENGTH_SHORT, true).show();
                 }
             }
-        } else if (requestCode == FileExplorerFragment.STREAMING_INTENT_RESULT) {
-            Intent serveIntent = new Intent(this, StreamingService.class);
-            context.stopService(serveIntent);
         }
     }
 
@@ -325,13 +312,7 @@ public class MainActivity extends AppCompatActivity
         if (drawer.isDrawerOpen(GravityCompat.START)) {
             drawer.closeDrawer(GravityCompat.START);
         } else if (fragment != null) {
-            if(fragment instanceof FileExplorerFragment){
-                if (((FileExplorerFragment) fragment).onBackButtonPressed()) {
-                    return;
-                } else {
-                    fragment = null;
-                }
-            } else if(fragment instanceof TasksFragment){
+            if(fragment instanceof TasksFragment){
                 startRemotesFragment();
                 superOnBackPressed=false;
             } else if(fragment instanceof TriggerFragment){
@@ -354,11 +335,6 @@ public class MainActivity extends AppCompatActivity
 
         int id = item.getItemId();
         navigationView.setCheckedItem(id);
-        if (drawerPinnedRemoteIds.containsKey(id)) {
-            startPinnedRemote(drawerPinnedRemoteIds.get(id));
-            return true;
-        }
-
         // set the last used fragment on each call.
         switch (id) {
             case R.id.nav_remotes:
@@ -586,43 +562,8 @@ public class MainActivity extends AppCompatActivity
 
     @Override
     public void onRemoteClick(RemoteItem remote) {
-        startRemote(remote, true);
-    }
-
-    private void startRemote(RemoteItem remote, boolean addToBackStack) {
-        fragment = FileExplorerFragment.newInstance(remote);
-        FragmentTransaction transaction = getSupportFragmentManager().beginTransaction();
-        transaction.replace(R.id.flFragment, fragment, FILE_EXPLORER_FRAGMENT_TAG);
-        if (addToBackStack) {
-            transaction.addToBackStack(null);
-        }
-        transaction.commit();
-
-        AppShortcutsHelper.reportAppShortcutUsage(this, remote.getName());
-        //navigationView.getMenu().getItem(0).setChecked(false);
-    }
-
-    private void startPinnedRemote(RemoteItem remoteItem) {
-        if (fragment != null && fragment instanceof FileExplorerFragment) {
-            FragmentManager fragmentManager = getSupportFragmentManager();
-
-            // this is the case when remote gets started from a shortcut
-            // therefore back should exit the app, and not go into remotes screen
-            if (fragmentManager.getBackStackEntryCount() == 0) {
-                startRemote(remoteItem, false);
-            } else {
-                for (int i = 0; i < fragmentManager.getBackStackEntryCount(); i++) {
-                    fragmentManager.popBackStack();
-                }
-
-                startRemote(remoteItem, true);
-            }
-        } else {
-            startRemote(remoteItem, true);
-        }
-
-        DrawerLayout drawer = findViewById(R.id.drawer_layout);
-        drawer.closeDrawer(GravityCompat.START);
+        // Syncline has no file browser. Remotes are used as sync targets in tasks.
+        Toasty.info(this, getString(R.string.remote_click_hint), Toast.LENGTH_SHORT, true).show();
     }
 
     @Override
