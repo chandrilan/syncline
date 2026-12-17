@@ -54,7 +54,7 @@ Grundsätze:
 - **Keine DI-Bibliothek.** Ein kleiner `AppContainer` mit Konstruktor-Injektion reicht für diese Größe.
 - **Datenbank:** Room statt handgeschriebenem `DatabaseHandler`. Das Schema beginnt bei 0.4 neu (Version 1, exportiert). **Alte Datenbanken von Round Sync oder 0.1 bis 0.3 werden nicht migriert**; in 0.x dürfen Tasks neu angelegt werden müssen. Ab 0.4 gibt es Migrationstests zwischen den Room-Schemas.
 - **Interaktive rclone-Aufrufe (Ordnerauswahl, Remote prüfen):** einzelne Prozesse (`lsjson` usw.) über `rclone-core`. Einen Daemon (`rcd`) gibt es nicht mehr; damit entfallen Socket und Authentifizierung.
-- **Sprache:** Kotlin. Siehe Abschnitt 9.
+- **Sprache:** Kotlin. Siehe Abschnitt 8.
 
 ## 4a. Was wird neu geschrieben, was bleibt?
 
@@ -156,7 +156,7 @@ Legende: ✅ erledigt · 🟦 begonnen · ⬜ offen · 🟥 blockiert. Aufwand: 
 ### Phase 0: Fundament und Messbarkeit (M, 0.2)
 | | Aufgabe |
 |---|---|
-| ✅ | Umbenennung (Abschnitt 8) |
+| ✅ | Umbenennung zu Syncline |
 | ✅ | Workflows `ci.yml` (Lint, JVM-Tests) und `release.yml` (Tag `v*`, Entwurf aus `CHANGELOG.md`) |
 | ⬜ | Version-Catalog, Kotlin-DSL, AGP 9 mit eingebautem Kotlin, Kotlin 2.x, KSP, Core-Library-Desugaring, Ziel-SDK 36, JitPack und `legacy-support-v4` raus |
 | ⬜ | Modul `rclone-core` anlegen (Verhalten unverändert verschieben) |
@@ -249,19 +249,7 @@ Gate: Matrix vollständig, CI grün auf API 35 bis 37 und 18-Beta (Letztere darf
 
 **1.0-Kriterien:** keine Java-Datei außer `safdav`; Lint 0 Fehler, keine Baseline; Szenarien S1 bis S8 und Zufallstest grün; Matrix vollständig; Handy-Checkliste bestanden; keine bekannten Datenverlust-Fehler offen.
 
-## 8. Umbenennung (erledigt)
-
-**Name: Syncline.** Entschieden am 17.12.2026, Anforderung war ein englischer Name.
-
-- **Bedeutung:** Eine *Syncline* ist in der Geologie eine muldenförmige Gesteinsfalte: Schichten von beiden Seiten laufen in der Mitte zusammen. Das ist, was zweiseitiger Abgleich tut. Dazu klingt „sync“ im Namen mit. Das Logo (`docs/brand/syncline-icon.svg`) zeigt drei so gefaltete Schichten.
-- **Warum nicht die anderen:** *Lockstep* (Obsidian-Plugin „Lockstep Sync“ trägt den Namen fast), *Twofold* und *Parity* (zu allgemein, schwer zu finden). Der Name ist ungewöhnlich genug, dass eine Suche den Fork findet.
-- **Geprüft (nur Websuche, keine Markenrecherche):** Auf F-Droid und in den Suchergebnissen fiel keine Android-Sync-App namens Syncline auf. Das ist kein Beweis der Freiheit; vor einer Veröffentlichung in einem Store eine Marken- und Namenssuche machen. Der Name enthält weder „Nextcloud“ (eingetragene Marke von Nextcloud GmbH) noch „rclone“ (Marke des rclone-Autors); die Beschreibung sagt, dass es kein offizielles rclone-Produkt ist.
-- **Was geändert wurde:** Anzeigename, `applicationId` und `namespace` `io.github.chandrilan.syncline` (Debug-Build mit Suffix `.debug`), Code-Pakete, Gradle-Eigenschaften (`syncline.*`), Dateinamen (`syncline_v…`), Keystore-Datei und Schlüssel-Alias `roundsync` (bestehender Schlüssel bleibt, ein Android-Schlüssel hängt nicht an der `applicationId`), Exportdateien (`syncline.json`), Icon, README, Fastlane-Texte.
-- **Folge der neuen `applicationId`:** Es ist eine **neue App**. Sie läuft neben Round Sync; Einstellungen und Tasks werden nicht übernommen (rclone-Konfiguration über „Konfiguration importieren“). Die Versionszählung beginnt bei 0.1.0 (`versionCode` 1000, ABI-Ziffer kommt dazu).
-- **Herkunft bleibt sichtbar:** Die Lizenz (GPL-3.0-or-later) bleibt, `NOTICE` und `LICENSES/` führen die Kette rcloneExplorer (MIT), RCX, Round Sync; die Über-Seite nennt sie. `safdav` behält sein Paket `io.github.x0b.safdav`. Das ist keine Rechtsberatung.
-- **Noch zu tun (nur du):** Tag `v0.1.0` pushen und das Release veröffentlichen, auf dem Server den alten App-Eintrag im eigenen F-Droid-Repo löschen und das neue Release holen. Den Signaturschlüssel und die Secrets kannst du behalten.
-
-## 9. Sprachwahl
+## 8. Sprachwahl
 
 **Kotlin für alles, Go bleibt rclone.**
 
@@ -270,7 +258,7 @@ Gate: Matrix vollständig, CI grün auf API 35 bis 37 und 18-Beta (Letztere darf
 - Kotlin Multiplatform lohnt nur bei Plänen für iOS oder Desktop. Die gibt es nicht.
 - `rclone-core` als reines JVM-Modul gibt den Nutzen, den man von einer „anderen Sprache“ erwarten würde: Logik ohne Android, testbar auf dem Rechner.
 
-## 10. Entscheidungen
+## 9. Entscheidungen
 
 | Nr. | Frage | Empfehlung |
 |---|---|---|
@@ -279,9 +267,9 @@ Gate: Matrix vollständig, CI grün auf API 35 bis 37 und 18-Beta (Letztere darf
 | D3 | rclone-Anbindung für interaktive Aufrufe | ✅ Einzelprozesse (`lsjson`), kein Daemon |
 | D6 | Alte Datenbanken (Round Sync, 0.1 bis 0.3) übernehmen? | ✅ Nein |
 | D4 | minSdk | 33, wenn alle deine Geräte mindestens Android 13 haben |
-| D5 | Umbenennen? Name? | ✅ Syncline (Abschnitt 8) |
+| D5 | Umbenennen? Name? | ✅ Syncline |
 
-## 11. Fortschritt
+## 10. Fortschritt
 
 Stand wird bei jeder Aufgabe aktualisiert, die in Abschnitt 7 den Status wechselt. 🟩 erledigt, ⬜ offen.
 
