@@ -209,6 +209,8 @@ Gate: Szenarien S1 bis S8 laufen über `RcloneClient`; kein `new Rclone(` mehr.
 Gate: Zufallstest und Szenarien grün mit der neuen Domäne; Room-Schema exportiert, Zustand überlebt einen Prozess-Tod (Emulator).
 
 ### Phase 4: Oberfläche in Compose (L, 0.5)
+
+Start früher als der Rest: Sobald das Gate von Phase 0 steht, entsteht parallel zu Phase 2 und 3 ein erstes Compose-Stück (Theme mit dynamischen Farben, Navigation, Task-Liste), damit die App früh sichtbar moderner wird. Ältere Bildschirme bleiben bis zu ihrer Ablösung bestehen. Die Oberfläche ist heute noch die von Round Sync; neu sind nur Name, Icon und Texte.
 | | Aufgabe |
 |---|---|
 | ⬜ | Theme (hell, dunkel, dynamische Farben), Navigation, Größenklassen |
