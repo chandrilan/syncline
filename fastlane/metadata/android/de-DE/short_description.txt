@@ -1,0 +1,1 @@
+Zuverlässiger Ordnerabgleich für Nextcloud und WebDAV, auf Basis von rclone.

@@ -3,7 +3,7 @@ Syncline keeps a folder on your phone and a folder in the cloud in step. It is b
 The focus is Nextcloud and WebDAV. Other storage that rclone supports works as well, but is not the priority.
 
 <b>Sync</b>
-• Two-way sync (bisync), one-way sync, copy and move
+• Upload, download or two-way sync (bisync), plus copy and move
 • Conflict rules, delete limit and a dry run that changes nothing
 • Schedules, triggers and conditions such as Wi-Fi only or charging only
 • Clear error messages instead of raw rclone output
