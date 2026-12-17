@@ -1,7 +1,7 @@
 <resources>
-    <string name="app_name">Round Sync</string>
+    <string name="app_name">Syncline</string>
     <string name="app_description">Rclone for Android</string>
-    <string name="app_short_name">Round Sync</string>
+    <string name="app_short_name">Syncline</string>
 
     <string name="title_activity_about">About</string>
     <string name="title_activity_changelog">Changelog</string>
@@ -29,9 +29,9 @@
     <string name="author_name" translatable="false">Patryk Kaczmarkiewicz &lt;github.com/patrykcoding&gt;</string>
     <string name="follow_on_github">Follow on GitHub</string>
     <string name="maintainer">Maintainer</string>
-    <string name="maintainer_name" translatable="false">Felix Nüsse &lt;github.com/newhinton&gt;</string>
-    <string name="old_maintainer">Old Maintainer</string>
-    <string name="old_maintainer_name" translatable="false">x0b &lt;github.com/x0b&gt;</string>
+    <string name="maintainer_name" translatable="false">chandrilan &lt;github.com/chandrilan&gt;</string>
+    <string name="old_maintainer">Upstream</string>
+    <string name="old_maintainer_name" translatable="false">Syncline (Felix Nüsse), RCX (x0b)</string>
     <string name="empty_folder">The folder is empty</string>
     <string name="ooops">Ooops!</string>
     <string name="no_config_found">No configuration found, please import or add remote</string>
@@ -44,10 +44,10 @@
     <string name="cancel">Cancel</string>
     <string name="select">Select</string>
     <string name="app_icon">App Icon</string>
-    <string name="github_app_url" translatable="false">https://github.com/newhinton/Round-Sync</string>
-    <string name="github_issue_url" translatable="false">https://github.com/newhinton/Round-Sync/issues/new/choose</string>
+    <string name="github_app_url" translatable="false">https://github.com/chandrilan/syncline</string>
+    <string name="github_issue_url" translatable="false">https://github.com/chandrilan/syncline/issues/new/choose</string>
     <string name="github_author_url" translatable="false">https://github.com/patrykcoding</string>
-    <string name="github_maintainer_url" translatable="false">https://github.com/newhinton</string>
+    <string name="github_maintainer_url" translatable="false">https://github.com/chandrilan</string>
     <string name="replace_config_file_question">Replace the current configuration file?</string>
     <string name="config_file_lost_statement">Your current configuration will be lost</string>
     <string name="continue_statement">Continue</string>
@@ -121,11 +121,11 @@
     <string name="from">from</string>
     <string name="flaticon" translatable="false">Flaticon</string>
     <string name="intro_welcome_title">Welcome!</string>
-    <string name="intro_welcome_description">Round Sync is a file management tool that can handle files stored on your device or in the cloud. For more questions, visit github.com/newhinton/Round-Sync.</string>
+    <string name="intro_welcome_description">Syncline keeps folders on your device and in the cloud in step, powered by rclone. More at github.com/chandrilan/syncline.</string>
     <string name="intro_storage_title">Storage access</string>
-    <string name="intro_storage_description">Round Sync relies on rclone and needs your permission to access all files. Please grant storage access when prompted, otherwise the application will not work properly.</string>
+    <string name="intro_storage_description">Syncline relies on rclone and needs your permission to access all files. Please grant storage access when prompted, otherwise the application will not work properly.</string>
     <string name="intro_community_title">Community</string>
-    <string name="intro_community_description">Round Sync is a community driven project. To contribute and improve the application, you can enable anonymous bug reporting. For more information, please visit felixnuesse.de/privacy-roundsync.</string>
+    <string name="intro_community_description">Syncline is free software (GPL-3.0). It sends no data anywhere except to the storage you configure. Contributions are welcome on GitHub.</string>
 
     <string name="file_access">File Access</string>
     <string name="look_and_feel">Look and Feel</string>
@@ -144,14 +144,14 @@
     <string name="pref_locale_dlg_title">Select Language</string>
     <string name="pref_locale_restart_notice">Changing the language will take effect after restarting the app</string>
     <string name="use_logs">Log rclone errors</string>
-    <string name="use_logs_summary">Error logs will be saved to a local file at (Android/data/de.felixnuesse.extract/files/logs)</string>
+    <string name="use_logs_summary">Error logs will be saved to a local file at (Android/data/io.github.chandrilan.syncline/files/logs)</string>
     <string name="notifications_pref_title">Notifications</string>
     <string name="open_notification_settings_title">More notification settings</string>
     <string name="open_notification_settings_summary">Open the settings to further change how we notify you!</string>
     <string name="open_notification_settings_button">Open!</string>
     <string name="content_description_circle">circle</string>
     <string name="loading">Loading</string>
-    <string name="app_not_configured">Round Sync is not configured</string>
+    <string name="app_not_configured">Syncline is not configured</string>
     <string name="open_app_to_configure">Please open the app to set it up first</string>
     <string name="error_retrieving_files">Error retrieving files</string>
     <string name="background_service_broadcast" translatable="false">ca.pkay.rcexplorer.BACKGROUND_SERVICE_BROADCAST</string>
@@ -297,7 +297,7 @@
     <string name="virtual_content_provider_exception_error">Support info: \n%1$s</string>
     <string name="virtual_content_provider_null_content">Failed to retrieve remote or directory contents. Check the log file for more details.</string>
     <string name="virtual_content_provider_service_error">Failed to connect to rclone service. Force stop the app and try again.</string>
-    <string name="virtual_content_provider_no_remotes">No remotes configured. Open Round Sync to add a storage location.</string>
+    <string name="virtual_content_provider_no_remotes">No remotes configured. Open Syncline to add a storage location.</string>
     <string name="remote_properties_remote_name">Remote name</string>
     <string name="remote_properties_storage_usage">Storage usage</string>
     <string name="remote_properties_storage_stats">%1$s / %2$s used (%3$s free)</string>
@@ -428,8 +428,8 @@
         <item quantity="other">%s Files were uploaded!</item>
     </plurals>
 
-    <string name="abi_not_supported_arm_downgrade">Unfortunately, this Round Sync version is not compatible with your device. Try the armeabi-v7a APK from github.com/newhinton/Round-Sync/releases/latest.</string>
-    <string name="abi_not_supported">Your device does not support this version of Round Sync.</string>
+    <string name="abi_not_supported_arm_downgrade">Unfortunately, this Syncline version is not compatible with your device. Try the armeabi-v7a APK from github.com/chandrilan/syncline/releases/latest.</string>
+    <string name="abi_not_supported">Your device does not support this version of Syncline.</string>
     <string name="trigger">Triggers</string>
     <string name="title_activity_trigger">Triggers</string>
     <string name="enabled">Enabled</string>
@@ -645,7 +645,7 @@
     <string name="action_bisync_reset">Reset bisync…</string>
     <string name="action_bisync_force">Run ignoring safety checks…</string>
     <string name="bisync_reset_title">Reset bisync?</string>
-    <string name="bisync_reset_message">Round Sync forgets the last synced state, compares both sides and copies files in both directions (the newer version wins). Nothing is deleted.</string>
+    <string name="bisync_reset_message">Syncline forgets the last synced state, compares both sides and copies files in both directions (the newer version wins). Nothing is deleted.</string>
     <string name="bisync_reset_confirm">Reset and sync</string>
     <string name="bisync_force_title">Run ignoring the safety checks?</string>
     <string name="bisync_force_message">Bisync carries out all changes it found, even if they exceed the deletion limit of %1$d percent or change every file on one side. Make a dry run first if you are unsure.</string>
@@ -657,7 +657,7 @@
 
     <string name="bisync_issue_too_many_deletes">Bisync stopped because it would delete more files than allowed (limit: %1$d percent per side). If that is intended, start the task from its menu with \"Run ignoring safety checks\".</string>
     <string name="bisync_issue_all_changed">Bisync stopped because every file on one side changed. That can mean a different storage was mounted or the folder was replaced. If that is intended, start the task from its menu with \"Run ignoring safety checks\".</string>
-    <string name="bisync_issue_empty_local">The local folder looks empty, although files were synced earlier. Bisync stopped to protect your data. Check that the storage is available and that Round Sync has \"All files access\". If the folder really is empty, use \"Reset bisync\" in the task menu: it restores the files from the remote and deletes nothing.</string>
+    <string name="bisync_issue_empty_local">The local folder looks empty, although files were synced earlier. Bisync stopped to protect your data. Check that the storage is available and that Syncline has \"All files access\". If the folder really is empty, use \"Reset bisync\" in the task menu: it restores the files from the remote and deletes nothing.</string>
     <string name="bisync_issue_empty_remote">The remote folder looks empty, although files were synced earlier. Bisync stopped to protect your data. Check the connection and the remote path. If it really is empty, use \"Reset bisync\" in the task menu: it uploads the local files again and deletes nothing.</string>
     <string name="bisync_issue_locked">Another bisync run of this task is still running or was interrupted a moment ago. Try again in about two minutes.</string>
     <string name="bisync_issue_needs_reset">Bisync lost its record of the last sync after a critical error. Use \"Reset bisync\" in the task menu. It merges both sides and deletes nothing.</string>
@@ -665,7 +665,7 @@
     <string name="bisync_issue_modtime">The file system rejected setting modification times. Bisync needs them to detect changes reliably.</string>
     <string name="bisync_issue_listing_errors">Bisync could not read all files (permissions, connection or storage problem), so it stopped before changing anything. Details are in the log.</string>
 
-    <string name="bisync_precheck_no_storage_access">Round Sync has no \"All files access\". Without it the local folder can look empty, so bisync was not started. Allow it in the Android settings for this app.</string>
+    <string name="bisync_precheck_no_storage_access">Syncline has no \"All files access\". Without it the local folder can look empty, so bisync was not started. Allow it in the Android settings for this app.</string>
     <string name="bisync_precheck_local_missing">The local folder %1$s is not available (is the storage mounted?). Bisync was not started.</string>
     <string name="bisync_precheck_local_not_dir">%1$s is not a folder. Bisync was not started.</string>
     <string name="bisync_precheck_local_unreadable">The local folder %1$s cannot be read or written. Bisync was not started.</string>

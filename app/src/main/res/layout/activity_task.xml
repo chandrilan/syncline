@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    tools:context="ca.pkay.rcloneexplorer.Activities.TaskActivity">
+    tools:context="io.github.chandrilan.syncline.activities.TaskActivity">
 
 
     <com.google.android.material.appbar.AppBarLayout
@@ -41,7 +41,7 @@
             android:paddingStart="16dp"
             android:paddingEnd="16dp">
 
-            <de.felixnuesse.ui.BreadcrumbView
+            <io.github.chandrilan.syncline.ui.BreadcrumbView
                 android:id="@+id/breadcrumb_view"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"

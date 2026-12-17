@@ -23,10 +23,10 @@ import groovy.json.JsonSlurper
 import java.nio.file.Paths
 
 ext {
-    NDK_VERSION = project.properties['de.felixnuesse.extract.ndkVersion']
-    NDK_TOOLCHAIN_VERSION = project.properties['de.felixnuesse.extract.ndkToolchainVersion']
-    RCLONE_VERSION = project.properties['de.felixnuesse.extract.rCloneVersion']
-    GO_REQ_VERSION = project.properties['de.felixnuesse.extract.goVersion']
+    NDK_VERSION = project.properties['syncline.ndkVersion']
+    NDK_TOOLCHAIN_VERSION = project.properties['syncline.ndkToolchainVersion']
+    RCLONE_VERSION = project.properties['syncline.rCloneVersion']
+    GO_REQ_VERSION = project.properties['syncline.goVersion']
     RCLONE_MODULE = 'github.com/rclone/rclone'
     RCLONE_CUSTOM_VERSION_SUFFIX = '-extract'
 
