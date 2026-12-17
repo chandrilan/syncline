@@ -243,6 +243,7 @@ Gate: Matrix vollständig, CI grün auf API 35 bis 37 und 18-Beta (Letztere darf
 | ⬜ | Zwei Wochen Beta mit eigenen Daten ohne Datenverlust |
 | ⬜ | Kurzanleitung auf Englisch und Deutsch (README, `docs/`) |
 | ⬜ | F-Droid-Seite: Beschreibung, Screenshots, Feature-Grafik auf Englisch und Deutsch |
+| ⬜ | Oberflächen-Feinschliff (Design-Durchgang über die fertige Compose-Oberfläche): Material 3 Expressive, Bewegung und Übergänge, Kante-zu-Kante, vorhersagende Zurück-Geste, thematische Icons, Leerzustände, Tablet- und Faltgeräte-Layouts, Bedienungshilfen (TalkBack, große Schrift, Kontrast); Screenshot-Tests aktualisiert |
 | ⬜ | Sicherheitsdurchsicht: Berechtigungen, rclone-Authentifizierung, keine Netzzugriffe außer dem Speicher |
 | ⬜ | 1.0-Kriterien geprüft (unten), Tag `v1.0.0` |
 
@@ -292,8 +293,8 @@ Stand wird bei jeder Aufgabe aktualisiert, die in Abschnitt 7 den Status wechsel
 | 3 Daten und Sync-Domäne | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0 % | 0 von 7 |
 | 4 Oberfläche in Compose | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0 % | 0 von 8 |
 | 5 Android 17/18 | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0 % | 0 von 6 |
-| 6 Beta und 1.0 | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0 % | 0 von 6 |
-| **Gesamt bis 1.0** | 🟩🟩⬜⬜⬜⬜⬜⬜⬜⬜ 16 % | 8 von 49 |
+| 6 Beta und 1.0 | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0 % | 0 von 7 |
+| **Gesamt bis 1.0** | 🟩🟩⬜⬜⬜⬜⬜⬜⬜⬜ 16 % | 8 von 50 |
 
 ## Quellen
 
