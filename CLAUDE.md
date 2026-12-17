@@ -4,7 +4,9 @@ Syncline is a small Android app: reliable two-way folder sync (rclone bisync) fo
 It is a fork of Round Sync, being rebuilt step by step. Read `docs/PLAN.md` before bigger changes.
 
 ## Principles
-- Focus: sync. No file browser, no sharing, no streaming. Say no to features outside that.
+- Focus: sync. A small remote view (browse, open, open as, share, upload, move) is planned, built on the same
+  `lsjson` list and one rclone abstraction. No streaming, no serving, no thumbnails, no password generator.
+  Say no to features outside that.
 - Data safety before features. Anything that decides about user data (copy, delete, refuse to run)
   lives in JVM-testable Kotlin with a unit test.
 - No telemetry, no analytics, no crash reporting, no network access except the user's storage.
