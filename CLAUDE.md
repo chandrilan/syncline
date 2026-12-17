@@ -25,11 +25,11 @@ It is a fork of Round Sync, being rebuilt step by step. Read `docs/PLAN.md` befo
 Lint must report 0 errors. Do not add a lint baseline. A full `./gradlew assembleDebug` needs Go and the NDK.
 
 ## Repository hygiene
-- Commit messages in English, imperative, reason in the body. Push to `master` directly.
+- Commit messages in English, imperative, reason in the body. Push to `main` directly.
 - Version: `versionName` in `app/build.gradle` is the single source. Release = tag `v<versionName>`,
   notes from `CHANGELOG.md`. Add a changelog line for every user-visible change.
 - Do not commit keystores, passwords or `local.properties`.
 - Keep `NOTICE` and `LICENSES/` intact. Do not name Nextcloud or rclone in the product name.
 - Docs: `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md` are English;
-  `docs/PLAN.md`, `ROADMAP.md`, `docs/ANDROID-API-MATRIX.md`, `docs/BRANDING.md` are German.
+  `docs/PLAN.md`, `ROADMAP.md`, `docs/ANDROID-API-MATRIX.md` are German.
 - Update the progress table in `docs/PLAN.md` when a phase moves.

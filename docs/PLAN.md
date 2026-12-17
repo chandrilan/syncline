@@ -1,12 +1,12 @@
 # Plan: Syncline, die schlanke Sync-App 2027
 
-Stand: 17.12.2026. Gilt für `chandrilan/syncline` (Fork von Round Sync; das GitHub-Repo heißt noch `Round-Sync`). Offene Fehler und Praxistests bleiben in `ROADMAP.md`; dieses Dokument beschreibt den Umbau.
+Stand: 17.12.2026. Gilt für `chandrilan/syncline` (Fork von Round Sync). Offene Fehler und Praxistests bleiben in `ROADMAP.md`; dieses Dokument beschreibt den Umbau.
 
 ## 1. Leitbild
 
 Eine kleine, schnelle, zuverlässige Android-App, die **rclone-Synchronisation** einrichtet, zeitgesteuert ausführt und verständlich berichtet.
 
-- **Kern:** Nextcloud/WebDAV perfekt, **Bisync** als Hauptfunktion. Alle anderen rclone-Backends laufen mit, bekommen aber keinen Sonderaufwand.
+- **Kern:** Nextcloud/WebDAV perfekt. Drei gleichwertige Hauptfunktionen: **Hochladen** (Handy → Server), **Herunterladen** (Server → Handy) und **Beidseitig** (Bisync, wie der Nextcloud-Desktop-Client). Alle anderen rclone-Backends laufen mit, bekommen aber keinen Sonderaufwand.
 - **Nicht-Ziele:** Datei-Explorer, Streaming, Thumbnails, Teilen aus anderen Apps, In-App-Updater, iOS/Desktop.
 - **Plattform:** Android 17 (API 37) heute, Android 18 (API 38) ab Mitte 2027. Neue Android-Versionen sollen nur noch Tests und kleine Anpassungen kosten.
 - **Schulden:** Altlasten werden nicht „repariert“, sondern entfernt oder durch kleine, getestete Bausteine ersetzt.
@@ -49,11 +49,35 @@ Grundsätze:
 - **Eine Schnittstelle zu rclone:** `RcloneClient` (suspend-Funktionen und `Flow` für Fortschritt). Es gibt eine echte und eine Fake-Implementierung. Die UI kennt nur die Schnittstelle.
 - **`rclone-core` ist reines JVM.** Es lässt sich auf dem Rechner mit dem echten rclone-Binary testen. Das ist die Grundlage der Testbarkeit (Abschnitt 5).
 - **Ein Sync-Lauf = ein rclone-Prozess**, in einem eigenen App-Prozess (`:sync`). Abbruch und Aufräumen bleiben einfach. Kein statischer Zustand (heute `sRcloneProcess`).
-- **Zustand nur an einer Stelle:** Der Lauf-Zustand liegt in der SyncEngine und wird als `StateFlow` ausgeliefert. UI und Benachrichtigungen lesen ihn, nichts parst Logzeilen für die Oberfläche.
+- **Zustand nur an einer Stelle, und die liegt in Room:** Ein `StateFlow` im Speicher überquert keine Prozessgrenze. Deshalb schreibt die SyncEngine (Prozess `:sync`) Lauf-Zustand und Fortschritt (höchstens einmal pro Sekunde) in Room, die UI beobachtet das als Room-Flow (`enableMultiInstanceInvalidation()` meldet Änderungen über Prozesse hinweg). Vorteil: Der Zustand überlebt auch einen Prozess-Tod, und es gibt keine AIDL-Schnittstelle. Benachrichtigungen postet `:sync` selbst. Nichts parst Logzeilen für die Oberfläche.
 - **Serialisierung:** nur kotlinx.serialization (Jackson und `org.json` entfallen).
 - **Keine DI-Bibliothek.** Ein kleiner `AppContainer` mit Konstruktor-Injektion reicht für diese Größe.
-- **Datenbank:** Room statt handgeschriebenem `DatabaseHandler`, mit Migrationstest gegen die heutige Datenbank.
+- **Datenbank:** Room statt handgeschriebenem `DatabaseHandler`. Das Schema beginnt bei 0.4 neu (Version 1, exportiert). **Alte Datenbanken von Round Sync oder 0.1 bis 0.3 werden nicht migriert**; in 0.x dürfen Tasks neu angelegt werden müssen. Ab 0.4 gibt es Migrationstests zwischen den Room-Schemas.
+- **Interaktive rclone-Aufrufe (Ordnerauswahl, Remote prüfen):** einzelne Prozesse (`lsjson` usw.) über `rclone-core`. Einen Daemon (`rcd`) gibt es nicht mehr; damit entfallen Socket und Authentifizierung.
 - **Sprache:** Kotlin. Siehe Abschnitt 9.
+
+## 4a. Was wird neu geschrieben, was bleibt?
+
+Nicht alles wird neu geschrieben. Neu geschrieben wird, was heute Schulden trägt oder die Zielarchitektur verlangt. Was sauber und getestet ist, wird **verschoben und angepasst**, nicht ersetzt. Zeilen: Stand nach Phase 1.
+
+| Teil | Zeilen | Schicksal | Phase |
+|---|---|---|---|
+| `Rclone.java`, `InteractiveRunner`, `RuntimeConfiguration`, `Log2File` | ca. 2.600 (Java) | **Neu** als `rclone-core` und `RcloneClient` (Kotlin), danach löschen | 2 |
+| `util` (Kommando-Bau, Parser, Hilfen) | 1.100 | **Aufteilen**: Logik nach `rclone-core`, Rest löschen | 2 |
+| `database` (`DatabaseHandler`) | 750 | **Neu** mit Room, ohne Übernahme alter Datenbanken | 3 |
+| `items` (Task, Trigger, Filter, BisyncMode in Kotlin) | 600 | **Behalten** als Domänenmodell, um die Betriebsarten erweitert | 3 |
+| `items` (Java: `FileItem`, `DirectoryObject`, `RemoteItem`, …) | 400 | **Löschen**, ersetzt durch Domänenmodell | 3 |
+| `workmanager` (SyncWorker u. a.) | 740 | **Umbauen** auf SyncEngine im Prozess `:sync` (Logik bleibt, Aufbau neu) | 3 |
+| `notifications` | 880 | **Behalten**, speisen sich künftig aus dem SyncEngine-Zustand | 3 |
+| `broadcastreceivers`, `services` | 380 | **Nach Kotlin** umschreiben, `LocalBroadcastManager` entfällt | 3 |
+| UI: `activities`, `fragments`, `dialogs`, `recyclerviewadapters`, `settings`, `onboarding`, `ui` | rund 8.000 | **Neu** in Compose | 4 |
+| `remoteconfig` (Remote-Einrichtung) | 1.300 | **Neu**, Nextcloud mit Login Flow v2 an erster Stelle | 4 |
+| `AppShortcutsHelper`, `FilePicker`, `FileComparators` | 500 | **Löschen** | 1 |
+| Build (Gradle Groovy, Version-Catalog fehlt) | – | **Neu** (Kotlin-DSL, AGP 9) | 0 |
+| `safdav`, `rclone` (Go-Build), `NOTICE`, Lizenzen | – | **Bleiben** | – |
+| Der rclone-Motor selbst | – | **Bleibt** (fertiges Binary) | – |
+
+Ergebnis: Am Ende von Phase 4 gibt es **keine Java-Datei** mehr (außer `safdav`, das als Fremdcode seinen Namen behält). Gate dafür in Phase 6.
 
 ## 5. Testen ohne Handy-Gefummel
 
@@ -78,7 +102,10 @@ Das rclone-Linux-Binary in **derselben Version wie in der App** (aus `gradle.pro
 
 Dazu kommt ein **modellbasierter Zufallstest**: Zufällige Folgen von Datei-Aktionen auf beiden Seiten, dann Bisync. Geprüft wird, dass beide Seiten am Ende gleich sind und **keine Datei verloren geht** (jeder Inhalt existiert noch irgendwo, auch als Konfliktkopie). Dieser Test findet die Fehler, die man von Hand nie findet.
 
-Ein Nacht-Job testet zusätzlich gegen die **neueste rclone-Version** und meldet Abweichungen, bevor man aktualisiert.
+**Wann was läuft:**
+- **Bei jedem Push (Minuten):** Zufallstest gegen zwei lokale Ordner mit **festem, im Log ausgegebenem Seed** (ein Fehlschlag ist mit demselben Seed auf dem Rechner reproduzierbar), dazu die festen Szenarien S1 bis S8, auch gegen den Nextcloud-Container. Darauf verlässt man sich; man muss nicht bis zur Nacht warten.
+- **Nachts:** längerer Zufallstest gegen Nextcloud und die **neueste rclone-Version**; meldet Abweichungen, bevor man rclone anhebt.
+- **Vor jedem Release:** der Nacht-Job lässt sich von Hand starten (`workflow_dispatch`).
 
 ### Ebene C: Emulator-Tests (Android, in CI)
 Gradle Managed Devices oder ein Emulator-Runner auf API 35, 36, 37 und 18-Beta (Letzterer darf fehlschlagen). Geprüft werden:
@@ -107,7 +134,7 @@ Gradle Managed Devices oder ein Emulator-Runner auf API 35, 36, 37 und 18-Beta (
 
 - [ ] targetSdk 36 (Edge-to-Edge und vorhersagendes Zurück ohne Ausnahme; `onBackPressed` entfällt)
 - [ ] targetSdk 37: `ACCESS_LOCAL_NETWORK` prüfen. Die Doku sagt nichts zu Loopback und zu LAN-WebDAV, das klärt der Emulator-Test. Falls nötig: Berechtigung mit Erklärung anfordern und eine Vorabprüfung „Server im LAN, Berechtigung fehlt“.
-- [ ] Der rclone-Daemon (falls genutzt) spricht über einen Unix-Socket statt Loopback-TCP (im Spike prüfen, ob die verwendete rclone-Version das erlaubt). Dann ist die Loopback-Frage gegenstandslos.
+- [ ] **`safdav`** (lokaler WebDAV-Server, über den rclone SAF-Ordner erreicht) in den `ACCESS_LOCAL_NETWORK`-Test auf API 37 aufnehmen: Loopback-Port, Lebensdauer im Prozess `:sync`, Abbruch mit dem Lauf. Einen rclone-Daemon gibt es nicht mehr (Explorer entfernt), er ist also keine Fragestelle.
 - [ ] rclone-Binary wird weiter aus dem schreibgeschützten `nativeLibraryDir` gestartet. Unter API 37 im Emulator bestätigen.
 - [ ] Große Bildschirme: keine Orientierungssperren, Fenstergrößenklassen, Listen-Detail-Layout
 - [ ] Sync-Prozess `:sync` mit `stopSelf()`; Verhalten unter weichen Speichergrenzen (Android 18) testen; `dataSync`-Zeitlimit (seit Android 15) und Fortsetzen nach `onTimeout` beachten
@@ -122,42 +149,108 @@ Gradle Managed Devices oder ein Emulator-Runner auf API 35, 36, 37 und 18-Beta (
 
 Die Checkliste oben ist ein Auszug. Die vollständige, belegbare Abdeckung steht in **`docs/ANDROID-API-MATRIX.md`**: Jede Zeile der offiziellen Änderungslisten je Release (Zusammenfassung, „alle Apps“, „targetSdk“) bekommt eine Entscheidung und einen automatischen Nachweis. Dazu kommen das Compat-Framework (jede gated Änderung einzeln schaltbar, ohne targetSdk zu ändern), Android Lint als Fehler und die Core-app-quality-Liste mit IDs. Die Routine für jede neue Android-Version steht dort in Abschnitt 3.
 
-## 7. Phasen
+## 7. Phasen bis 1.0
 
-Aufwand grob: S (klein), M (mittel), L (groß). Jede Phase endet mit einem **Gate**, das automatisch prüfbar ist.
+Legende: ✅ erledigt · 🟦 begonnen · ⬜ offen · 🟥 blockiert. Aufwand: S klein, M mittel, L groß. Jede Phase endet mit einem **Gate**, das sich automatisch prüfen lässt. Version in Klammern: was nach der Phase veröffentlicht wird.
 
-### Phase 0: Fundament und Messbarkeit (M)
-0. ✅ Umbenennung (Abschnitt 8): Name Syncline, `applicationId` `io.github.chandrilan.syncline`, erledigt am 17.12.2026.
-1. Version-Catalog, Kotlin-DSL, AGP 9 mit eingebautem Kotlin, Kotlin 2.x, KSP, aktuelles Gradle. Core-Library-Desugaring statt `android-retrostreams`. `legacy-support-v4` und JitPack-Abhängigkeiten, wo möglich, entfernen. Ziel-SDK 36.
-2. Modul `rclone-core` anlegen. Kommando-Bau, Fehlerdeutung, Preflight und Parser aus `Rclone.java`, `SyncWorker` und `util` dorthin verschieben (Verhalten unverändert).
-3. Host-Testharness (Ebene B) mit Szenarien S1 bis S8, Nextcloud-Container und Zufallstest.
-4. Emulator-CI (Ebene C) mit Smoke-Test.
-5. Schnittstellen-Matrix (`docs/ANDROID-API-MATRIX.md`) mit der Zusammenfassungstabelle von Android 17 füllen, Compat-Lauf („alle Änderungen der nächsten Version erzwungen“) und Lint mit `warningsAsErrors` einrichten.
-6. CI-Hygiene: ✅ neue Workflows `ci.yml` (Lint und JVM-Tests bei jedem Push) und `release.yml` (Tag `v*`), „Verify dependency chain“ samt `tj-actions` entfernt. Offen: Actions auf feste Commit-Hashes pinnen (derzeit Major-Tags der Standard-Actions), Abhängigkeiten automatisch aktualisieren lassen.
+### Phase 0: Fundament und Messbarkeit (M, 0.2)
+| | Aufgabe |
+|---|---|
+| ✅ | Umbenennung (Abschnitt 8) |
+| ✅ | Workflows `ci.yml` (Lint, JVM-Tests) und `release.yml` (Tag `v*`, Entwurf aus `CHANGELOG.md`) |
+| ⬜ | Version-Catalog, Kotlin-DSL, AGP 9 mit eingebautem Kotlin, Kotlin 2.x, KSP, Core-Library-Desugaring, Ziel-SDK 36, JitPack und `legacy-support-v4` raus |
+| ⬜ | Modul `rclone-core` anlegen (Verhalten unverändert verschieben) |
+| ⬜ | Host-Testharness (Ebene B): Szenarien S1 bis S8, Nextcloud-Container, Zufallstest |
+| ⬜ | Emulator-CI (Ebene C) mit Smoke-Test auf API 35/36/37 |
+| 🟦 | `docs/ANDROID-API-MATRIX.md` mit Android 17 füllen, Compat-Lauf |
+| ⬜ | Lint als Fehler (`warningsAsErrors`), Actions auf Commit-Hashes pinnen, automatische Abhängigkeits-Updates |
 
-Gate: CI grün auf API 35/36/37. Die offenen „Dringend“-Punkte der Roadmap sind durch Tests belegt.
+Gate: CI grün auf API 35/36/37; die „Vor der Nutzung mit echten Daten“-Punkte der Roadmap sind durch Tests belegt.
 
-### Phase 1: Entschlacken (S bis M), größtenteils erledigt
-1. ✅ Branch `explorer-final` auf Commit `da76a5d` (letzter Stand mit Explorer; ein Tag ließ sich aus der Arbeitsumgebung nicht pushen, ein Branch tut denselben Dienst).
-2. ✅ Entfernt: `FileExplorerFragment`, Sharing-Oberfläche, `StreamingService`, `ThumbnailsLoadingService`, `VirtualContentProvider`, `RcloneRcd`, `RcdService`, die „Ephemeral“-Worker (Upload/Download/Verschieben/Löschen), nicht mehr benutzte Dialoge, die Einstellungsseite „Dateizugriff“. Dazu 40 Ressourcendateien und rund 200 Werte, die Android Lint als ungenutzt gemeldet hat.
-3. ✅ Behalten: Remote-Ordnerauswahl (für die Task-Konfiguration), Remote-Einrichtung, Task- und Trigger-Verwaltung, `safdav`.
-4. ✅ Berechtigungen: `REQUEST_INSTALL_PACKAGES` und `UPDATE_PACKAGES_WITHOUT_USER_ACTION` entfernt. Offen: `MANAGE_EXTERNAL_STORAGE` gegen den System-Ordnerwähler (SAF) abwägen, `dataSync`-Dienste auf das Nötige kürzen (Abschnitt 6).
-5. ✅ Code-Paket `io.github.chandrilan.syncline`, Teilpakete kleingeschrieben (`Settings` und `settings` kollidierten auf Dateisystemen ohne Groß-/Kleinschreibung).
+### Phase 1: Entschlacken (S, 0.1)
+| | Aufgabe |
+|---|---|
+| ✅ | Branch `explorer-final` auf Commit `da76a5d` (ein Tag ließ sich aus der Arbeitsumgebung nicht pushen) |
+| ✅ | Explorer, Sharing, Streaming, Thumbnails, `VirtualContentProvider`, `RcloneRcd`, Ephemeral-Worker, ungenutzte Dialoge entfernt |
+| ✅ | Dateizugriff-Einstellungen, 40 Ressourcendateien und rund 200 Werte entfernt |
+| ✅ | Pakete in `io.github.chandrilan.syncline`, Teilpakete klein |
+| ✅ | `REQUEST_INSTALL_PACKAGES`, `UPDATE_PACKAGES_WITHOUT_USER_ACTION` entfernt |
+| ✅ | Behalten: Ordnerauswahl, Remote-Einrichtung, Tasks, Trigger, `safdav` |
+| ⬜ | App-Shortcuts und „an Drawer anheften“ entfernen |
+| ⬜ | `MANAGE_EXTERNAL_STORAGE` gegen SAF abwägen, `dataSync`-Dienste kürzen |
+| ⬜ | Die letzten 7 ungenutzten Ressourcen entfernen |
 
 Messung nach dem Entschlacken (vorher in Klammern): 18.100 Zeilen Code (30.400), davon 11.400 Java (22.300) und 6.700 Kotlin (8.100); `AsyncTask` 22 Treffer in 8 Dateien (51 in 13); `onBackPressed` 13 (15); `startActivityForResult` 7 (10); `LocalBroadcastManager` 5 (10); `findViewById` 227 (354); `new Rclone(` 7 in 6 Dateien (29 in 24).
 
-Noch offen in dieser Phase:
-- App-Shortcuts und „an Drawer anheften“ für Remotes (`AppShortcutsHelper`, Drawer-Menü in `MainActivity`): Überbleibsel des Explorers, öffnen jetzt nur noch die Remote-Liste.
-- `FilePicker` und `FileExplorerRecyclerViewAdapter`/`DirectoryObject` (nur noch von Ordnerauswahl und Task-Editor genutzt): ersetzen, wenn die Oberfläche in Phase 4 neu entsteht.
-- Die 7 verbliebenen ungenutzten Ressourcen, die Lint meldet.
+Gate: App baut, Tests grün, Emulator-Smoke-Test (hängt an Phase 0).
 
-Gate: App baut, Tests grün, Tasks, Remotes, Einstellungen laufen im Emulator-Smoke-Test. Das Bauen und die JVM-Tests sind bestätigt, der Emulator-Smoke-Test gehört zu Phase 0 Punkt 4 und fehlt noch.
+### Phase 2: rclone-Schicht (M, 0.3)
+| | Aufgabe |
+|---|---|
+| ⬜ | `RcloneClient` (suspend und `Flow`), echte und Fake-Implementierung |
+| ⬜ | Prozess-Runner: ein Lauf = ein Prozess, kein statischer Zustand |
+| ⬜ | Parser für `--use-json-log`, Fehlerdeutung, Preflight-Regeln |
+| ⬜ | Alle 7 `new Rclone(`-Stellen auf `RcloneClient` umstellen |
+| ⬜ | `Rclone.java` und Helfer löschen |
+
+Gate: Szenarien S1 bis S8 laufen über `RcloneClient`; kein `new Rclone(` mehr.
+
+### Phase 3: Daten und Sync-Domäne (L, 0.4)
+| | Aufgabe |
+|---|---|
+| ⬜ | Betriebsarten als Domänenmodell: Hochladen, Herunterladen, Beidseitig (Bisync), dazu Kopieren und Verschieben |
+| ⬜ | Room-Schema Version 1 (ohne Übernahme alter Datenbanken), Migrationstests ab dem ersten Folgeschema |
+| ⬜ | SyncEngine als Zustandsautomat im Prozess `:sync`, Zustand und Fortschritt in Room, UI liest Room-Flows |
+| ⬜ | WorkManager-Zeitpläne und Trigger auf die SyncEngine umgestellt |
+| ⬜ | Benachrichtigungen aus dem SyncEngine-Zustand |
+| ⬜ | Sicherheitsnetze (Ebene D): Pflicht-Probelauf, Löschgrenze, Sicherungsordner, Konfliktverlierer behalten |
+| ⬜ | Verlauf pro Task (übertragen, gelöscht, verschoben) |
+
+Gate: Zufallstest und Szenarien grün mit der neuen Domäne; Room-Schema exportiert, Zustand überlebt einen Prozess-Tod (Emulator).
+
+### Phase 4: Oberfläche in Compose (L, 0.5)
+| | Aufgabe |
+|---|---|
+| ⬜ | Theme (hell, dunkel, dynamische Farben), Navigation, Größenklassen |
+| ⬜ | Task-Liste und Task-Editor mit den drei Betriebsarten |
+| ⬜ | Remote-Einrichtung, Nextcloud mit Login Flow v2 zuerst, WebDAV-Formular, übrige Backends über die Provider-Liste |
+| ⬜ | Remote-Liste und Ordnerauswahl |
+| ⬜ | Verlauf und Fehleransicht |
+| ⬜ | Einstellungen, Einführung und Berechtigungen |
+| ⬜ | Screenshot-Tests (hell, dunkel, große Schrift, Tablet) |
+| ⬜ | Letzte Java-Oberfläche löschen |
+
+Gate: keine Java-Datei außer `safdav`; Screenshot-Tests grün.
+
+### Phase 5: Android 17/18 (M, 0.9)
+| | Aufgabe |
+|---|---|
+| ⬜ | targetSdk 36, dann 37 (Abschnitt 6) |
+| ⬜ | `ACCESS_LOCAL_NETWORK` für LAN-Server und für `safdav` (Loopback) geklärt und getestet |
+| ⬜ | `:sync`-Prozess und `safdav` darin unter weichen Speichergrenzen (Android 18) getestet, `dataSync`-Zeitlimit behandelt |
+| ⬜ | minSdk anheben (D4) |
+| ⬜ | `docs/ANDROID-API-MATRIX.md` zu 100 % mit Entscheidung und Nachweis |
+| ⬜ | Android-18-Beta im Emulator-CI |
+
+Gate: Matrix vollständig, CI grün auf API 35 bis 37 und 18-Beta (Letztere darf fehlschlagen).
+
+### Phase 6: Beta und 1.0 (M, 1.0)
+| | Aufgabe |
+|---|---|
+| ⬜ | Handy-Checkliste (SD-Karte, Akku-Optimierung, echte Nextcloud) bestanden |
+| ⬜ | Zwei Wochen Beta mit eigenen Daten ohne Datenverlust |
+| ⬜ | Kurzanleitung auf Englisch und Deutsch (README, `docs/`) |
+| ⬜ | F-Droid-Seite: Beschreibung, Screenshots, Feature-Grafik auf Englisch und Deutsch |
+| ⬜ | Sicherheitsdurchsicht: Berechtigungen, rclone-Authentifizierung, keine Netzzugriffe außer dem Speicher |
+| ⬜ | 1.0-Kriterien geprüft (unten), Tag `v1.0.0` |
+
+**1.0-Kriterien:** keine Java-Datei außer `safdav`; Lint 0 Fehler, keine Baseline; Szenarien S1 bis S8 und Zufallstest grün; Matrix vollständig; Handy-Checkliste bestanden; keine bekannten Datenverlust-Fehler offen.
 
 ## 8. Umbenennung (erledigt)
 
 **Name: Syncline.** Entschieden am 17.12.2026, Anforderung war ein englischer Name.
 
-- **Bedeutung:** Eine *Syncline* ist in der Geologie eine muldenförmige Gesteinsfalte: Schichten von beiden Seiten laufen in der Mitte zusammen. Das ist, was zweiseitiger Abgleich tut. Dazu klingt „sync“ im Namen mit. Das Logo zeigt drei so gefaltete Schichten (`docs/BRANDING.md`).
+- **Bedeutung:** Eine *Syncline* ist in der Geologie eine muldenförmige Gesteinsfalte: Schichten von beiden Seiten laufen in der Mitte zusammen. Das ist, was zweiseitiger Abgleich tut. Dazu klingt „sync“ im Namen mit. Das Logo (`docs/brand/syncline-icon.svg`) zeigt drei so gefaltete Schichten.
 - **Warum nicht die anderen:** *Lockstep* (Obsidian-Plugin „Lockstep Sync“ trägt den Namen fast), *Twofold* und *Parity* (zu allgemein, schwer zu finden). Der Name ist ungewöhnlich genug, dass eine Suche den Fork findet.
 - **Geprüft (nur Websuche, keine Markenrecherche):** Auf F-Droid und in den Suchergebnissen fiel keine Android-Sync-App namens Syncline auf. Das ist kein Beweis der Freiheit; vor einer Veröffentlichung in einem Store eine Marken- und Namenssuche machen. Der Name enthält weder „Nextcloud“ (eingetragene Marke von Nextcloud GmbH) noch „rclone“ (Marke des rclone-Autors); die Beschreibung sagt, dass es kein offizielles rclone-Produkt ist.
 - **Was geändert wurde:** Anzeigename, `applicationId` und `namespace` `io.github.chandrilan.syncline` (Debug-Build mit Suffix `.debug`), Code-Pakete, Gradle-Eigenschaften (`syncline.*`), Dateinamen (`syncline_v…`), Keystore-Datei und Schlüssel-Alias `roundsync` (bestehender Schlüssel bleibt, ein Android-Schlüssel hängt nicht an der `applicationId`), Exportdateien (`syncline.json`), Icon, README, Fastlane-Texte.
@@ -180,20 +273,25 @@ Gate: App baut, Tests grün, Tasks, Remotes, Einstellungen laufen im Emulator-Sm
 |---|---|---|
 | D1 | Explorer samt `VirtualContentProvider` entfernen? | ✅ Ja, Branch `explorer-final` (Commit `da76a5d`) |
 | D2 | Oberfläche komplett in Compose? | Ja, die Restoberfläche ist klein genug |
-| D3 | rclone-Anbindung für interaktive Aufrufe | Nach Spike S1 entscheiden |
+| D3 | rclone-Anbindung für interaktive Aufrufe | ✅ Einzelprozesse (`lsjson`), kein Daemon |
+| D6 | Alte Datenbanken (Round Sync, 0.1 bis 0.3) übernehmen? | ✅ Nein |
 | D4 | minSdk | 33, wenn alle deine Geräte mindestens Android 13 haben |
 | D5 | Umbenennen? Name? | ✅ Syncline (Abschnitt 8) |
 
 ## 11. Fortschritt
 
-| Phase | Stand |
-|---|---|
-| 0 Fundament und Messbarkeit | ███░░░░░░░ 30 % (Umbenennung, CI-Grundlage, Plan und Matrix) |
-| 1 Entschlacken | █████████░ 90 % (Rest: Shortcuts, Picker) |
-| 2 rclone-Schicht | ░░░░░░░░░░ 0 % |
-| 3 Daten und Sync-Domäne | ░░░░░░░░░░ 0 % |
-| 4 Oberfläche in Compose | ░░░░░░░░░░ 0 % |
-| 5 Android 17/18 und Release | ░░░░░░░░░░ 0 % |
+Stand wird bei jeder Aufgabe aktualisiert, die in Abschnitt 7 den Status wechselt. 🟩 erledigt, ⬜ offen.
+
+| Phase | Fortschritt | Aufgaben |
+|---|---|---|
+| 0 Fundament | 🟩🟩⬜⬜⬜⬜⬜⬜⬜⬜ 25 % | 2 von 8 |
+| 1 Entschlacken | 🟩🟩🟩🟩🟩🟩🟩⬜⬜⬜ 67 % | 6 von 9 |
+| 2 rclone-Schicht | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0 % | 0 von 5 |
+| 3 Daten und Sync-Domäne | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0 % | 0 von 7 |
+| 4 Oberfläche in Compose | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0 % | 0 von 8 |
+| 5 Android 17/18 | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0 % | 0 von 6 |
+| 6 Beta und 1.0 | ⬜⬜⬜⬜⬜⬜⬜⬜⬜⬜ 0 % | 0 von 6 |
+| **Gesamt bis 1.0** | 🟩🟩⬜⬜⬜⬜⬜⬜⬜⬜ 16 % | 8 von 49 |
 
 ## Quellen
 
