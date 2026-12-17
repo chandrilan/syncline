@@ -5,7 +5,7 @@ apply plugin: 'kotlinx-serialization'
 android {
     signingConfigs {
         release {
-            keyAlias System.getenv('KEY_ALIAS') ?: 'syncline'
+            keyAlias System.getenv('KEY_ALIAS') ?: 'roundsync'  // alias of the existing signing key
             storePassword System.getenv('KEYSTORE_PASSWORD')
             keyPassword System.getenv('KEYSTORE_PASSWORD')
             storeFile file('.config/android/syncline.keystore')

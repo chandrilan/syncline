@@ -35,11 +35,17 @@ A change is ready when lint reports no errors and the unit tests pass. CI runs t
 
 Maintainers only: set `versionName` in `app/build.gradle`, add a `## <version>` section to
 `CHANGELOG.md`, then push the tag `v<version>`. CI builds, signs and creates a draft release.
-The signing key lives in the repository secrets `KEYSTORE_BASE64` and `KEYSTORE_PASSWORD`
-(key alias `syncline`). Create a key with:
+The signing key lives in the repository secrets `KEYSTORE_BASE64` (the keystore file, base64) and
+`KEYSTORE_PASSWORD`. The key alias is `roundsync`; the key was created for the Round Sync fork and is
+reused on purpose: an Android signing key is not tied to an application id. Without the secrets CI
+still builds, but with a throwaway key and without creating a release.
+
+To create a new key instead (only needed if the old one is lost or compromised):
 
 ```sh
-keytool -genkeypair -v -keystore syncline.keystore -alias syncline \
+keytool -genkeypair -v -keystore syncline.keystore -alias roundsync \
   -keyalg RSA -keysize 4096 -validity 10000
 base64 -w0 syncline.keystore   # value for KEYSTORE_BASE64
 ```
+
+Then update both secrets. If you pick another alias, change `KEY_ALIAS` in `release.yml`.
