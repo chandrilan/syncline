@@ -138,7 +138,7 @@ Aufwand grob: S (klein), M (mittel), L (groß). Jede Phase endet mit einem **Gat
 Gate: CI grün auf API 35/36/37. Die offenen „Dringend“-Punkte der Roadmap sind durch Tests belegt.
 
 ### Phase 1: Entschlacken (S bis M), größtenteils erledigt
-1. ✅ Git-Tag `explorer-final` auf Commit `da76a5d` (letzter Stand mit Explorer).
+1. ✅ Branch `explorer-final` auf Commit `da76a5d` (letzter Stand mit Explorer; ein Tag ließ sich aus der Arbeitsumgebung nicht pushen, ein Branch tut denselben Dienst).
 2. ✅ Entfernt: `FileExplorerFragment`, Sharing-Oberfläche, `StreamingService`, `ThumbnailsLoadingService`, `VirtualContentProvider`, `RcloneRcd`, `RcdService`, die „Ephemeral“-Worker (Upload/Download/Verschieben/Löschen), nicht mehr benutzte Dialoge, die Einstellungsseite „Dateizugriff“. Dazu 40 Ressourcendateien und rund 200 Werte, die Android Lint als ungenutzt gemeldet hat.
 3. ✅ Behalten: Remote-Ordnerauswahl (für die Task-Konfiguration), Remote-Einrichtung, Task- und Trigger-Verwaltung, `safdav`.
 4. ✅ Berechtigungen: `REQUEST_INSTALL_PACKAGES` und `UPDATE_PACKAGES_WITHOUT_USER_ACTION` entfernt. Offen: `MANAGE_EXTERNAL_STORAGE` gegen den System-Ordnerwähler (SAF) abwägen, `dataSync`-Dienste auf das Nötige kürzen (Abschnitt 6).
@@ -178,7 +178,7 @@ Gate: App baut, Tests grün, Tasks, Remotes, Einstellungen laufen im Emulator-Sm
 
 | Nr. | Frage | Empfehlung |
 |---|---|---|
-| D1 | Explorer samt `VirtualContentProvider` entfernen? | ✅ Ja, Tag `explorer-final` (Commit `da76a5d`) |
+| D1 | Explorer samt `VirtualContentProvider` entfernen? | ✅ Ja, Branch `explorer-final` (Commit `da76a5d`) |
 | D2 | Oberfläche komplett in Compose? | Ja, die Restoberfläche ist klein genug |
 | D3 | rclone-Anbindung für interaktive Aufrufe | Nach Spike S1 entscheiden |
 | D4 | minSdk | 33, wenn alle deine Geräte mindestens Android 13 haben |
