@@ -24,8 +24,6 @@ jobs:
           java-version: '17'
           distribution: temurin
           cache: gradle
-      - name: Accept SDK licenses
-        run: yes | sdkmanager --licenses > /dev/null || true
       # The rclone binaries are not needed for lint and JVM tests.
       - name: Lint and unit tests
         run: ./gradlew lintDebug testDebugUnitTest -x :rclone:buildAll
@@ -59,8 +57,10 @@ jobs:
       # The runner image ships the Android SDK; only the NDK is added.
       - name: Install NDK
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "ndk;${NDK_VERSION}"
+          # sdkmanager is not on the PATH of the runner image.
+          SDKMANAGER="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "ndk;${NDK_VERSION}"
       - name: Build debug APKs
         run: ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4

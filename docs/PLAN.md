@@ -170,7 +170,7 @@ Gate: CI grün auf API 35/36/37; die „Vor der Nutzung mit echten Daten“-Punk
 ### Phase 1: Entschlacken (S, 0.1)
 | | Aufgabe |
 |---|---|
-| ✅ | Branch `explorer-final` auf Commit `48f067b` (ein Tag ließ sich aus der Arbeitsumgebung nicht pushen) |
+| ✅ | Letzter Stand mit Explorer: Commit `48f067b` (liegt in der Historie von `main`) |
 | ✅ | Explorer, Sharing, Streaming, Thumbnails, `VirtualContentProvider`, `RcloneRcd`, Ephemeral-Worker, ungenutzte Dialoge entfernt |
 | ✅ | Dateizugriff-Einstellungen, 40 Ressourcendateien und rund 200 Werte entfernt |
 | ✅ | Pakete in `io.github.chandrilan.syncline`, Teilpakete klein |
@@ -271,7 +271,7 @@ Gate: Matrix vollständig, CI grün auf API 35 bis 37 und 18-Beta (Letztere darf
 
 | Nr. | Frage | Empfehlung |
 |---|---|---|
-| D1 | Explorer samt `VirtualContentProvider` entfernen? | ✅ Ja, Branch `explorer-final` (Commit `48f067b`) |
+| D1 | Explorer samt `VirtualContentProvider` entfernen? | ✅ Ja, Commit `48f067b` bleibt in der Historie |
 | D2 | Oberfläche komplett in Compose? | Ja, die Restoberfläche ist klein genug |
 | D3 | rclone-Anbindung für interaktive Aufrufe | ✅ Einzelprozesse (`lsjson`), kein Daemon |
 | D6 | Alte Datenbanken (Round Sync, 0.1 bis 0.3) übernehmen? | ✅ Nein |
