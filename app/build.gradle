@@ -5,28 +5,27 @@ apply plugin: 'kotlinx-serialization'
 android {
     signingConfigs {
         release {
-            keyAlias System.getenv('KEY_ALIAS') ?: 'fdroid'
+            keyAlias System.getenv('KEY_ALIAS') ?: 'syncline'
             storePassword System.getenv('KEYSTORE_PASSWORD')
             keyPassword System.getenv('KEYSTORE_PASSWORD')
-            storeFile file('.config/android/roundsync.keystore')
+            storeFile file('.config/android/syncline.keystore')
         }
     }
-    ndkVersion project.properties['de.felixnuesse.extract.ndkVersion']
+    ndkVersion project.properties['syncline.ndkVersion']
     defaultConfig {
         generatedDensities = []
         vectorDrawables.generatedDensities = []
-        applicationId 'de.felixnuesse.extract'
+        applicationId 'io.github.chandrilan.syncline'
         minSdkVersion 23
         compileSdk 35
         targetSdkVersion 35
         // Version = MAJOR.MINOR.PATCH, the single source of truth (a release is the git tag v<versionName>).
         // versionCode is derived from it: (major*10000 + minor*100 + patch) * 10. The last digit is reserved for the ABI.
-        versionName '2.6.0'
+        versionName '0.1.0'
         versionCode versionName.split('\\.').with { (it[0] as int) * 10000 + (it[1] as int) * 100 + (it[2] as int) } * 10
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField "java.lang.String", "CLI", System.getenv('RCX_BUILD_CLI') ? System.getenv('RCX_BUILD_CLI') : "\"c03129b6-b09f-9cb4-8fcd-7f143b8f94ef\""
-        buildConfigField "java.lang.String", "VCP_AUTHORITY", "\"" + applicationId + ".vcp\"";
-        setProperty("archivesBaseName",  "roundsync_v"+versionName)
+        buildConfigField "java.lang.String", "VCP_AUTHORITY", "\"" + applicationId + ".vcp\""
+        setProperty("archivesBaseName", "syncline_v" + versionName)
 
         externalNativeBuild {
             ndkBuild {
@@ -63,18 +62,6 @@ android {
     sourceSets {
         configureEach {
             jniLibs.srcDirs = ["lib"]
-        }
-    }
-
-    flavorDimensions += 'edition'
-    productFlavors {
-        // Default GitHub and Google Play build
-        rs {
-            dimension 'edition'
-        }
-        // OSS build
-        oss {
-            dimension 'edition'
         }
     }
 
@@ -120,27 +107,16 @@ android {
     }
 
     buildTypes {
-        getByName("release") {
-            // Fork build: own id and name, so it installs next to the official app.
-            applicationIdSuffix = ".chandrilan"
-            // A different icon than the official app, as the README asks of forks.
-            manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher_debug"
-            manifestPlaceholders["appIconRound"] = "@mipmap/ic_launcher_debug_round"
-            buildConfigField "java.lang.String", "VCP_AUTHORITY", "\"" + defaultConfig.applicationId + ".chandrilan.vcp\"";
-            resValue("string", "app_name", "Round Sync")
-            resValue("string", "app_short_name", "Round Sync")
-        }
         getByName("debug") {
             applicationIdSuffix = ".debug"
-            versionNameSuffix = "-DEBUG"
-            buildConfigField "java.lang.String", "VCP_AUTHORITY", "\"" + defaultConfig.applicationId + ".debug.vcp\"";
-            resValue("string", "app_name", "RS Debug")
-            resValue("string", "app_short_name", "RS Debug")
+            versionNameSuffix = "-debug"
+            buildConfigField "java.lang.String", "VCP_AUTHORITY", "\"" + defaultConfig.applicationId + ".debug.vcp\""
+            resValue("string", "app_name", "Syncline Debug")
+            resValue("string", "app_short_name", "Syncline Debug")
         }
     }
 
     lint {
-        baseline = file("lint-baseline.xml")
         abortOnError = true
         warning 'MissingTranslation'
 
@@ -150,9 +126,8 @@ android {
         preBuild.dependsOn(':rclone:buildAll')
     }
 
-    namespace 'ca.pkay.rcloneexplorer'
+    namespace 'io.github.chandrilan.syncline'
 
-    // https://android.izzysoft.de/articles/named/iod-scan-apkchecks#blobs
     dependenciesInfo {
         // Disables dependency metadata when building APKs.
         includeInApk = false

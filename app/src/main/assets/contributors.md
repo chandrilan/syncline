@@ -1,28 +1,16 @@
-### Intro
-This application was created by [Patryk Kaczmarkiewicz](https://github.com/kaczmarkiewiczp). Your current build is maintained by [x0b](https://github.com/x0b).
+### Herkunft / Origin
 
-### Github contributors
-Additionally, these people have contributed towards making RCX better:
+Syncline is a fork of [Round Sync](https://github.com/newhinton/Round-Sync) by Felix Nüsse (newhinton),
+which descends from [RCX](https://github.com/x0b/rcx) by x0b,
+which descends from [rcloneExplorer](https://github.com/patrykcoding/rcloneExplorer) by Patryk Kaczmarkiewicz.
+Round Sync and RCX are GPL-3.0 projects, rcloneExplorer is MIT licensed. Their copyright notices are kept in `NOTICE` and `LICENSES/`.
 
-* [buywetwok](https://github.com/buywetwok)
-* [davsinghm](https://github.com/davsinghm)
-* [alyssadev](https://github.com/alyssadev)
+### Third-party code
 
-[Join us now on Github.](https://github.com/x0b/rcx)
+* The sync engine is [rclone](https://rclone.org), by Nick Craig-Wood and contributors (MIT). rclone is a trademark of its owner. Syncline is not an official rclone product.
+* `safdav` comes from RCX (x0b).
 
-## License
-    
-    Copyright (C) 2018-2020 x0b <github.com/x0b>
+### License
 
-    This program is free software: you can redistribute it and/or modify
-    it under the terms of the GNU General Public License as published by
-    the Free Software Foundation, either version 3 of the License, or
-    (at your option) any later version.
-
-    This program is distributed in the hope that it will be useful,
-    but WITHOUT ANY WARRANTY; without even the implied warranty of
-    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-    GNU General Public License for more details.
-
-    You should have received a copy of the GNU General Public License
-    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+Syncline is free software under the GNU General Public License, version 3 or later.
+See the `LICENSE` file in the repository.

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ca.pkay.rcloneexplorer.util.MarkdownView
+<io.github.chandrilan.syncline.util.MarkdownView
         xmlns:android="http://schemas.android.com/apk/res/android"
         xmlns:app="http://schemas.android.com/apk/res-auto"
         xmlns:tools="http://schemas.android.com/tools"
@@ -7,6 +7,6 @@
         android:layout_height="match_parent"
         android:id="@+id/markdownView"
         app:layout_behavior="@string/appbar_scrolling_view_behavior"
-        tools:context=".Activities.ContributorActivity"
+        tools:context=".activities.ContributorActivity"
         tools:showIn="@layout/activity_contributors" >
-</ca.pkay.rcloneexplorer.util.MarkdownView>
+</io.github.chandrilan.syncline.util.MarkdownView>

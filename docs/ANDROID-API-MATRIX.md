@@ -1,0 +1,88 @@
+# Android-Schnittstellen: vollständig statt geraten
+
+Stand: 17.12.2026. Ergänzt `docs/PLAN.md`. Ziel: Für jede neue Android-Version lässt sich **belegen**, dass die App alle relevanten Änderungen und Schnittstellen berücksichtigt, nicht nur die, die uns zufällig auffallen.
+
+## 1. Prinzip
+
+„Vollständig“ heißt hier: **Jede Zeile der offiziellen Änderungsliste hat eine Entscheidung** (betrifft uns / betrifft uns nicht, mit Begründung) **und, wo sie uns betrifft, einen automatischen Nachweis** (Lint-Regel, Test oder Compat-Flag). Geraten wird nichts: Was nicht in einer offiziellen Quelle steht, wird im Emulator gemessen und als „offen“ geführt.
+
+## 2. Die Quellen, die zusammen vollständig sind
+
+| Quelle | Was sie liefert | Wie wir sie nutzen |
+|---|---|---|
+| **Zusammenfassung je Release** `…/about/versions/NN/summary` | Tabelle *aller* dokumentierten Funktionen und Verhaltensänderungen (Kategorie, „alle Apps“ oder „targetSdk NN+“) | Jede Tabellenzeile wird in Abschnitt 4 geführt. Das ist die Vollständigkeits-Liste. |
+| **Verhaltensänderungen, alle Apps** `…/versions/NN/behavior-changes-all` | Gilt sofort, egal welches targetSdk | Zeile für Zeile bewerten |
+| **Verhaltensänderungen, targetSdk NN** `…/versions/NN/behavior-changes-NN` | Gilt erst, wenn wir targetSdk anheben | Zeile für Zeile bewerten, vor dem Anheben |
+| **Compat-Framework** (Doku `…/guide/app-compatibility/test-debug`, Referenz `…/versions/NN/reference/compat-framework-changes`) | Jede gated Änderung mit Change-ID, einzeln schaltbar per Entwickleroptionen oder `adb shell am compat`, Zustand per `adb shell dumpsys platform_compat` | CI-Lauf mit **allen Änderungen der nächsten Version erzwungen**, ohne targetSdk zu ändern (Doku: „Test targeted changes without actually changing the targetSdkVersion“) |
+| **Android Lint** | Veraltete und neue APIs (`Deprecation`, `NewApi`, `InlinedApi`, `ObsoleteSdkInt` u. a.) gegen das `compileSdk` | `warningsAsErrors`, Baseline schrumpft von Phase zu Phase auf null |
+| **Core app quality guidelines** `…/develop/quality-guidelines/core-app-quality` | Prüfliste mit IDs (z. B. `Performance:Strict`, `Access:Targets`, `SDK:Non`) plus „Adaptive app quality“ | Jede ID bekommt einen Test oder eine bewusste Ausnahme |
+| **Dienst-Doku** (Foreground-Service-Typen, Timeouts, Datenübertragungs-Alternativen) | Regeln und Testbefehle je Mechanismus | Abschnitt 4, Bereich Hintergrundarbeit |
+
+## 3. Routine bei jeder neuen Android-Version (Beta und stabil)
+
+1. Zusammenfassung, „alle Apps“ und „targetSdk“-Seite öffnen. **Neue Zeilen** in Abschnitt 4 eintragen. Nichts bleibt ohne Entscheidung.
+2. Emulator-Image der neuen Version in die CI-Matrix aufnehmen (Beta darf zunächst fehlschlagen).
+3. Compat-Referenzseite der Version lesen und die Liste der Change-IDs in `docs/compat-ids-NN.txt` ablegen (aus `dumpsys platform_compat` des Emulators, damit nichts von Hand abgetippt wird).
+4. CI-Lauf „alle Änderungen NN+ erzwungen“ ausführen (Befehl in Abschnitt 5).
+5. `compileSdk` anheben, Lint laufen lassen, neue Warnungen beheben. Erst danach `targetSdk`.
+6. Ergebnis in Abschnitt 4 nachtragen (Spalte „Nachweis“ und „Status“).
+
+## 4. Matrix
+
+Spalte „Quelle“: ✔ = Seite am 17.12.2026 abgerufen; ○ = nach Namensschema der Doku abgeleitet, vor Gebrauch prüfen.
+Status: ☐ offen, ◐ Test vorhanden, ☑ belegt.
+
+### Hintergrundarbeit und Prozesse
+
+| Bereich | Quelle | Was gilt | Betrifft uns | Nachweis | Status |
+|---|---|---|---|---|---|
+| Foreground-Service-Typen | ✔ `developer.android.com/develop/background-work/services/fgs/service-types` | Typ pro Dienst und passende `FOREGROUND_SERVICE_*`-Berechtigung | Ja: mehrere `dataSync`-Dienste im Manifest | Lint, Manifest-Test | ☐ |
+| `dataSync`-Zeitlimit | ✔ `…/services/fgs/timeout` | 6 Stunden pro 24 Stunden, danach `Service.onTimeout()`, `stopSelf()` binnen Sekunden; neuer Start nur nach Nutzer-Interaktion | Ja: lange Syncs | Emulator: `adb shell device_config put activity_manager data_sync_fgs_timeout_duration <ms>` und prüfen, dass der Lauf sauber endet und fortsetzt | ☐ |
+| Alternativen zu `dataSync` | ✔ `…/background-tasks/data-transfer-options` (in der Doku verlinkt) | Nutzerinitiierte Datenübertragung statt Foreground-Service | Ja: manuelle Läufe | Emulator-Test manueller Lauf über 6 Stunden simuliert | ☐ |
+| App-Speicherlimits (Android 17) | ✔ `…/versions/17/behavior-changes-all` | Limit nach Geräte-RAM, Prozesse über dem Limit werden beendet; `adb shell am memory-limiter` zum Testen | Ja: rclone läuft als Kindprozess | Emulator: `am memory-limiter manual` mit kleinem Limit, Lauf muss Fehler melden statt zu hängen | ☐ |
+| Weiche Speichergrenzen für Dienste ohne Oberfläche (Android 18) | ✔ `…/versions/18/blog-beta1` | Auch für `dataSync`; Empfehlung eigener Prozess `:bg` und `stopSelf()` | Ja | Emulator mit 18-Beta-Image | ☐ |
+| WorkManager, JobScheduler, Alarme | ○ `…/develop/background-work/background-tasks` | Constraints, Standby-Buckets, exakte Alarme | Ja | Test-Treiber, `adb shell cmd jobscheduler run`, `dumpsys deviceidle` | ☐ |
+
+### Netzwerk und Sicherheit
+
+| Bereich | Quelle | Was gilt | Betrifft uns | Nachweis | Status |
+|---|---|---|---|---|---|
+| Loopback zwischen Profilen | ✔ `…/17/behavior-changes-all` | Nur profilübergreifender Loopback ist blockiert, Loopback im selben Profil nicht | Nein (Daemon läuft im selben Profil), aber im Spike bestätigen | Emulator-Test mit Arbeitsprofil | ☐ |
+| `ACCESS_LOCAL_NETWORK` (targetSdk 37) | ✔ `…/17/behavior-changes-17` | Laufzeitberechtigung für LAN-Zugriff. Die Seite sagt nichts zu Loopback und zu LAN-WebDAV. | Vielleicht: Nextcloud im LAN | **Messen**: Emulator API 37 mit Nextcloud-Container im Netz des Emulators, einmal mit und einmal ohne Berechtigung | ☐ |
+| Certificate Transparency | ✔ `…/17/summary` | Für Android-eigene TLS-Verbindungen standardmäßig an | Gering: rclone nutzt Go-TLS | Test der App-eigenen HTTPS-Aufrufe (falls vorhanden) | ☐ |
+| Native Bibliotheken schreibgeschützt | ✔ `…/17/behavior-changes-17` | Gilt für `System.load()` | Nein (rclone wird per Prozess gestartet), bestätigen | Emulator API 37: Start des rclone-Binarys aus `nativeLibraryDir` | ☐ |
+| Statische `final`-Felder unveränderbar | ✔ `…/17/behavior-changes-17` | Reflektiver Zugriff wirft | Möglich in Abhängigkeiten | Compat-Lauf (Abschnitt 5) | ☐ |
+| Implizite URI-Freigaben | ✔ `…/17/behavior-changes-all`, ✔ `…/18/blog-beta1` | Android 18 ändert das Verhalten; Freigaben explizit setzen | Ja: Log-Export, Teilen | `StrictMode.VmPolicy.Builder#detectImplicitUriPermissionGrant()` im Debug-Build | ☐ |
+| Keystore-Schlüssel pro App begrenzt | ✔ `…/17/behavior-changes-all` | 50.000 bzw. 200.000 Schlüssel | Vermutlich nein | grep nach `KeyStore` | ☐ |
+
+### Oberfläche
+
+| Bereich | Quelle | Was gilt | Betrifft uns | Nachweis | Status |
+|---|---|---|---|---|---|
+| Große Bildschirme | ✔ `…/17/behavior-changes-17` | Keine Orientierungs- und Größensperren mehr bei sw ≥ 600 dp | Ja: Manifest hat Sperren zu prüfen | Lint, Screenshot-Test Tablet | ☐ |
+| Edge-to-Edge, vorhersagendes Zurück (targetSdk 36) | ○ `…/versions/16/behavior-changes-16` | Keine Ausnahme mehr | Ja | Screenshot-Tests, Test mit Zurück-Geste im Emulator | ☐ |
+| Core app quality / Adaptive | ✔ `…/develop/quality-guidelines/core-app-quality` | ID-Liste (Themes, Touchziele 48 dp, Kontrast, StrictMode, Nicht-SDK-Schnittstellen u. a.) | Ja | Je ID Test oder Ausnahme in `docs/quality-ids.md` | ☐ |
+
+### Noch aufzunehmen (Seite je Bereich lesen, dann Zeile ergänzen)
+
+Benachrichtigungen (Kanäle, `POST_NOTIFICATIONS`, Fortschrittsstil), Speicherzugriff und `MANAGE_EXTERNAL_STORAGE`, Sprache pro App, Berechtigungsübersicht, Netzwerksicherheitskonfiguration, Barrierefreiheit, Backup-Regeln (`allowBackup`, Datenextraktionsregeln).
+
+## 5. Befehle für den Compat-Lauf (Vorlage)
+
+```sh
+# Alle gated Änderungen auflisten (Change-ID, Name, Zustand) – Quelle der Wahrheit auf dem Emulator
+adb shell dumpsys platform_compat > docs/compat-ids-37.txt
+
+# Einzelne Änderung für unsere App erzwingen (ohne targetSdk zu ändern)
+adb shell am compat enable <CHANGE_ID_ODER_NAME> <paket>
+
+# Danach der Smoke-Test der Emulator-Ebene; Ergebnis in Abschnitt 4 eintragen
+```
+
+Die genaue Schleife („alle gated Änderungen der nächsten Version aktivieren“) wird in Phase 0 gebaut und gegen die Doku (`…/guide/app-compatibility/test-debug`) geprüft. Einschränkungen, wann Änderungen schaltbar sind, stehen dort.
+
+## 6. Bekannte offene Fragen (werden gemessen, nicht vermutet)
+
+1. Verhalten von `ACCESS_LOCAL_NETWORK` bei WebDAV im LAN und bei Loopback auf API 37 (Zeile oben).
+2. Ob `rclone rcd` über einen Unix-Socket in der verwendeten rclone-Version läuft (Spike S1 in `PLAN.md`).
+3. Ob `--backup-dir1/--backup-dir2` für Bisync in der verwendeten rclone-Version verfügbar ist (Spike S1).

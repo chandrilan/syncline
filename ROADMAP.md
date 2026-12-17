@@ -16,10 +16,9 @@ Stand: 15.12.2026. Entwicklung auf `master`. Erledigtes abhaken.
 
 ## Bald
 
-- [ ] Fremde GitHub Actions auf feste Commits pinnen, besonders `tj-actions/changed-files` (2025 kompromittiert);
-      „Verify dependency chain“ ggf. ganz entfernen
+- [x] Workflow „Verify dependency chain“ (mit `tj-actions/changed-files`) entfernt, 17.12.2026
+- [ ] Übrige fremde GitHub Actions auf feste Commits pinnen
 - [x] 16-KB-Speicherseiten: `librclone.so` ist auf allen vier ABIs 16-KB-ausgerichtet (Linker-Flag in `rclone/build.gradle`)
-- [ ] Konto für die Android-Entwickler-Verifizierung (begrenzte Verteilung), ab 2027 weltweit relevant
 - [x] F-Droid-Repo auf dem Homeserver einrichten (Stack `fdroid` in docker-stacks)
 
 ## Bisync ausbauen

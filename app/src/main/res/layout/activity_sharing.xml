@@ -6,7 +6,7 @@
     android:id="@+id/cl_activity_settings"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    tools:context=".Activities.SharingActivity">
+    tools:context=".activities.SharingActivity">
 
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
@@ -19,7 +19,7 @@
             app:cardCornerRadius="@dimen/cardCornerRadius"
             style="@style/MainViewToolbar"/>
 
-        <de.felixnuesse.ui.BreadcrumbView
+        <io.github.chandrilan.syncline.ui.BreadcrumbView
             android:id="@+id/breadcrumb_view"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
