@@ -35,3 +35,4 @@ Diese Punkte sollen nach Phase 0 durch automatische Tests belegt sein (Szenarien
 ## Später
 
 - [ ] Voreinstellungen im Task-Editor (Phase 4), nur andere Vorbelegung der vorhandenen Betriebsarten: „Sicherung“ (nur kopieren, nie löschen) und „Kamera-Upload“ (Ordner `DCIM/Camera`, hochladen und lokal verschieben, nur WLAN oder Laden).
+- [ ] Optional, nach Phase 4: schlichte, nur lesende Remote-Ansicht (Ordner und Dateien mit Größe und Datum, Brotkrumen, Aktualisieren). Sie nutzt dieselbe Liste wie die Ordnerauswahl; „Öffnen“ lädt die Datei in den Cache und gibt sie über einen FileProvider an eine andere App. Kein Hochladen, Löschen, Umbenennen, Streaming oder Vorschaubilder. Rund 600 bis 800 Zeilen Kotlin. Erst entscheiden, wenn die Compose-Ordnerauswahl steht.
