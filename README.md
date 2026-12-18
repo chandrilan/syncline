@@ -43,10 +43,10 @@ Syncline would not exist without the people before it. It is built on the work o
 The sync engine runs on [rclone](https://rclone.org) (Nick Craig-Wood and contributors).
 
 What comes from them: the Android integration of rclone, remote setup, tasks, triggers and schedules, one-way sync, and
-`safdav`, which lets rclone reach Android's storage. Two-way sync (rclone bisync) is **not** from them: none of the earlier
-projects supported it. It is new to this project and is still unproven on real devices. What Syncline changes: the file explorer is
-gone, the code is being rewritten step by step in Kotlin, and sync safety and automatic tests come first
-(see [docs/PLAN.md](docs/PLAN.md)). The git history keeps the original commits and their authors.
+`safdav`, which lets rclone reach Android's storage. What Syncline changes: the file explorer is gone, two-way sync
+with rclone bisync has been added, the code is being rewritten step by step in Kotlin, and sync safety and automatic
+tests come first (see [docs/PLAN.md](docs/PLAN.md)). Two-way sync is still experimental and unproven on real devices.
+The git history keeps the original commits and their authors.
 
 If you want a file explorer for rclone remotes, use Round Sync. Syncline only syncs.
 
