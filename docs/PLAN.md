@@ -16,7 +16,7 @@ Stand: 21.12.2026 · veröffentlicht: 0.1.0
 | 👉 | **2. Gefährliche Fehler** | Die heutige App zeigt und tut nichts Falsches mehr | 0.1.1 | 🟦🟦 | 0 von 5 |
 | ⬜ | **3. Neuer Motor** | Bewiesen: Der Sync verliert nichts | intern | 🟦🟦🟦 | 0 von 6 |
 | ⬜ | **4. Neuer Android-Teil** | Läuft pünktlich im Hintergrund, übersteht Abbruch und Neustart | intern | 🟦🟦🟦 | 0 von 7 |
-| ⬜ | **5. Neue Oberfläche** | Neue, einfache App. Der alte Code ist weg | 0.5 | 🟦🟦🟦 | 0 von 7 |
+| ⬜ | **5. Neue Oberfläche** | Eine richtig schicke, einfache App, in der alles bedienbar ist. Der alte Code ist weg | 0.5 | 🟦🟦🟦 | 0 von 9 |
 | ⬜ | **6. Probebetrieb** | 🏁 **Daily Driver** | 0.9 | 🟦 + 2 Wochen | 0 von 4 |
 | ⬜ | **7. Feinschliff** | Fertige App, auch für andere | 1.0 | 🟦🟦 | 0 von 6 |
 
@@ -81,17 +81,28 @@ Reines Kotlin ohne Android. Läuft und testet sich auf jedem Rechner.
 
 ### ⬜ Etappe 5: Neue Oberfläche (0.5)
 
+**Anspruch:** Sie soll wirken wie aus 2028, nicht wie ein rclone-Formular. Was das heißt:
+
+- **Ein Blick genügt.** Die Startseite antwortet auf eine Frage: Ist alles sicher? Der Zustand ist groß und lebendig gezeichnet, nicht in Tabellen versteckt.
+- **Bewegung erklärt.** Laufende Syncs fließen sichtbar in ihre Richtung, Karten wachsen beim Antippen zur Detailansicht, dazu feines Vibrieren. Weich gefedert, abschaltbar, ohne spürbaren Akkuverbrauch.
+- **Eigener Charakter.** Die Mulde aus dem Icon wird zum Leitmotiv. Dazu Material 3 Expressive und auf Wunsch die Farben des Hintergrundbilds.
+- **Überall zu Hause.** Fortschritt live in der Benachrichtigung, Widget, Schnelleinstellungs-Kachel, Tablet und Faltgerät.
+- **Alles ist bedienbar.** Jede Funktion des Motors hat einen Platz in der Oberfläche, nichts geht nur über Dateien oder Befehle.
+- **Drei Ebenen.** Oben einfach, darunter „Erweitert“, ganz unten „Alle Details“. Wer nichts davon braucht, sieht es nie.
+
 | | Aufgabe | Was es bedeutet | Arbeit |
 |:-:|---|---|---|
-| ⬜ | Klickbarer Entwurf | Du siehst und änderst die App, bevor sie programmiert wird | 🟦 |
+| ⬜ | Klickbarer Entwurf | Du siehst und änderst die App, bevor sie programmiert wird. Geht jederzeit vorab, auch vor Etappe 3 | 🟦🟦 |
+| ⬜ | Designsystem | Farben, Schrift, Formen, Bewegung und Bausteine, hell und dunkel, einmal festgelegt | 🟦🟦 |
 | ⬜ | Startseite | Eine Zeile pro Ordner: alles gut, läuft gerade, braucht dich | 🟦🟦 |
 | ⬜ | Nextcloud verbinden | Anmelden im Browser, kein Passwort in der App. WebDAV per Formular | 🟦🟦 |
-| ⬜ | Sync einrichten | In drei Schritten: Ordner, Richtung, wann | 🟦🟦 |
+| ⬜ | Sync einrichten | In drei Schritten: Ordner, Richtung, wann. „Erweitert“: Filter, Löschgrenze, Konfliktregel, Sicherungsordner, WLAN, Laden, Folge-Sync | 🟦🟦 |
 | ⬜ | Verlauf und Fehler | Was wurde kopiert, geändert, gelöscht. Fehler mit Lösung statt Code | 🟦🟦 |
 | ⬜ | Konflikte lösen | Beide Fassungen nebeneinander, du wählst | 🟦🟦 |
+| ⬜ | Einstellungen und „Alle Details“ | Probelauf, Neuabgleich, Import und Export. Dazu offen einsehbar: genauer rclone-Befehl, vollständiges Protokoll, letzter gemeinsamer Stand, nächster Start und Grund für jedes Warten. Kopierbar, Zugangsdaten geschwärzt | 🟦🟦 |
 | ⬜ | Umschalten | Neue App ersetzt die alte, alter Code und `safdav` werden gelöscht. Verbindungen bleiben erhalten | 🟦🟦 |
 
-**Fertig, wenn:** Keine alte Datei ist übrig, und du richtest ohne Anleitung einen Sync ein.
+**Fertig, wenn:** Keine alte Datei ist übrig, du richtest ohne Anleitung einen Sync ein, jede Funktion des Motors ist in der Oberfläche erreichbar, und du findest sie schick.
 
 ### ⬜ Etappe 6: Probebetrieb (0.9) 🏁
 
@@ -119,7 +130,7 @@ Reines Kotlin ohne Android. Läuft und testet sich auf jedem Rechner.
 
 **In 1.0:** Hochladen, Herunterladen, Beidseitig, jeweils mit klarer Wahl, ob gelöscht werden darf. Nextcloud und WebDAV mit eigener Einrichtung. Andere rclone-Speicher über den Import einer `rclone.conf`.
 
-**Danach:** Formulare für andere Speicher, kleine Remote-Ansicht (siehe [ROADMAP.md](../ROADMAP.md)).
+**Danach:** Andere Speicher direkt einrichten: zuerst die mit Zugangsdaten (SFTP, SMB, S3) über ein Formular, das rclones eigene Anbieterliste erzeugt, später die mit Browser-Anmeldung (Google Drive, OneDrive, Dropbox). Dazu eine kleine Remote-Ansicht (siehe [ROADMAP.md](../ROADMAP.md)).
 
 **Nie:** Streaming, Serve, Vorschaubilder, Passwortgenerator, Telemetrie, In-App-Updater, iOS, Desktop.
 
@@ -227,9 +238,9 @@ Vollständige Liste mit Nachweisen: [ANDROID-API-MATRIX.md](ANDROID-API-MATRIX.m
 |:-:|---|---|
 | ✅ | Name, Explorer entfernen, Oberfläche in Compose, alte Datenbank nicht übernehmen | entschieden |
 | ✅ | Umbauen oder neu bauen? | Neu bauen, Wissen übernehmen |
-| ❓ | Mindestens Android 13 (minSdk 33)? | Vorschlag: ja. **Du:** Haben alle deine Geräte Android 13 oder neuer? |
-| ❓ | Nur 64-Bit-Handys (`arm64-v8a`, dazu `x86_64` für den Emulator)? | Vorschlag: ja, halbiert die Zahl der rclone-Programme |
-| ❓ | Andere Speicher in 1.0 nur per `rclone.conf`? | Vorschlag: ja, spart viel Arbeit |
+| ✅ | Mindestversion | Android 13 (minSdk 33) |
+| ✅ | Prozessoren | Nur 64 Bit: `arm64-v8a`, dazu `x86_64` für den Emulator |
+| ✅ | Andere Speicher in 1.0 | Per Import einer `rclone.conf`, direkte Einrichtung danach |
 
 ## 9. Regeln für diesen Plan
 
