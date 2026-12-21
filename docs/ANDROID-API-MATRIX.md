@@ -84,5 +84,4 @@ Die genaue Schleife („alle gated Änderungen der nächsten Version aktivieren�
 ## 6. Bekannte offene Fragen (werden gemessen, nicht vermutet)
 
 1. Verhalten von `ACCESS_LOCAL_NETWORK` bei WebDAV im LAN und bei Loopback auf API 37 (Zeile oben).
-2. Ob `rclone rcd` über einen Unix-Socket in der verwendeten rclone-Version läuft (Spike S1 in `PLAN.md`).
-3. Ob `--backup-dir1/--backup-dir2` für Bisync in der verwendeten rclone-Version verfügbar ist (Spike S1).
+2. Ob `--backup-dir1/--backup-dir2` für Bisync in der verwendeten rclone-Version verfügbar ist (Spike S1).

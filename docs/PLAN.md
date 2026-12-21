@@ -8,7 +8,7 @@ Der schnelle Überblick (was ist fertig, was kommt, wie groß ist es) steht in [
 
 1. **Bekannte Fehler beheben** (0.1.1), siehe `ROADMAP.md`. Die Entscheidungslogik kommt in kleine Kotlin-Klassen mit JVM-Tests, damit sie den Umbau überlebt.
 2. **Host-Testharness** (Phase 0, Ebene B), noch mit der heutigen rclone-Anbindung.
-3. **Emulator-CI** (Phase 0, Ebene C).
+3. **Emulator-CI** (Phase 0, Ebene C), dazu das `dataSync`-Zeitlimit von 6 Stunden (aus Phase 5 vorgezogen).
 4. **Sicherheitsnetze** (aus Phase 3 vorgezogen, 0.2): Pflicht-Probelauf, niedrigere Löschgrenze, Sicherungsordner.
 5. **Zwei Wochen Probebetrieb** mit einer Kopie echter Daten (aus Phase 6 vorgezogen).
 

@@ -55,7 +55,7 @@ Die Größen sind geschätzt. Stand: 21.12.2026, veröffentlichte Version: 0.1.0
 | ⬜ | Acht feste Prüfungen | Ändern, löschen, Konflikt, Umlaute, große Dateien, Abbruch mitten im Lauf | 🟦🟦 | Claude |
 | ⬜ | Zufallstest | Verändert wahllos Dateien auf beiden Seiten und prüft, dass kein Inhalt verschwindet | 🟦🟦 | Claude |
 
-## ⬜ Schritt 4: Auf Android testen (0 von 3)
+## ⬜ Schritt 4: Auf Android testen (0 von 4)
 
 **Ergebnis:** Auch das ist geprüft, was nur auf einem Android-System schiefgehen kann.
 
@@ -63,6 +63,7 @@ Die Größen sind geschätzt. Stand: 21.12.2026, veröffentlichte Version: 0.1.0
 |:-:|---|---|---|---|
 | ⬜ | Virtuelles Handy im automatischen Test | Installiert und startet die App auf mehreren Android-Versionen | 🟦🟦 | Claude |
 | ⬜ | Zeitplan, Neustart und Abbruch | Der Sync macht danach sauber weiter | 🟦🟦 | Claude |
+| ⬜ | Sehr lange Syncs | Android stoppt Hintergrund-Syncs nach 6 Stunden. Der nächste Lauf muss sauber weitermachen | 🟦🟦 | Claude |
 | ⬜ | Änderungszeiten von Dateien | Daran erkennt der Sync, was neu ist | 🟦 | Claude |
 
 ## ⬜ Schritt 5: Sicherheitsnetz einbauen (0 von 3)
