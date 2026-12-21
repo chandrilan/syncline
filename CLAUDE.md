@@ -1,7 +1,7 @@
 # Project rules for Syncline
 
 Syncline is a small Android app: reliable two-way folder sync (rclone bisync) for Nextcloud and WebDAV.
-It is a fork of Round Sync, being rebuilt step by step. Read `docs/PLAN.md` before bigger changes.
+It is a fork of Round Sync, being rebuilt from scratch next to the old code. Read `docs/PLAN.md` before bigger changes.
 
 ## Principles
 - Focus: sync. A small remote view (browse, open, open as, share, upload, move) is planned, built on the same
@@ -14,7 +14,8 @@ It is a fork of Round Sync, being rebuilt step by step. Read `docs/PLAN.md` befo
 
 ## Code
 - New code is Kotlin. Do not add Java, `AsyncTask`, `LocalBroadcastManager`, `onBackPressed` overrides
-  or `findViewById`. Touching an old Java file is a reason to convert it, not to extend it.
+  or `findViewById`. Old code only gets fixes for dangerous bugs; everything else
+  goes into the new modules (`docs/PLAN.md`, section 4).
 - Package `io.github.chandrilan.syncline`, sub-packages lowercase. `io.github.x0b.safdav` keeps its name.
 - Every `Rclone` call site you add goes through one abstraction, not `new Rclone(...)`.
 - User-facing text: `res/values` (English) and `res/values-de` (German). Remove strings you stop using.
@@ -34,7 +35,5 @@ Lint must report 0 errors. Do not add a lint baseline. A full `./gradlew assembl
 - Keep `NOTICE` and `LICENSES/` intact. Do not name Nextcloud or rclone in the product name.
 - Docs: `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md` are English;
   `docs/PLAN.md`, `ROADMAP.md`, `docs/ANDROID-API-MATRIX.md` are German.
-- Update the progress table in `docs/PLAN.md` when a phase moves.
-- `STATUS.md` (German) is the owner's plain-language progress page. When a task on it starts, finishes or changes, update it
-  in the same commit: task symbol, step heading and count, the overview at the top, date and version.
-  Mark a task ✅ only when it is verified.
+- `docs/PLAN.md` is the only place for progress and is written for the owner in plain language. When a task starts or
+  finishes, update its symbol, the overview in section 1 and the date in the same commit. Mark a task ✅ only with proof.

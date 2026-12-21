@@ -14,7 +14,7 @@ Stand: 17.12.2026. Ergänzt `docs/PLAN.md`. Ziel: Für jede neue Android-Version
 | **Verhaltensänderungen, alle Apps** `…/versions/NN/behavior-changes-all` | Gilt sofort, egal welches targetSdk | Zeile für Zeile bewerten |
 | **Verhaltensänderungen, targetSdk NN** `…/versions/NN/behavior-changes-NN` | Gilt erst, wenn wir targetSdk anheben | Zeile für Zeile bewerten, vor dem Anheben |
 | **Compat-Framework** (Doku `…/guide/app-compatibility/test-debug`, Referenz `…/versions/NN/reference/compat-framework-changes`) | Jede gated Änderung mit Change-ID, einzeln schaltbar per Entwickleroptionen oder `adb shell am compat`, Zustand per `adb shell dumpsys platform_compat` | CI-Lauf mit **allen Änderungen der nächsten Version erzwungen**, ohne targetSdk zu ändern (Doku: „Test targeted changes without actually changing the targetSdkVersion“) |
-| **Android Lint** | Veraltete und neue APIs (`Deprecation`, `NewApi`, `InlinedApi`, `ObsoleteSdkInt` u. a.) gegen das `compileSdk` | `warningsAsErrors`, Baseline schrumpft von Phase zu Phase auf null |
+| **Android Lint** | Veraltete und neue APIs (`Deprecation`, `NewApi`, `InlinedApi`, `ObsoleteSdkInt` u. a.) gegen das `compileSdk` | `warningsAsErrors`, Baseline gibt es nicht |
 | **Core app quality guidelines** `…/develop/quality-guidelines/core-app-quality` | Prüfliste mit IDs (z. B. `Performance:Strict`, `Access:Targets`, `SDK:Non`) plus „Adaptive app quality“ | Jede ID bekommt einen Test oder eine bewusste Ausnahme |
 | **Dienst-Doku** (Foreground-Service-Typen, Timeouts, Datenübertragungs-Alternativen) | Regeln und Testbefehle je Mechanismus | Abschnitt 4, Bereich Hintergrundarbeit |
 
@@ -79,9 +79,8 @@ adb shell am compat enable <CHANGE_ID_ODER_NAME> <paket>
 # Danach der Smoke-Test der Emulator-Ebene; Ergebnis in Abschnitt 4 eintragen
 ```
 
-Die genaue Schleife („alle gated Änderungen der nächsten Version aktivieren“) wird in Phase 0 gebaut und gegen die Doku (`…/guide/app-compatibility/test-debug`) geprüft. Einschränkungen, wann Änderungen schaltbar sind, stehen dort.
+Die genaue Schleife („alle gated Änderungen der nächsten Version aktivieren“) wird in Etappe 4 gebaut und gegen die Doku (`…/guide/app-compatibility/test-debug`) geprüft. Einschränkungen, wann Änderungen schaltbar sind, stehen dort.
 
 ## 6. Bekannte offene Fragen (werden gemessen, nicht vermutet)
 
 1. Verhalten von `ACCESS_LOCAL_NETWORK` bei WebDAV im LAN und bei Loopback auf API 37 (Zeile oben).
-2. Ob `--backup-dir1/--backup-dir2` für Bisync in der verwendeten rclone-Version verfügbar ist (Spike S1).
