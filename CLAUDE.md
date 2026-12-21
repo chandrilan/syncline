@@ -35,3 +35,6 @@ Lint must report 0 errors. Do not add a lint baseline. A full `./gradlew assembl
 - Docs: `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md` are English;
   `docs/PLAN.md`, `ROADMAP.md`, `docs/ANDROID-API-MATRIX.md` are German.
 - Update the progress table in `docs/PLAN.md` when a phase moves.
+- `STATUS.md` (German) is the owner's plain-language progress page. When a task on it starts, finishes or changes, update it
+  in the same commit: task symbol, step heading and count, the overview at the top, date and version.
+  Mark a task ✅ only when it is verified.

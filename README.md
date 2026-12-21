@@ -6,6 +6,7 @@ Built for Nextcloud and WebDAV: upload, download or two-way, like the Nextcloud 
 > **Status: 0.1.x, pre-release.** Upload and download are inherited from Round Sync. Two-way sync (bisync) is new
 > and **experimental**: it has not yet proven itself on real devices, so keep a backup of anything important.
 > The rest of the app is being rebuilt.
+> Progress at a glance: [STATUS.md](STATUS.md) (German).
 > See [docs/PLAN.md](docs/PLAN.md) for where this is going and [ROADMAP.md](ROADMAP.md) for what is open.
 
 ## What it does

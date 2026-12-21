@@ -9,6 +9,16 @@ Erledigtes wird gestrichen, nicht abgehakt gesammelt.
 - [ ] Auf dem Server den alten App-Eintrag im F-Droid-Repo löschen und das neue Release holen (Befehle im Chat; `apps.txt` ist im Repo docker-stacks schon umgestellt).
 - [ ] GitHub-Konto mit Zwei-Faktor-Anmeldung schützen (der Signaturschlüssel liegt in den Secrets).
 
+## Bekannte Fehler (für 0.1.1)
+
+Beim Lesen des Codes gefunden, noch nicht am Gerät nachgestellt:
+
+- [ ] Einseitiger Sync hat keine Vorabprüfung des lokalen Ordners und keine Löschgrenze (`Rclone.java`, `sync()`). Ein leerer oder unlesbarer Ordner kann die Gegenseite leeren.
+- [ ] Zeitplan vergleicht nur die Minute, nicht die Stunde (`TriggerService.java`, `queueSingleScheduleTrigger()`): falsche Startzeit beim Anlegen, Verschiebung nach der Zeitumstellung.
+- [ ] Ohne Netz endet der Lauf als Fehler, ohne neuen Versuch (`SyncWorker.kt`, `SyncManager.kt`).
+- [ ] Einseitige Läufe desselben Tasks können sich überlappen (`SyncManager.kt`, `queue()`).
+- [ ] Läufe im Ruhezustand sind standardmäßig aus; ohne Berechtigung für genaue Alarme wird ein Uhrzeit-Plan gar nicht gesetzt (`TriggerService.java`).
+
 ## Vor der Nutzung mit echten Daten
 
 Diese Punkte sollen nach Phase 0 durch automatische Tests belegt sein (Szenarien S1 bis S8, `docs/PLAN.md`). Bis dahin gelten sie als ungeprüft:

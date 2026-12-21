@@ -2,6 +2,18 @@
 
 Stand: 17.12.2026. Gilt für `chandrilan/syncline` (Fork von Round Sync). Offene Fehler und Praxistests bleiben in `ROADMAP.md`; dieses Dokument beschreibt den Umbau.
 
+## 0. Reihenfolge: erst alltagstauglich, dann umbauen
+
+Der schnelle Überblick (was ist fertig, was kommt, wie groß ist es) steht in [`STATUS.md`](../STATUS.md). Dieses Dokument enthält die technischen Details.
+
+1. **Bekannte Fehler beheben** (0.1.1), siehe `ROADMAP.md`. Die Entscheidungslogik kommt in kleine Kotlin-Klassen mit JVM-Tests, damit sie den Umbau überlebt.
+2. **Host-Testharness** (Phase 0, Ebene B), noch mit der heutigen rclone-Anbindung.
+3. **Emulator-CI** (Phase 0, Ebene C).
+4. **Sicherheitsnetze** (aus Phase 3 vorgezogen, 0.2): Pflicht-Probelauf, niedrigere Löschgrenze, Sicherungsordner.
+5. **Zwei Wochen Probebetrieb** mit einer Kopie echter Daten (aus Phase 6 vorgezogen).
+
+Danach folgen die übrigen Aufgaben der Phasen 0 bis 6. Die Phasen in Abschnitt 7 bleiben inhaltlich gültig, nur die Reihenfolge ist hier festgelegt.
+
 ## 1. Leitbild
 
 Eine kleine, schnelle, zuverlässige Android-App, die **rclone-Synchronisation** einrichtet, zeitgesteuert ausführt und verständlich berichtet.
