@@ -38,7 +38,7 @@ public data class RcloneMessage(
                     "notice", "warning" -> Level.Notice
                     else -> Level.Error
                 },
-                text = raw.msg.withoutColor().trim(),
+                text = raw.msg.withoutColor().trim('\n'),
                 file = raw.file?.withoutColor(),
                 fileType = raw.fileType,
                 skipped = raw.skipped,

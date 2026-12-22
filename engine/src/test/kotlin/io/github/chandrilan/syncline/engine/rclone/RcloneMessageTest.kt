@@ -29,6 +29,11 @@ class RcloneMessageTest {
     }
 
     @Test
+    fun `keeps spaces, as they may belong to a file name`() {
+        assertEquals("- Path1    File is new    - end ", RcloneMessage.parse("""{"level":"info","msg":"- Path1    File is new    - end "}""").text)
+    }
+
+    @Test
     fun `reads the progress`() {
         val line = """{"level":"notice","msg":"\nTransferred: 28 B","stats":{"bytes":28,"checks":0,"eta":null,"errors":0,"fatalError":false,"totalBytes":35,"totalTransfers":5,"transfers":2,"transferring":[{"bytes":7,"eta":null,"name":"f1.txt","percentage":100,"size":7}]}}"""
         val stats = RcloneMessage.parse(line).stats!!
