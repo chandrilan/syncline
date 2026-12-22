@@ -15,7 +15,7 @@ Stand: 22.12.2026 · veröffentlicht: 0.1.0
 | ✅ | **1. Fundament** | Eigene, schlanke App, die sich installieren lässt | 0.1.0 | 🟦🟦🟦 | 4 von 4 |
 | ✅ | **2. Neuer Motor** | Bewiesen: Der Sync verliert nichts | intern | 🟦🟦🟦 | 6 von 6 |
 | 🔨 | **3. Neuer Android-Teil** | Läuft pünktlich im Hintergrund, übersteht Abbruch und Neustart | intern | 🟦🟦🟦 | 3 von 7 |
-| ⬜ | **4. Neue Oberfläche** | Eine richtig schicke, einfache App, in der alles bedienbar ist. Der alte Code ist weg | 0.5 | 🟦🟦🟦 | 0 von 11 |
+| 🔨 | **4. Neue Oberfläche** | Eine richtig schicke, einfache App, in der alles bedienbar ist. Der alte Code ist weg | 0.5 | 🟦🟦🟦 | 1 von 11 |
 | ⬜ | **5. Probebetrieb** | 🏁 **Daily Driver** | 0.9 | 🟦🟦 + 2 Wochen | 0 von 4 |
 | ⬜ | **6. Feinschliff** | Fertige App, auch für andere | 1.0 | 🟦🟦 | 0 von 6 |
 
@@ -71,20 +71,20 @@ Reines Kotlin ohne Android. Läuft und testet sich auf jedem Rechner.
 
 **Fertig, wenn:** Ein geplanter Lauf wird im Emulator mitten drin beendet, das Gerät neu gestartet, und danach sind beide Seiten gleich.
 
-### ⬜ Etappe 4: Neue Oberfläche (0.5)
+### 🔨 Etappe 4: Neue Oberfläche (0.5)
 
 **Anspruch:** Sie soll wirken wie aus 2028, nicht wie ein rclone-Formular. Was das heißt:
 
 - **Ein Blick genügt.** Die Startseite antwortet auf eine Frage: Ist alles sicher? Der Zustand ist groß und lebendig gezeichnet, nicht in Tabellen versteckt.
 - **Bewegung erklärt.** Laufende Syncs fließen sichtbar in ihre Richtung, Karten wachsen beim Antippen zur Detailansicht, dazu feines Vibrieren. Weich gefedert, abschaltbar, ohne spürbaren Akkuverbrauch.
-- **Eigener Charakter.** Die Mulde aus dem Icon wird zum Leitmotiv. Dazu Material 3 Expressive und auf Wunsch die Farben des Hintergrundbilds.
+- **Eigener Charakter.** Die Mulde aus dem Icon wird zum Leitmotiv. Dazu Material 3 Expressive. Farben, Hell/Dunkel, Schriftgröße und Bewegung kommen von Android, auf Wunsch das Blau aus dem Icon. Orange heißt immer: Du bist dran.
 - **Überall zu Hause.** Fortschritt live in der Benachrichtigung, Widget, Schnelleinstellungs-Kachel, Tablet und Faltgerät.
 - **Alles ist bedienbar.** Jede Funktion des Motors hat einen Platz in der Oberfläche, nichts geht nur über Dateien oder Befehle.
 - **Drei Ebenen.** Oben einfach, darunter „Erweitert“, ganz unten „Alle Details“. Wer nichts davon braucht, sieht es nie.
 
 | | Aufgabe | Was es bedeutet | Arbeit |
 |:-:|---|---|---|
-| 🔨 | Klickbarer Entwurf | Du siehst und änderst die App, bevor sie programmiert wird. Erste Fassung: [prototype.html](design/prototype.html) | 🟦🟦 |
+| ✅ | Klickbarer Entwurf | Du siehst und änderst die App, bevor sie programmiert wird. [prototype.html](design/prototype.html), am 22.12.2026 von dir angenommen | 🟦🟦 |
 | ⬜ | Designsystem | Farben, Schrift, Formen, Bewegung und Bausteine, hell und dunkel, einmal festgelegt | 🟦🟦 |
 | ⬜ | Startseite | Eine Zeile pro Ordner: alles gut, läuft gerade, braucht dich | 🟦🟦 |
 | ⬜ | Nextcloud verbinden | Anmelden im Browser, kein Passwort in der App. WebDAV per Formular | 🟦🟦 |

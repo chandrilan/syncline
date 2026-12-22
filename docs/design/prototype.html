@@ -4,140 +4,279 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Syncline Entwurf</title>
-<meta name="claude:search" content="Klickbarer Entwurf der Android-App Syncline für Ordner-Synchronisation. Die Startseite zeigt jeden Ordner als farbige Gesteinsschicht, die beim Sync fließt und bei einem Konflikt bricht. Man kann Ordner öffnen, Syncs starten, Konflikte lösen, einen Sync anlegen, Verlauf, Speicher und Einstellungen ansehen. Beispieldaten. Auch: Prototyp, App-Mockup, UI-Design.">
+<meta name="claude:search" content="Klickbarer Entwurf der Android-App Syncline für Ordner-Synchronisation. Jeder Ordner ist eine Gesteinsschicht in den Systemfarben, die beim Sync fließt und orange bricht, wenn sie den Nutzer braucht. Man kann den ersten Start, Speicher verbinden, Sync einrichten, Vorschau, Konflikte, alle Fehlermeldungen, Verlauf, Einstellungen, Widget und Tablet durchklicken. Beispieldaten. Auch: Prototyp, App-Mockup, UI-Design.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400..900&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f4f9ff,#0a1929);--ink:light-dark(#0e2238,#eaf4ff);--soft:light-dark(#4a5d72,#a9c1d8);--card:light-dark(#fff,#14293f);--line:light-dark(#d3e2f0,#26435f);
---sky:light-dark(#c4e1ff,#0e2238);--go:#ffb347;--bad:light-dark(#d9432f,#ff8672);--desk:light-dark(#8fc6ff,#17395c)}
+/* Orange means one thing everywhere: it is your turn. Normal buttons use the primary color of the system. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f9ff,#0a1929);--ink:light-dark(#0e2238,#eaf4ff);--soft:light-dark(#4a5d72,#a9c1d8);--card:light-dark(#fff,#14293f);--line:light-dark(#d3e2f0,#2b4a68);--tint:light-dark(#dcecfd,#1d3b59);
+--sky:light-dark(#d5e9ff,#0a1929);--l0:light-dark(#8fc6ff,#1f4d7a);--l1:light-dark(#6eaeef,#183d63);--l2:light-dark(#a6d2ff,#265a8d);--l3:light-dark(#7ebaf7,#1b466f);--deep:#0e2238;--sel:#8fc6ff;--pri:light-dark(#1f4d7a,#8fc6ff);--onpri:light-dark(#fff,#0e2238);--go:#ffb347;--desk:light-dark(#8fc6ff,#17395c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* With system colors on, Android derives every tone from the wallpaper. Here one hue stands in for that. */
+:root[data-wall]{--bg:light-dark(oklch(.985 .008 var(--h)),oklch(.2 .02 var(--h)));--ink:light-dark(oklch(.25 .045 var(--h)),oklch(.95 .015 var(--h)));--soft:light-dark(oklch(.46 .035 var(--h)),oklch(.79 .035 var(--h)));--card:light-dark(oklch(1 0 var(--h)),oklch(.27 .03 var(--h)));--line:light-dark(oklch(.89 .025 var(--h)),oklch(.39 .035 var(--h)));--tint:light-dark(oklch(.93 .035 var(--h)),oklch(.35 .045 var(--h)));--sky:light-dark(oklch(.93 .04 var(--h)),oklch(.2 .02 var(--h)));--l0:light-dark(oklch(.82 .09 var(--h)),oklch(.41 .08 var(--h)));--l1:light-dark(oklch(.75 .11 var(--h)),oklch(.36 .075 var(--h)));--l2:light-dark(oklch(.86 .075 var(--h)),oklch(.46 .09 var(--h)));--l3:light-dark(oklch(.79 .1 var(--h)),oklch(.39 .08 var(--h)));--pri:light-dark(oklch(.42 .11 var(--h)),oklch(.82 .09 var(--h)));--onpri:light-dark(oklch(1 0 var(--h)),oklch(.22 .05 var(--h)));--deep:oklch(.27 .05 var(--h));--sel:oklch(.83 .09 var(--h));--desk:light-dark(oklch(.8 .1 var(--h)),oklch(.32 .07 var(--h)))}
+/* On a warm wallpaper orange would drown, so "your turn" turns red. */
+:root[data-warm]{--go:#ff7f86}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}body{margin:0;background:var(--sky);color:var(--ink);font:16px/1.45 "Google Sans Flex",Figtree,system-ui,sans-serif;overflow:hidden}
-h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}[hidden]{display:none!important}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer}
-button:focus-visible,summary:focus-visible{outline:3px solid var(--go);outline-offset:2px;border-radius:14px}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px;border-radius:14px}
 svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #app{position:relative;height:100%;width:100%;overflow:clip;background:var(--bg);isolation:isolate}
 #side{display:none}
-.scr{position:absolute;inset:0;overflow:auto;background:var(--bg);padding:20px 20px 120px;scrollbar-width:none}.scr::-webkit-scrollbar{display:none}
-/* home */
-#home{padding:0;background:var(--sky);overflow:hidden;display:flex;flex-direction:column}
-#head{padding:18px 22px 0;flex:none}
-.row{display:flex;align-items:center;gap:12px}.sp{flex:1}
+.scr{position:absolute;inset:0;overflow:auto;background:var(--bg);scrollbar-width:none}.scr::-webkit-scrollbar{display:none}
+.row{display:flex;align-items:center;gap:12px}.sp{flex:1}.soft{color:var(--soft);font-size:15px}
 .ib{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;flex:none}
-#head h1{font-size:clamp(40px,12vw,56px);line-height:.98;font-weight:800;letter-spacing:-.03em;margin-top:10px;text-wrap:balance}
-#head p{margin-top:10px;font-size:17px}
-#strata{position:relative;flex:1;margin-top:4px}
-#strata svg.s{position:absolute;inset:0;width:100%;height:100%}
+/* home */
+#home{background:var(--sky);display:flex;flex-direction:column;overflow:hidden}
+#head{padding:14px 22px 0;flex:none}#head h1{font-size:clamp(38px,11vw,50px);line-height:.98;font-weight:800;letter-spacing:-.03em;margin-top:8px;text-wrap:balance}#head p{margin-top:10px;font-size:17px}
+.demo{font-size:14px;font-weight:650;min-height:44px;padding:0 14px;border-radius:22px;border:2px dashed currentColor}
+#strata{position:relative;flex:1;margin-top:4px;overflow:hidden auto;scrollbar-width:none}#strata::-webkit-scrollbar{display:none}
+#rock{position:relative}#rock>svg{position:absolute;inset:0;width:100%;height:100%}
 .lay{position:absolute;left:0;right:0;padding:0 22px;display:flex;align-items:center;gap:14px}
-.lay b{display:block;font-size:22px;font-weight:750;line-height:1.1;letter-spacing:-.01em}.lay span span{font-size:15px}
-.lay .txt{flex:1}
-/* nav */
+.lay b{display:block;font-size:22px;font-weight:750;line-height:1.15;letter-spacing:-.01em}.lay span span{font-size:15px}.lay .pc{font-size:30px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.need{color:#0e2238}
 #nav{position:absolute;left:16px;right:16px;bottom:16px;display:flex;gap:10px;z-index:5}
-#nav div{flex:1;display:flex;background:#0e2238;color:#eaf4ff;border-radius:32px;padding:6px;box-shadow:0 8px 24px #0e223840;border:1px solid light-dark(#0e2238,#2f5f91)}
+#nav div{flex:1;display:flex;background:var(--deep);color:#eaf4ff;border-radius:32px;padding:6px;box-shadow:0 8px 24px #0e223840;border:1px solid light-dark(transparent,#ffffff30)}
 #nav div button{flex:1;height:52px;border-radius:26px;display:grid;place-items:center;align-content:center;font-size:13px;font-weight:600;transition:background .3s}
-#nav div button svg{width:22px;height:22px}#nav [aria-current=true]{background:#8fc6ff;color:#0e2238}
-#nav>button{width:66px;height:66px;border-radius:24px;background:var(--go);color:#0e2238;display:grid;place-items:center;box-shadow:0 8px 24px #0e223840}
-/* detail */
-#detail{padding:0 0 40px;z-index:10}
-.top{padding:18px 20px 26px;color:#0e2238;border-radius:0 0 36px 36px}
-.top h2{font-size:42px;line-height:1;font-weight:800;letter-spacing:-.03em;margin:12px 2px 6px}
-.flow{display:block;width:100%;height:auto;margin:14px 0 6px}
-.big{display:flex;justify-content:center;align-items:center;gap:10px;width:100%;min-height:60px;border-radius:30px;background:#0e2238;color:#fff;font-weight:700;font-size:18px;padding:0 20px;transition:border-radius .3s,transform .2s}
-.big:active{border-radius:18px;transform:scale(.98)}.big.alt{background:transparent;color:inherit;border:2px solid currentColor}.big.go{background:var(--go);color:#0e2238}
-.body{padding:18px 20px;display:grid;gap:14px}
-.card{background:var(--card);border-radius:26px;padding:18px}
-h3{font-size:19px;font-weight:750}.soft{color:var(--soft);font-size:15px}
-.kv{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-top:1px solid var(--line)}.kv:first-of-type{border:0}.kv span:last-child{text-align:right;color:var(--soft)}
+#nav svg{width:22px;height:22px}#nav [aria-current=true]{background:var(--sel);color:#0e2238}
+#nav>button{width:66px;height:66px;border-radius:24px;background:var(--pri);color:var(--onpri);display:grid;place-items:center;box-shadow:0 8px 24px #0e223840}
+/* pages */
+#page{padding:16px 20px 120px}#detail{z-index:10;padding-bottom:36px}
+.lh{font-size:36px;line-height:1.02;font-weight:800;letter-spacing:-.03em;margin:8px 0 14px;text-wrap:balance;overflow-wrap:anywhere}
+.top{padding:14px 20px 24px;background:var(--l0);border-radius:0 0 36px 36px}.top.need{background:var(--go)}.top .lh{margin:10px 0 6px}
+.flow{display:block;width:100%;max-width:360px;height:auto;margin:14px auto 8px}
+.body{padding:16px 20px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.plain{padding:14px 20px}
+.big{display:flex;justify-content:center;align-items:center;gap:10px;width:100%;min-height:58px;border-radius:29px;background:var(--pri);color:var(--onpri);font-weight:700;font-size:17px;padding:8px 20px;text-align:center;transition:border-radius .3s,transform .2s}
+.big:active{border-radius:18px;transform:scale(.98)}.big.alt{background:transparent;color:inherit;border:2px solid currentColor}.need .big:not(.alt){background:#0e2238;color:#fff}.big[aria-disabled=true]{opacity:.45}
+.card{background:var(--card);border-radius:26px;padding:16px 18px}h3{font-size:18px;font-weight:750}.gap{margin:20px 2px 10px}
+.kv{display:flex;justify-content:space-between;gap:16px;padding:11px 0;width:100%;min-height:44px;border-top:1px solid var(--line)}.kv:first-child,summary+.kv,h3+.kv{border:0}.kv span:last-child{text-align:right;color:var(--soft);overflow-wrap:anywhere}.kv b{font-weight:650}
 summary{list-style:none;display:flex;align-items:center;min-height:44px;cursor:pointer}summary::-webkit-details-marker{display:none}summary svg{margin-left:auto;transition:transform .3s}[open]>summary svg{transform:rotate(180deg)}
-pre{margin:12px 0 0;background:#0e2238;color:#cfe6ff;border-radius:16px;padding:14px;font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
-.lh{font-size:38px;line-height:1;font-weight:800;letter-spacing:-.03em;margin:8px 2px 18px;text-wrap:balance}
-.item{display:flex;gap:14px;align-items:center;width:100%;background:var(--card);border-radius:22px;padding:14px 16px;margin-bottom:10px;min-height:72px}
-.item b{display:block;font-weight:700}.blob{width:44px;height:44px;border-radius:16px;display:grid;place-items:center;color:#0e2238;flex:none}
-.item.off{opacity:.62;background:transparent;border:2px dashed var(--line)}
-.pick{border:3px solid transparent}.pick[aria-pressed=true]{border-color:var(--go)}
-.sw{width:54px;height:32px;border-radius:16px;background:var(--line);position:relative;flex:none;transition:background .25s}.sw::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}[aria-checked=true] .sw{background:#3b78b8}[aria-checked=true] .sw::after{transform:translateX(22px)}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}.two .card{padding:14px}
-.ph{height:120px;border-radius:16px;padding:12px;font-size:13px;line-height:1.5;margin-bottom:10px;background:light-dark(#e6f1fc,#0e2238)}mark{background:var(--go);color:#0e2238;border-radius:4px;padding:0 3px}
-.dots{display:flex;gap:6px}.dots i{height:8px;width:8px;border-radius:4px;background:var(--line);transition:width .3s}.dots i.on{width:28px;background:var(--go)}
-#toast{position:absolute;left:20px;right:20px;bottom:100px;z-index:20;background:#0e2238;color:#fff;border-radius:22px;padding:15px 18px;font-weight:600;transform:translateY(200px);visibility:hidden;transition:visibility .45s,transform .45s cubic-bezier(.3,1.4,.5,1);border:1px solid #2f5f91}#toast.on{transform:none;visibility:visible}
-@media(min-width:700px){body{background:var(--desk);display:grid;grid-template-columns:minmax(0,1fr) 412px;gap:clamp(24px,6vw,90px);align-items:center;padding:20px clamp(24px,7vw,110px);overflow:auto}
+pre{margin:10px 0 0;background:#0e2238;color:#cfe6ff;border-radius:16px;padding:14px;font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.item{display:flex;gap:14px;align-items:center;width:100%;background:var(--card);border-radius:22px;padding:12px 16px;min-height:70px}.item+.item{margin-top:8px}.body .item+.item{margin:0}
+.item b{display:block;font-weight:700;overflow-wrap:anywhere}.blob{width:44px;height:44px;border-radius:16px;display:grid;place-items:center;flex:none;background:var(--tint)}.blob.need{background:var(--go)}
+.item.off{background:transparent;border:2px dashed var(--line);color:var(--soft)}
+.pick{border:3px solid transparent}.pick[aria-pressed=true]{border-color:var(--pri)}
+.chips{display:flex;gap:8px;overflow:auto;scrollbar-width:none;margin:0 -20px 12px;padding:3px 20px}.chips button{flex:none;min-height:44px;padding:0 16px;border-radius:22px;background:var(--card);font-weight:650;font-size:15px}.chips [aria-pressed=true]{background:var(--pri)!important;color:var(--onpri)}
+.walls{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#side .walls button,.walls button{width:auto;min-height:44px;padding:0 14px 0 8px;border:2px solid transparent;border-radius:22px;background:var(--card);color:var(--ink);font-weight:650;font-size:15px;display:flex;align-items:center;gap:8px}#side .walls [aria-pressed=true],.walls [aria-pressed=true]{border-color:var(--pri)}.walls i{width:26px;height:26px;border-radius:50%}
+.seg{display:flex;background:var(--tint);border-radius:24px;padding:4px;margin-top:8px}.seg button{flex:1;min-height:44px;border-radius:20px;text-align:center;font-weight:650;font-size:14px;padding:0 2px}.seg [aria-pressed=true]{background:var(--card);box-shadow:0 1px 4px #0e223830}
+.sw{width:54px;height:32px;border-radius:16px;background:light-dark(#8b99a8,#5d6a78);position:relative;flex:none;transition:background .25s}.sw::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}[aria-checked=true] .sw{background:var(--pri)}[aria-checked=true] .sw::after{transform:translateX(22px);background:var(--onpri)}
+.card .item{padding:8px 0;border-radius:0;min-height:60px}
+label{display:block;font-weight:650;margin-top:14px}label:first-child{margin:0}input,textarea{display:block;width:100%;margin-top:6px;min-height:52px;border-radius:16px;border:2px solid var(--line);background:var(--bg);color:inherit;font:inherit;padding:10px 14px}input[type=range]{padding:0;border:0;background:none;accent-color:var(--pri);min-height:44px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.two .card{padding:12px}
+.ph{height:120px;border-radius:16px;padding:12px;font-size:13px;line-height:1.5;margin-bottom:10px;background:var(--tint);overflow:hidden}mark{background:var(--go);color:#0e2238;border-radius:4px;padding:0 3px}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.nums b{display:block;font-size:34px;line-height:1.1;font-weight:800;letter-spacing:-.03em}
+.dots{display:flex;gap:6px}.dots i{height:8px;width:8px;border-radius:4px;background:var(--line)}.dots i.on{width:28px;background:var(--pri)}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--pri);border-radius:4px}
+#toast{position:absolute;left:20px;right:20px;bottom:100px;z-index:20;background:#0e2238;color:#fff;border-radius:22px;padding:15px 18px;font-weight:600;transform:translateY(200px);visibility:hidden;transition:visibility .45s,transform .45s cubic-bezier(.3,1.4,.5,1);border:1px solid #ffffff30}#toast.on{transform:none;visibility:visible}
+/* outside of the app */
+.phone{min-height:100%;padding:14px 16px 30px;background:linear-gradient(var(--deep),#0b1118);color:#fff}
+.phone h3{margin:18px 6px 8px;font-size:15px}.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tiles button,.tiles div{display:flex;gap:10px;align-items:center;min-height:64px;border-radius:32px;padding:8px 16px;background:#ffffff24;font-size:14px;line-height:1.2}.tiles button{background:var(--sel);color:#0e2238;border-radius:20px}
+.note{background:var(--card);color:var(--ink);border-radius:24px;padding:14px 16px;margin-top:8px}.note .soft{font-size:14px}.note button{font-weight:700;min-height:44px;margin-right:22px;color:var(--pri)}
+.wid{display:flex!important;align-items:flex-start;position:relative;border-radius:28px;overflow:hidden;background:var(--sky);color:var(--ink);display:block;width:100%}.wid svg{display:block;width:100%;height:100%;position:absolute;inset:0}.wid b{position:relative;display:block;padding:14px 16px 0;font-size:20px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
+@media(min-width:700px){body{background:var(--desk);display:grid;grid-template-columns:minmax(0,1fr) 412px;gap:clamp(20px,5vw,80px);align-items:center;padding:20px clamp(20px,5vw,90px);overflow:auto}
 #app{height:min(880px,calc(100vh - 40px));min-height:660px;border-radius:52px;border:10px solid #0e2238;box-shadow:0 30px 60px #0e223850}
-#side{display:block;max-width:460px;justify-self:end}#side h2{font-size:clamp(32px,4vw,50px);line-height:1.02;font-weight:800;letter-spacing:-.03em}#side p{margin:14px 0 20px;font-size:17px}
-#side button{display:block;width:100%;padding:12px 0;min-height:44px;border-top:2px solid light-dark(#5b8fc7,#2f5f91);font-weight:650}#head h1{font-size:50px}}
+#side{display:block;max-width:440px;justify-self:end}#side h2{font-size:clamp(30px,3.6vw,46px);line-height:1.02;font-weight:800;letter-spacing:-.03em}#side p{margin:12px 0 16px;font-size:17px}
+#side button{display:block;width:100%;padding:8px 0;min-height:44px;border-top:2px solid light-dark(#0e223840,#ffffff30);font-weight:650}#head h1{font-size:46px}}
+#side [data-do=tablet]{display:none}
+@media(min-width:1080px){#side [data-do=tablet]{display:block}
+body.wide #side>b,.wide #walls{display:none}body.wide{grid-template-columns:200px minmax(0,1fr);gap:28px;padding-inline:28px}.wide #side h2{font-size:26px}.wide #side p{display:none}.wide #app{border-radius:36px;max-width:1120px}.wide #home,.wide #page{right:54%}.wide #nav{right:calc(54% + 16px)}.wide #detail{left:46%;border-left:1px solid var(--line)}.wide #head h1{font-size:40px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
-<aside id="side"><h2>So könnte Syncline aussehen</h2><p>Jede Schicht ist ein Ordner. Sie fließt, wenn er synchronisiert, und bricht, wenn er dich braucht. Alles ist anklickbar, die Daten sind Beispiele.</p>
-<button data-go="run">Einen Sync laufen lassen</button><button data-go="conflict">Einen Konflikt lösen</button><button data-go="new">Einen neuen Sync anlegen</button><button data-go="storage">Speicher ansehen</button><button data-go="report">Einen Fehlerbericht erstellen</button><button data-go="details">Alle technischen Details öffnen</button></aside>
+<aside id="side"><h2>So könnte Syncline aussehen</h2><p>Jede Schicht ist ein Ordner. Die Farben kommen von deinem Handy, Orange heißt immer: Du bist dran. Die Daten sind Beispiele.</p><b>Hintergrundbild deines Handys</b><div id="walls" style="margin-bottom:16px"></div><div id="scenes"></div></aside>
 <main id="app">
-<section class="scr" id="home"><div id="head"></div><div id="strata"></div></section>
+<section class="scr" id="home"><div id="head"></div><div id="strata"><div id="rock"></div></div></section>
 <section class="scr" id="page" hidden></section>
-<nav id="nav"></nav>
+<nav id="nav" aria-label="Bereiche"></nav>
 <section class="scr" id="detail" hidden></section>
 <div id="toast" role="status"></div>
 </main>
 <script>
 {
-const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const P={up:'M12 19V5M6 11l6-6 6 6',down:'M12 5v14M6 13l6 6 6-6',both:'M8 19V5M4 9l4-4 4 4M16 5v14M12 15l4 4 4-4',back:'M19 12H5M11 6l-6 6 6 6',gear:'M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5',home:'M3 7q9 9 18 0M3 13q9 9 18 0',clock:'M12 7v5l3 2M12 3a9 9 0 1 0 .01 0',cloud:'M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 10.500A3.800 3.800 0 0 0 7 18z',plus:'M12 5v14M5 12h14',ok:'M5 12.500l4.500 4.500L19 7.500',warn:'M12 7v6M12 17v.01M12 3a9 9 0 1 0 .01 0',chev:'M6 9l6 6 6-6',play:'M8 5l11 7-11 7z',eye:'M3 12q9-11 18 0q-9 11-18 0M12 10.500a1.500 1.500 0 1 0 .01 0',shield:'M12 3l8 3v6q0 6-8 9q-8-3-8-9V6z',disk:'M4 14h16v5H4zM6 14l2-9h8l2 9M16 16.500v.01'};
+// ---------- Helpers
+const $=i=>document.getElementById(i),calm=()=>set.still||matchMedia('(prefers-reduced-motion:reduce)').matches;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const P={up:'M12 19V5M6 11l6-6 6 6',down:'M12 5v14M6 13l6 6 6-6',both:'M8 19V5M4 9l4-4 4 4M16 5v14M12 15l4 4 4-4',back:'M19 12H5M11 6l-6 6 6 6',gear:'M4 7h10M18 7h2M4 17h2M10 17h10M16 4.500v5M8 14.500v5',home:'M3 7q9 9 18 0M3 13q9 9 18 0',clock:'M12 7v5l3 2M12 3a9 9 0 1 0 .01 0',cloud:'M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 10.500A3.800 3.800 0 0 0 7 18z',plus:'M12 5v14M5 12h14',ok:'M5 12.500l4.500 4.500L19 7.500',warn:'M12 7v6M12 17v.01M12 3a9 9 0 1 0 .01 0',chev:'M6 9l6 6 6-6',next:'M9 6l6 6-6 6',play:'M8 5l11 7-11 7z',stop:'M7 7h10v10H7z',pause:'M9 6v12M15 6v12',eye:'M3 12q9-11 18 0q-9 11-18 0M12 10.500a1.500 1.500 0 1 0 .01 0',shield:'M12 3l8 3v6q0 6-8 9q-8-3-8-9V6z',disk:'M4 14h16v5H4zM6 14l2-9h8l2 9M16 16.500v.01',dir:'M3 7q0-2 2-2h4l2 2h8q2 0 2 2v8q0 2-2 2H5q-2 0-2-2z',edit:'M5 19l1-4L16 5l3 3L9 18z',bell:'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',bolt:'M13 3L6 13h5l-1 8 7-11h-5z',doc:'M6 3h8l4 4v14H6zM9 12h6M9 16h6',del:'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
-const S=[
-{id:0,n:'Kamera',dir:'up',c:'#8fc6ff',st:'ok',when:'vor 4 Min.',plan:'Kurz nach jeder Aufnahme, nur im WLAN',loc:'DCIM/Camera',rem:'Fotos/Handy',files:'3.214 Dateien, 18,2 GB',next:'Beim nächsten Foto'},
-{id:1,n:'Dokumente',dir:'both',c:'#ffb347',st:'conflict',when:'vor 12 Min.',plan:'Alle 30 Minuten',loc:'Documents',rem:'Dokumente',files:'842 Dateien, 1,1 GB',next:'In 18 Minuten'},
-{id:2,n:'Notizen',dir:'both',c:'#5b9ade',st:'ok',when:'vor 2 Min.',plan:'Alle 15 Minuten',loc:'Notizen',rem:'Notizen',files:'316 Dateien, 9 MB',next:'In 13 Minuten'},
-{id:3,n:'Musik',dir:'down',c:'#ffd79a',st:'ok',when:'heute, 3:02',plan:'Täglich um 3:00, nur beim Laden',loc:'Music',rem:'Musik',files:'5.120 Dateien, 41 GB',next:'Morgen, 3:00'}];
-const dirT={up:'Handy zur Cloud',down:'Cloud zum Handy',both:'In beide Richtungen'};
-let tab='home',open=null,prog={},step=0,N={},tick;
-const wait=()=>S.filter(s=>s.st==='conflict'),runs=()=>S.filter(s=>s.st==='run');
-const status=s=>s.st==='run'?`Läuft, ${prog[s.id]|0} %`:s.st==='conflict'?'Zwei Fassungen, bitte wählen':`Aktuell, ${s.when}`;
-function toast(t){$('toast').textContent=t;$('toast').classList.add('on');clearTimeout(tick);tick=setTimeout(()=>$('toast').classList.remove('on'),2600)}
-// Home: every sync is a rock layer. A conflict is a fault, a running sync flows.
-let H=0,W=0;
-function home(){
- const w=wait().length,r=runs().length;
- $('head').innerHTML=`<div class="row"><b>Syncline</b><span class="soft">Entwurf</span><span class="sp"></span><button class="ib" data-tab="settings" aria-label="Einstellungen">${ic('gear')}</button></div><h1>${r?'Wird gerade gesichert':w?(w===1?'Ein Ordner braucht dich':w+' Ordner brauchen dich'):'Alles ist sicher'}</h1><p>${w&&!r?'Nichts ist verloren. Die anderen sind aktuell.':r?'Du kannst die App schließen.':S.length+' Ordner, zuletzt gerade eben geprüft'}</p>`;
- const g=S.map((s,i)=>`<path id="f${i}" fill="${s.c}"/><path id="g${i}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 22" opacity="0"/>`).join('');
- $('strata').innerHTML=`<svg class="s" aria-hidden="true">${g}</svg>`+S.map((s,i)=>`<button class="lay" id="l${i}" data-open="${s.id}" style="color:#0e2238"><span class="blobless">${ic(s.st==='conflict'?'warn':s.dir)}</span><span class="txt"><b>${s.n}</b><span id="t${i}">${status(s)}</span></span></button>`).join('');
- size();draw(performance.now());
-}
-function size(){const b=$('strata').getBoundingClientRect();W=$('strata').clientWidth;H=$('strata').clientHeight;const h=(H-96-34)/S.length;S.forEach((s,i)=>{const e=$('l'+i);if(e){e.style.top=34+i*h+8+'px';e.style.height=h-6+'px'}})}
-function curve(i,t){const h=(H-96-34)/S.length,y0=34+i*h,a=[];const s=S[i],amp=s&&s.st==='run'?6:2.2;
- for(let x=0;x<=W+8;x+=8){const u=x/W,tr=Math.exp(-((u-.8)**2)/.035)*Math.min(30,h*.34);let y=y0-10+tr+Math.sin(u*7+t/1400+i*1.3)*amp;if(s&&s.st==='conflict'&&u>.62)y-=34;a.push([x,y])}return a}
+const go=(a,...r)=>`data-do="${a}" data-arg="${esc(JSON.stringify(r))}"`,say=t=>go('say',t);
+const h2=t=>`<h2 class="lh">${t}</h2>`,h3=t=>`<h3 class="gap">${t}</h3>`,kv=(a,b,x)=>x?`<button class="kv" ${x}><b>${a}</b><span>${b}</span></button>`:`<div class="kv"><b>${a}</b><span>${b}</span></div>`;
+const item=(n,b,p,x='',cl='',tail='')=>`<button class="item ${cl.replace('need','')}" ${x}><span class="blob ${cl.includes('need')?'need':''}">${ic(n)}</span><span class="sp"><b>${b}</b><span class="soft">${p}</span></span>${tail}</button>`;
+const sw=(b,p,on,x)=>`<button class="item" role="switch" aria-checked="${!!on}" ${x}><span class="sp"><b>${b}</b><span class="soft">${p}</span></span><span class="sw"></span></button>`;
+const big=(t,x,cl='')=>`<button class="big ${cl}" ${x}>${t}</button>`,more=(t,b,open)=>`<details class="card" ${open?'open':''}><summary><h3>${t}</h3>${ic('chev')}</summary>${b}</details>`;
+const seg=(l,cur,x)=>`<div class="seg">${l.map((t,i)=>`<button aria-pressed="${i===cur}" ${x(i)}>${t}</button>`).join('')}</div>`;
+const backB=`<button class="ib" ${go('back')} aria-label="Zurück">${ic('back')}</button>`;
+const top=(t,p,need,x='')=>`<div class="top ${need?'need':''}"><div class="row">${backB}</div>${h2(t)}<p>${p}</p>${x}</div>`;
+let timer;const toast=t=>{$('toast').textContent=t;$('toast').classList.add('on');clearTimeout(timer);timer=setTimeout(()=>$('toast').classList.remove('on'),2800)};
+const buzz=()=>{if(set.buzz)navigator.vibrate?.(20)};
+
+// ---------- Example data
+const dirT={up:'Hochladen',down:'Herunterladen',both:'Beidseitig'},whenT=['Kurz nach jeder Änderung','Alle 30 Minuten','Täglich um 3:00','Nur von Hand'];
+const everyT=['15 Min.','30 Min.','1 Std.','6 Std.'],plan0=f=>f.when===1?'Alle '+['15 Minuten','30 Minuten','60 Minuten','6 Stunden'][f.every]:f.when===2?'Täglich um '+f.at.replace(/^0/,''):whenT[f.when];
+const timing=(o,k)=>o.when===1?seg(everyT,o.every,i=>go('opt',k,'every',i)):o.when===2?`<label for="at" style="margin-top:8px">Uhrzeit<input id="at" type="time" value="${o.at}" data-bind="at" data-key="${k}"></label>`:'';
+const base=()=>({del:false,wifi:true,charge:false,limit:25,rule:0,every:1,at:'03:00',filter:'- *.tmp\n- .*',keep:true,after:'',store:'Meine Nextcloud',st:'ok',last:'gerade eben',size:'0 Dateien'});
+const start=()=>[
+{...base(),id:1,n:'Kamera',dir:'up',when:0,loc:'DCIM/Camera',rem:'Fotos/Handy',size:'3.214 Dateien, 18,2 GB',last:'vor 4 Min.',next:'Beim nächsten Foto'},
+{...base(),id:2,n:'Dokumente',dir:'both',when:1,loc:'Documents',rem:'Dokumente',size:'842 Dateien, 1,1 GB',st:'need',why:'Conflict',last:'vor 12 Min.',next:'In 18 Minuten'},
+{...base(),id:3,n:'Notizen',dir:'both',when:1,wifi:false,loc:'Notizen',rem:'Notizen',size:'316 Dateien, 9 MB',last:'vor 2 Min.',next:'In 13 Minuten'},
+{...base(),id:4,n:'Musik',dir:'down',when:2,charge:true,del:true,loc:'Music',rem:'Musik',size:'5.120 Dateien, 41 GB',last:'heute, 3:02',next:'Morgen, 3:00'}];
+let F=start(),stores=['Meine Nextcloud'],perms=[true,true,true];
+const set={buzz:true,still:false,wall:true,hue:0,theme:0,quiet:true};
+const walls=[['Meer',250],['Wald',145],['Flieder',310],['Abendrot',55]];
+function look(){const r=document.documentElement;r.toggleAttribute('data-wall',set.wall);r.toggleAttribute('data-warm',set.wall&&walls[set.hue][1]===55);r.style.setProperty('--h',walls[set.hue][1]);$('walls').innerHTML=wallB()}
+const wallB=()=>`<div class="walls">${walls.map((w,i)=>`<button aria-pressed="${set.wall&&set.hue===i}" ${go('wall',i)}><i style="background:oklch(.75 .12 ${w[1]})"></i>${w[0]}</button>`).join('')}</div>`;
+const by=id=>F.find(f=>f.id===id),is=s=>F.filter(f=>f.st===s);
+let LOG=[
+{f:'Notizen',d:'Heute',t:'9:28',by:'Zeitplan',c:[['~','Cloud','Einkauf.md'],['~','Handy','Ideen.md']]},
+{f:'Kamera',d:'Heute',t:'9:26',by:'Neue Dateien',c:[1,2,3,4,5,6].map(i=>['+','Cloud',`IMG_20261222_09240${i}.jpg`])},
+{f:'Dokumente',d:'Heute',t:'9:18',by:'Zeitplan',c:[['!','Beide','Reiseplan.md'],['+','Cloud','Rechnung Dezember.pdf']]},
+{f:'Musik',d:'Heute',t:'3:02',by:'Zeitplan',c:[...Array(11)].map((_,i)=>['+','Handy',`Neues Album/${String(i+1).padStart(2,'0')}.flac`]).concat([['-','Handy','Alt/Demo.mp3']])},
+{f:'Dokumente',d:'Gestern',t:'18:30',by:'Zeitplan',c:[],why:'Network',note:'Kein Netz. Um 18:41 von allein nachgeholt'}];
+const kinds={'+':['Neu','plus'],'~':['Geändert','edit'],'-':['Gelöscht','del'],'!':['Konflikt','warn']};
+const count=(l,k)=>l.c.filter(c=>c[0]===k).length,sum=l=>l.note||(['+','~','-','!'].filter(k=>count(l,k)).map(k=>`${count(l,k)} ${k==='!'?'Konflikt':kinds[k][0].toLowerCase()}`).join(', ')||'Nichts zu tun');
+
+// Every reason the engine and the app know: title, what happened, buttons [text, action, args]. "self" ones pass by themselves.
+const R={
+Conflict:['Zwei Fassungen','Eine Datei wurde auf beiden Seiten geändert.',[]],
+NeedsPreview:['Vorschau ansehen','Vor dem ersten Lauf zeigt Syncline, was passieren würde.',[['Vorschau ansehen','preview']]],
+TooManyDeletes:['Viel würde verschwinden','In der Cloud fehlen 312 von 842 Dateien. Sie auch auf dem Handy zu löschen, liegt über deiner Grenze von 25 %. Bisher ist nichts gelöscht.',[['Dateien ansehen','deletes'],['Fehlende Dateien wiederherstellen','fixed','Beide Seiten werden zusammengeführt'],['312 Dateien löschen','fixed','Wird gelöscht, eine Kopie bleibt im Sicherungsordner']]],
+FolderEmpty:['Der Ordner ist plötzlich leer','Auf dem Handy liegt dort keine Datei mehr. Damit in der Cloud nichts verschwindet, wurde angehalten.',[['Aus der Cloud zurückholen','fixed','Alles wird zurückgeholt'],['Noch einmal prüfen','again']]],
+EverythingChanged:['Jede Datei ist anders','Keine einzige Datei ist wie beim letzten Mal. Oft steckt eine getauschte SD-Karte oder ein falscher Ordner dahinter.',[['Ordner prüfen','edit'],['Stimmt so, weitermachen','fixed','Läuft weiter']]],
+BaselineUnusable:['Neu abgleichen','Der letzte gemeinsame Stand ist nicht lesbar. Ein neuer Abgleich führt beide Seiten zusammen. Er löscht nichts, von zwei Fassungen gewinnt die neuere, die ältere bleibt im Sicherungsordner.',[['Vorschau ansehen','preview'],['Fehlerbericht','report']]],
+LoginRejected:['Bitte neu anmelden','Deine Nextcloud hat die Anmeldung abgelehnt, vielleicht wurde das App-Passwort gelöscht. Bis dahin startet nichts von allein, sonst sperrt der Server dich aus.',[['Neu anmelden','relogin']]],
+NoStorageAccess:['Zugriff fehlt','Android zeigt Syncline deine Ordner nicht mehr.',[['Zugriff erlauben','fixed','Zugriff erlaubt']]],
+FolderMissing:['Ordner nicht gefunden','Der Ordner wurde verschoben oder die SD-Karte fehlt. Es wurde nichts gelöscht.',[['Noch einmal prüfen','again'],['Anderen Ordner wählen','edit']]],
+NotAFolder:['Das ist kein Ordner','Unter diesem Pfad liegt jetzt eine Datei.',[['Anderen Ordner wählen','edit']]],
+FolderUnreadable:['Ordner nicht lesbar','Android oder die SD-Karte gibt den Ordner nicht frei.',[['Noch einmal prüfen','again'],['Anderen Ordner wählen','edit']]],
+FolderReadOnly:['Ordner ist schreibgeschützt','Hier darf Syncline nichts ablegen. Hochladen würde trotzdem gehen.',[['Richtung ändern','edit'],['Anderen Ordner wählen','edit']]],
+LocalStorageFull:['Dein Handy ist voll','Es fehlen noch 2,3 GB. Was schon da ist, bleibt, der Rest folgt danach.',[['Speicher aufräumen','say','Öffnet die Speicherverwaltung von Android'],['Weitermachen','again']]],
+RemoteStorageFull:['Deine Cloud ist voll','Lösche dort etwas oder vergrößere den Speicher.',[['Weitermachen','again']]],
+PermissionDenied:['Hier darfst du nicht schreiben','Der Ordner in der Cloud ist nur zum Lesen freigegeben. Alle anderen Ordner laufen weiter.',[['Nur herunterladen','edit'],['Anderen Ordner wählen','edit']]],
+ChangeTimeRejected:['Speicher merkt sich keine Zeiten','Ohne Änderungszeiten kann Syncline Änderungen übersehen. Deshalb läuft dieser Sync hier nicht.',[['Anderen Speicher wählen','edit']]],
+FoldersOverlap:['Ordner überschneiden sich','Einer der beiden Ordner liegt im anderen, die Dateien würden im Kreis kopiert.',[['Ordner ändern','edit']]],
+PathsTooLong:['Pfade sind zu lang','Die Pfade beider Ordner sind zusammen zu lang für einen beidseitigen Sync.',[['Kürzeren Ordner wählen','edit']]],
+RcloneNotStarted:['Sync ließ sich nicht starten','Android hat das Sync-Programm nicht gestartet. Mehrere Versuche haben nicht geholfen.',[['Noch einmal versuchen','again'],['Fehlerbericht','report']]],
+Other:['Nicht fertig geworden','rclone meldet: „unexpected EOF“. Der nächste Lauf macht dort weiter, verloren ist nichts.',[['Noch einmal versuchen','again'],['Protokoll ansehen','tech'],['Fehlerbericht','report']]],
+Wifi:['Wartet auf WLAN','Dieser Ordner läuft nur im WLAN.',[['Jetzt trotzdem starten','again']],'self'],
+Charger:['Wartet auf das Ladegerät','Dieser Ordner läuft nur beim Laden.',[['Jetzt trotzdem starten','again']],'self'],
+Network:['Server nicht erreichbar','Sobald es wieder geht, wird alles nachgeholt.',[['Jetzt versuchen','again']],'self'],
+TooManyRequests:['Der Server will eine Pause','Es geht in etwa 35 Minuten von allein weiter.',[],'self'],
+AlreadyRunning:['Wartet auf einen anderen Sync','Ein anderer Sync benutzt gerade denselben Ordner.',[],'self'],
+Locked:['Startet gleich','Der letzte Lauf wurde hart beendet. In spätestens drei Minuten geht es weiter.',[],'self'],
+ChangedMeanwhile:['Dateien waren in Bewegung','Während des Syncs wurde etwas geändert. Der nächste Versuch folgt in einer Minute.',[['Jetzt versuchen','again']],'self']};
+const status=f=>({ok:`Aktuell, ${f.last}`,run:f.info||'Startet',off:'Pausiert',need:R[f.why]?.[0],wait:R[f.why]?.[0]})[f.st];
+const icon=f=>({need:'warn',wait:'clock',off:'pause'})[f.st]||f.dir;
+
+// ---------- Home: every folder is a layer of rock. A problem is a fault, a running sync flows.
+let tab='home',kick=0,W=0,H=0,order=[];
+const words=['Null','Ein','Zwei','Drei','Vier','Fünf','Sechs'];
+function headline(){const n=is('need').length,r=is('run').length,w=is('wait').length;
+ if(!F.length)return['Noch ist alles ruhig','Lege deinen ersten Ordner an.'];
+ if(n)return[n===1?'Ein Ordner braucht dich':`${words[n]||n} Ordner brauchen dich`,F.length>n?'Nichts ist verloren. Die anderen laufen weiter.':'Nichts ist verloren.'];
+ if(r)return[r===1?`${esc(is('run')[0].n)} wird abgeglichen`:`${words[r]||r} Ordner laufen`,'Du kannst die App schließen.'];
+ if(w)return['Gleich geht es weiter',R[is('wait')[0].why][0]+'. Du musst nichts tun.'];
+ return['Alles ist sicher',`${F.length} Ordner, zuletzt gerade eben geprüft`]}
+function home(){const[h,p]=headline();
+ $('head').innerHTML=`<div class="row"><b>Syncline</b><span class="sp"></span><button class="demo" ${go('scenes')}>Entwurf</button><button class="ib" ${go('tab','settings')} aria-label="Einstellungen">${ic('gear')}</button></div><h1>${h}</h1><p>${p}</p>`;
+ order=[...F].sort((a,b)=>(b.st==='need')-(a.st==='need'));
+ $('rock').innerHTML=`<svg aria-hidden="true">${(F.length?order:[0,1,2,3]).map((f,i)=>`<path id="f${i}" style="fill:${f.st==='need'?'var(--go)':`var(--l${i%4})`}"/><path id="g${i}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 20"/>`).join('')}</svg>`+order.map((f,i)=>`<button class="lay ${f.st==='need'?'need':''}" id="l${i}" ${go('folder',f.id)}>${ic(icon(f))}<span class="sp"><b>${esc(f.n)}</b><span id="t${f.id}">${status(f)}</span></span><span class="pc" id="p${f.id}">${f.st==='run'?(f.p|0)+' %':''}</span></button>`).join('');
+ size();draw(performance.now())}
+let step=0;const y0=34,foot=96;
+function size(){const n=Math.max(order.length,F.length?1:4),box=$('strata').clientHeight;W=$('strata').clientWidth;step=Math.max(92,(box-foot-y0)/n);H=Math.max(box,y0+n*step+foot);$('rock').style.height=H+'px';order.forEach((f,i)=>{const e=$('l'+i);if(e){e.style.top=y0+i*step+(i?10:14)+'px';e.style.height=step-8+'px'}})}
+function curve(i,t){const f=order[i]||{},a=[],age=(t-kick)/1000,wob=calm()?0:Math.exp(-age*1.6)*14*Math.sin(age*7)+(f.st==='run'?3*Math.sin(t/420):0);
+ for(let x=0;x<=W+8;x+=8){const u=x/W,tr=Math.exp(-((u-.76)**2)/.03)*(Math.min(44,step*.36)+wob);let y=y0+i*step-12+tr+Math.sin(u*6+i*1.3)*2.500;if(f.st==='need'&&u>.62)y-=22;a.push([x,y])}return a}
 const line=a=>'M'+a.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join('L');
-function draw(t){if(calm)t=0;if(tab==='home'&&W&&$('f0'))S.forEach((s,i)=>{const d=line(curve(i,t)),f=$('f'+i),g=$('g'+i);if(!f)return;f.setAttribute('d',d+`L${W+8},${H+300}L0,${H+300}Z`);if(s.st==='run'){g.setAttribute('d',line(curve(i,t).map(p=>[p[0],p[1]+13])));g.setAttribute('opacity','.95');g.setAttribute('stroke-dashoffset',(s.dir==='down'?1:-1)*t/14)}})}
-let last=0;function loop(t){if(t-last>30&&(open===null)){draw(t);last=t}requestAnimationFrame(loop)}
-function nav(){$('nav').innerHTML=`<div>${[['home','Ordner','home'],['history','Verlauf','clock'],['storage','Speicher','cloud']].map(([k,l,n])=>`<button data-tab="${k}" aria-current="${tab===k}">${ic(n)}${l}</button>`).join('')}</div><button data-go="new" aria-label="Neuer Sync">${ic('plus')}</button>`}
-const head=(t)=>`<h2 class="lh">${t}</h2>`,item=(c,n,b,p,x='',cl='',tail='')=>`<button class="item ${cl}" ${x}><span class="blob" style="background:${c}">${ic(n)}</span><span class="sp"><b>${b}</b><span class="soft">${p}</span></span>${tail}</button>`;
-const sw=(k,b,p,on)=>`<button class="item" role="switch" aria-checked="${on}" data-sw><span class="sp"><b>${b}</b><span class="soft">${p}</span></span><span class="sw"></span></button>`;
+function draw(t){if(tab!=='home'||!W)return;(order.length?order:[0,1,2,3]).forEach((f,i)=>{const e=$('f'+i),g=$('g'+i);if(!e)return;const c=curve(i,t);e.setAttribute('d',line(c)+`L${W+8},${H}L0,${H}Z`);if(f.st==='run'){const n=Math.max(2,Math.round(c.length*(f.p||0)/100));g.setAttribute('d',line(c.slice(0,n).map(p=>[p[0],p[1]+13])));g.setAttribute('stroke-dashoffset',calm()?0:(f.dir==='down'?1:-1)*t/14)}else g.removeAttribute('d')})}
+// Still water costs no battery: frames are only drawn while something moves.
+let last=0;function loop(t){if(t-last>30&&(t-kick<3500||is('run').length)){draw(t);last=t}requestAnimationFrame(loop)}
+function nav(){$('nav').innerHTML=`<div>${[['home','Ordner','home'],['history','Verlauf','clock'],['storage','Speicher','cloud']].map(([k,l,n])=>`<button ${go('tab',k)} aria-current="${tab===k}">${ic(n)}${l}</button>`).join('')}</div><button ${go(stores.length?'new':'connect')} aria-label="Neuer Sync">${ic('plus')}</button>`}
+
+// ---------- Pages with a tab
+let only='',empty=false;
 const pages={
-history:()=>head('Verlauf')+`<p class="soft" style="margin:0 2px 10px">Heute</p>`+LOG.map(l=>item(l[0],l[1],l[2],l[3],`data-toast="${l[4]}"`)).join('')+`<p class="soft" style="margin:18px 2px 10px">Gestern</p>`+item('#ffd79a','ok','Musik','12 geladen, 1 gelöscht um 3:02','data-toast="Die gelöschte Datei liegt noch 30 Tage im Sicherungsordner"')+item('#ffb3a6','warn','Dokumente','Kein Netz um 18:30, nachgeholt um 18:41','data-toast="Wurde von allein nachgeholt"'),
-storage:()=>head('Speicher')+item('#8fc6ff','cloud','Meine Nextcloud','Verbunden, 212 GB frei','data-toast="Angemeldet mit App-Passwort"')+`<h3 style="margin:22px 2px 12px">Hinzufügen</h3>`+[['Nextcloud','Im Browser anmelden'],['WebDAV','Adresse und Zugangsdaten'],['SFTP','Server im Netz oder zu Hause'],['SMB','Windows-Freigabe, NAS'],['S3','Amazon und kompatible'],['rclone.conf importieren','Vorhandene Einrichtung übernehmen']].map(a=>item('#c4e1ff',a[0]==='SMB'?'disk':'cloud',a[0],a[1],`data-toast="${a[0]}: Einrichtung kommt im nächsten Entwurf"`)).join('')+['Google Drive','OneDrive','Dropbox'].map(a=>item('var(--line)','cloud',a,'Noch nicht unterstützt',`aria-disabled="true" data-toast="${a} braucht eine Browser-Anmeldung und kommt später"`,'off')).join(''),
-settings:()=>head('Einstellungen')+item('#ffb347','shield','Selbsttest','Prüft alles auf diesem Handy, von allein','data-go="test"')+sw('w','Nur im WLAN','Gilt für neue Syncs',true)+sw('l','Farben vom Hintergrundbild','Statt der Syncline-Farben',false)+sw('v','Vibration','Kurz spürbar, wenn etwas fertig ist',true)+sw('b','Gelöschtes 30 Tage aufheben','Im Sicherungsordner auf beiden Seiten',true)+item('#c4e1ff','disk','Einstellungen sichern','Import und Export','data-toast="Export kommt im nächsten Entwurf"')+item('#8fc6ff','warn','Fehlerbericht','Geschwärzte Datei zum Verschicken','data-go="report"')+item('#c4e1ff','eye','Protokoll','Alles, was die App getan hat','data-tab="history"')};
-const LOG=[['#5b9ade','ok','Notizen','2 geändert um 9:28','Einkauf.md, Ideen.md'],['#8fc6ff','ok','Kamera','6 Fotos hochgeladen um 9:26','6 Fotos, 24 MB in 8 Sekunden'],['#ffb347','warn','Dokumente','1 Konflikt um 9:18','Beide Fassungen sind noch da']];
-function show(k){tab=k;$('home').hidden=k!=='home';$('page').hidden=k==='home';if(k==='home')home();else{$('page').innerHTML=pages[k]();$('page').scrollTop=0}nav()}
-function sheet(html,from){const d=$('detail'),was=d.hidden;d.hidden=false;d.innerHTML=html;d.scrollTop=0;if(was&&!calm){const a=$('app').getBoundingClientRect(),r=from?from.getBoundingClientRect():{top:a.bottom-90,bottom:a.bottom-20,left:a.right-90,right:a.right-20};d.animate([{clipPath:`inset(${Math.max(0,r.top-a.top)}px ${Math.max(0,a.right-r.right)}px ${Math.max(0,a.bottom-r.bottom)}px ${Math.max(0,r.left-a.left)}px round 30px)`},{clipPath:'inset(0 0 0 0 round 0)'}],{duration:480,easing:'cubic-bezier(.2,.9,.2,1)'})}}
-function close(){open=null;const d=$('detail');const end=()=>{d.hidden=true;d.innerHTML='';show(tab)};if(calm)return end();d.animate([{transform:'none',opacity:1},{transform:'translateY(60px)',opacity:0}],{duration:220,easing:'ease-in'}).onfinish=end}
-const back=`<button class="ib" data-back aria-label="Zurück">${ic('back')}</button>`;
-function flow(s){const on=s.st==='run',L=[];if(s.dir!=='down')L.push(['M118,52 H242',1,s.dir==='both'?-14:0]);if(s.dir!=='up')L.push(['M242,52 H118',1,s.dir==='both'?14:0]);
-return `<svg class="flow" viewBox="0 0 360 104" role="img" aria-label="${dirT[s.dir]}"><rect x="34" y="6" width="56" height="92" rx="14" fill="#0e2238"/><rect x="41" y="14" width="42" height="76" rx="8" fill="#fff" opacity=".9"/><path d="M272,82 h50 a20,20 0 0 0 3,-40 a30,30 0 0 0 -57,-5 a23,23 0 0 0 4,45z" fill="#0e2238"/>${L.map(l=>`<path d="${l[0]}" transform="translate(0,${l[2]})" stroke="#0e2238" stroke-width="7" stroke-linecap="round" stroke-dasharray="${on?'1 18':'none'}" fill="none">${on&&!calm?'<animate attributeName="stroke-dashoffset" from="19" to="0" dur=".5s" repeatCount="indefinite"/>':''}</path><path d="${l[0].startsWith('M118')?'M231,41l12,11l-12,11':'M129,41l-12,11l12,11'}" transform="translate(0,${l[2]})" stroke="#0e2238" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`).join('')}</svg>`}
-function detail(id,from,adv){const s=S.find(x=>x.id===id);open=id;const run=s.st==='run';
-sheet(`<div class="top" style="background:${s.c}"><div class="row">${back}<span class="sp"></span></div><h2>${s.n}</h2><p id="dst">${status(s)}</p>${flow(s)}${s.st==='conflict'?`<button class="big" data-go="conflict">Fassung wählen</button>`:`<button class="big" data-run="${id}" ${run?'aria-busy="true"':''}>${run?'Läuft':ic('play')+'Jetzt synchronisieren'}</button>`}</div>
-<div class="body"><div class="card"><div class="kv"><b>Handy</b><span>${s.loc}</span></div><div class="kv"><b>Nextcloud</b><span>${s.rem}</span></div><div class="kv"><b>Umfang</b><span>${s.files}</span></div><div class="kv"><b>Wann</b><span>${s.plan}</span></div><div class="kv"><b>Nächster Lauf</b><span>${s.next}</span></div></div>
-<button class="item" style="margin:0" data-dry="${id}"><span class="blob" style="background:#c4e1ff">${ic('eye')}</span><span class="sp"><b>Vorschau</b><span class="soft">Zeigt, was passieren würde. Ändert nichts</span></span></button><div id="dry"></div>
-<details class="card" ${adv?'open':''}><summary><h3>Erweitert</h3>${ic('chev')}</summary><div class="kv"><b>Filter</b><span>Ohne .tmp und versteckte Dateien</span></div><div class="kv"><b>Löschgrenze</b><span>Stopp ab 10 %</span></div><div class="kv"><b>Bei Konflikt</b><span>${s.dir==='both'?'Beide behalten und fragen':'Quelle gewinnt'}</span></div><div class="kv"><b>Sicherungsordner</b><span>30 Tage</span></div><div class="kv"><b>Danach starten</b><span>Nichts</span></div>${s.dir==='both'?'<button class="big alt" style="margin-top:10px" data-toast="Neu abgleichen führt beide Seiten zusammen und löscht nichts">Neu abgleichen</button>':''}</details>
-<details class="card" id="tech" ${adv?'open':''}><summary><h3>Alle Details</h3>${ic('chev')}</summary><p class="soft">Genau das führt die App aus. Zugangsdaten sind geschwärzt.</p><pre>rclone ${s.dir==='both'?`bisync "${s.loc}" "nextcloud:${s.rem}"\n  --resilient --recover --max-lock 2m\n  --max-delete 10\n  --conflict-loser num\n  --backup-dir1 … --backup-dir2 …`:s.dir==='up'?`copy "${s.loc}" "nextcloud:${s.rem}"\n  --backup-dir …`:`sync "nextcloud:${s.rem}" "${s.loc}"\n  --max-delete … --backup-dir …`}\n  --use-json-log</pre><pre>Letzter Lauf   Exit 0, 3,1 s
-Geprüft        ${s.files.split(' ')[0]}
-Übertragen     2
-Gelöscht       0
-Netz           WLAN
-Gestartet von  ${s.id===0?'Neues Foto':'Zeitplan'}</pre><button class="big alt" style="margin-top:12px" data-go="report">Fehlerbericht erstellen</button><button class="big alt" style="margin-top:12px" data-copy>Alles kopieren</button></details></div>`,from)}
-function run(id){const s=S.find(x=>x.id===id);if(!s||s.st!=='ok')return;s.st='run';prog[id]=0;if(open===id)detail(id);else if(tab==='home')home();
-const t=setInterval(()=>{prog[id]=Math.min(100,prog[id]+3+Math.random()*5);const i=S.indexOf(s);if($('t'+i))$('t'+i).textContent=status(s);if(open===id&&$('dst'))$('dst').textContent=status(s);if(prog[id]>=100){clearInterval(t);s.st='ok';s.when='gerade eben';LOG.unshift([s.c,'ok',s.n,'Fertig, gerade eben','Alles aktuell']);if(open===id)detail(id);else if(tab==='home'&&open===null)home();toast(s.n+' ist aktuell');navigator.vibrate?.(20)}},150)}
-const V=[['Handy','Heute, 9:14','Zug um <mark>9:12</mark><br>Hotel am Hafen<br>Museum am Samstag'],['Nextcloud','Heute, 8:51','Zug um <mark>10:42</mark><br>Hotel am Hafen<br><mark>Boot am Sonntag</mark>']];
-function file(i){open=-3;const v=V[i];$('detail').innerHTML=`<div class="top" style="background:#ffb347"><div class="row">${back}</div><h2>${v[0]}</h2><p>Reiseplan.md, ${v[1].toLowerCase()}</p></div><div class="body"><div class="card" style="font-size:19px;line-height:1.8">${v[2]}</div><button class="big" data-toast="Android fragt, mit welcher App">In anderer App öffnen</button><button class="big alt" data-file="${1-i}">${V[1-i][0]==='Handy'?'Fassung vom Handy':'Fassung aus der Nextcloud'} ansehen</button><button class="big go" data-solve="${v[0]}">Diese behalten</button></div>`;$('detail').scrollTop=0}
-const R=[['Drin','App und Android-Version, Einstellungen, rclone-Befehle, Protokoll der letzten 7 Tage, Zeitplan und verpasste Läufe, Dateigrößen und Zeiten'],['Geschwärzt','Passwörter, Serveradresse, Benutzername, Ordner- und Dateinamen'],['Nie drin','Der Inhalt deiner Dateien']];
-function report(){open=-4;sheet(`<div class="top" style="background:#8fc6ff"><div class="row">${back}</div><h2>Fehlerbericht</h2><p>Eine Datei mit allem, was man zur Fehlersuche braucht. Sie verlässt das Handy nur, wenn du sie teilst.</p></div><div class="body"><div class="card">${R.map((a,i)=>`<div style="padding:10px 0;${i?'border-top:1px solid var(--line)':''}"><h3>${a[0]}</h3><p class="soft">${a[1]}</p></div>`).join('')}</div><details class="card" open><summary><h3>So sieht er aus</h3>${ic('chev')}</summary><pre id="rep">Syncline 1.0.0, rclone 1.76.1, Android 17
+history:()=>h2('Verlauf')+`<div class="chips">${['',...new Set(LOG.map(l=>l.f))].map(n=>`<button aria-pressed="${only===n}" ${go('only',n)}>${esc(n)||'Alle'}</button>`).join('')}</div>`+['Heute','Gestern'].map(d=>{const l=LOG.map((x,i)=>[x,i]).filter(([x])=>x.d===d&&(!only||x.f===only));return l.length?h3(d)+l.map(([x,i])=>item(x.why?'clock':count(x,'!')?'warn':'ok',esc(x.f),`${x.t}, ${sum(x)}`,go('entry',i),count(x,'!')&&F.some(f=>f.n===x.f&&f.why==='Conflict'&&f.st==='need')?'need':'')).join(''):''}).join('')+(empty?'<p class="soft" style="margin:14px 4px">Dazu heute 41 Läufe ohne Änderung.</p>':'')+big(empty?'Läufe ohne Änderung ausblenden':'Auch Läufe ohne Änderung zeigen',go('empty'),'alt" style="margin-top:14px'),
+storage:()=>h2('Speicher')+(stores.length?stores.map(s=>item('cloud',esc(s),`${F.filter(f=>f.store===s).length} Ordner, 212 GB frei`,go('store',s))).join(''):'<p class="soft">Noch kein Speicher verbunden.</p>')+h3('Hinzufügen')+Object.entries(forms).filter(([,v])=>v.main).map(([k,v])=>item(v.i||'cloud',k,v.main,go('connect',k))).join('')+item('plus','Weitere Speicher','Alle, die rclone mit Zugangsdaten kennt',go('providers'))+item('doc','rclone.conf importieren','Vorhandene Einrichtung übernehmen',say('Öffnet die Dateiauswahl von Android'))+h3('Später')+['Google Drive','OneDrive','Dropbox'].map(a=>`<div class="item off"><span class="blob">${ic('cloud')}</span><span class="sp"><b>${a}</b><span class="soft">Noch nicht unterstützt</span></span></div>`).join(''),
+settings:()=>h2('Einstellungen')+`<div class="card"><b>Aussehen</b>${seg(['System','Hell','Dunkel'],set.theme,i=>go('theme',i))}${sw('Systemfarben','Passend zum Hintergrundbild. Aus: Blau aus dem Syncline-Icon',set.wall,go('flag','wall'))}${sw('Weniger Bewegung','Folgt sonst der Einstellung von Android',set.still,go('flag','still'))}${sw('Vibration','Kurz spürbar, wenn etwas fertig ist',set.buzz,go('flag','buzz'))}</div>`+h3('Benachrichtigungen')+`<div class="card">${sw('Fertige Syncs leise melden','Probleme melden sich immer',set.quiet,go('flag','quiet'))}</div>`+h3('Berechtigungen')+permT.map((p,i)=>item(p[0],p[1],perms[i]?'Erlaubt':p[3],go('perm',i),perms[i]?'':'need',perms[i]?ic('ok'):'')).join('')+h3('Sichern und Hilfe')+item('disk','Export','Ordner, Zeitpläne und Speicher in einer Datei, mit Passwort geschützt',say('Fragt nach einem Passwort und dem Speicherort'))+item('doc','Import','Aus einem Syncline-Export',say('Öffnet die Dateiauswahl von Android'))+item('warn','Fehlerbericht','Geschwärzte Datei, die du vorher lesen kannst',go('report'))+item('eye','Über Syncline','Version 0.5.0, rclone 1.76.1, Lizenzen',say('Lizenzen und Dank an Round Sync, RCX und rcloneExplorer'))};
+const permT=[['dir','Alle Dateien','Damit Syncline deine Ordner lesen und füllen kann. Ohne geht nichts.','Fehlt: Syncline sieht deine Ordner nicht'],['bell','Benachrichtigungen','Damit du erfährst, wenn ein Ordner dich braucht.','Aus: Du erfährst nichts von Problemen'],['bolt','Akku ohne Beschränkung','Damit auch große Dateien im Hintergrund fertig werden. Sonst stoppt Android nach etwa 10 Minuten.','Fehlt: Große Dateien werden vielleicht nie fertig']];
+
+// ---------- Screens on top. A stack, as with Android's back gesture.
+let stack=[];const wide=()=>document.body.classList.contains('wide');
+function push(name,...a){stack.push([name,a]);paint(true)}
+function swap(name,...a){stack.pop();stack.push([name,a]);paint()}
+function paint(fresh,keep){const d=$('detail'),s=stack.at(-1);if(!s){if(wide()&&F.length){d.hidden=false;d.innerHTML=screens.folder(F[0].id);return}d.hidden=true;d.innerHTML='';return}
+ const was=d.hidden,y=d.scrollTop;d.hidden=false;d.innerHTML=screens[s[0]](...s[1]);d.scrollTop=keep?y:0;
+ if(fresh&&!calm()&&!wide()){if(was&&from){const a=$('app').getBoundingClientRect(),r=from;d.animate([{clipPath:`inset(${Math.max(0,r.top-a.top)}px ${Math.max(0,a.right-r.right)}px ${Math.max(0,a.bottom-r.bottom)}px ${Math.max(0,r.left-a.left)}px round 30px)`},{clipPath:'inset(0 0 0 0 round 0)'}],{duration:460,easing:'cubic-bezier(.2,.9,.2,1)'})}else d.animate([{transform:'translateX(40px)',opacity:.3},{transform:'none',opacity:1}],{duration:240,easing:'cubic-bezier(.2,.9,.2,1)'})}}
+function back(){const s=stack.at(-1);if(!s)return;if(s[0]==='wizard'&&N.step>0){N.step--;return paint()}if(s[0]==='browse'&&s[1][1].length){s[1][1].pop();return paint()}stack.pop();if(stack.length)return paint();shut()}
+function shut(){stack=[];const d=$('detail'),end=()=>{if(!stack.length){paint();show(tab)}};if(calm()||wide()||d.hidden)return end();d.animate([{transform:'none',opacity:1},{transform:'translateY(60px)',opacity:0}],{duration:200,easing:'ease-in'}).onfinish=end}
+function show(k){tab=k;$('home').hidden=k!=='home';$('page').hidden=k==='home';kick=performance.now();if(k==='home')home();else{$('page').innerHTML=pages[k]();$('page').scrollTop=0}nav()}
+const refresh=keep=>{if(tab==='home')home();else{const y=$('page').scrollTop;$('page').innerHTML=pages[tab]();$('page').scrollTop=y}nav();if(stack.length||wide())paint(false,keep)};
+
+function arrows(f){const on=f.st==='run',L=[];if(f.dir!=='down')L.push(['M118,52H242',f.dir==='both'?-14:0]);if(f.dir!=='up')L.push(['M242,52H118',f.dir==='both'?14:0]);
+ return `<svg class="flow" viewBox="0 0 360 104" role="img" aria-label="${dirT[f.dir]}" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><rect x="38" y="8" width="50" height="88" rx="13"/><path transform="translate(14,0)" d="M272,80h50a19,19 0 0 0 3,-38a29,29 0 0 0 -56,-5a22,22 0 0 0 3,43z"/>${L.map(([d,y])=>`<g transform="translate(0,${y})"><path d="${d}" ${on?'stroke-dasharray="1 18"':''}>${on&&!calm()?'<animate attributeName="stroke-dashoffset" from="19" to="0" dur=".5s" repeatCount="indefinite"/>':''}</path><path d="${d.startsWith('M118')?'M231,41l12,11l-12,11':'M129,41l-12,11l12,11'}"/></g>`).join('')}</svg>`}
+const command=f=>{const l=`/storage/emulated/0/${f.loc}`,r=`nextcloud:${f.rem}`,b='.syncline-backup/'+f.id;return(f.dir==='both'?`rclone bisync "${l}" "${r}"
+  --workdir … --resilient --recover --max-lock 2m
+  --ignore-listing-checksum --max-delete ${f.limit}
+  --conflict-resolve ${['none','newer','path1','path2'][f.rule]} --conflict-loser num
+  --backup-dir1 /storage/emulated/0/${b}/…
+  --backup-dir2 nextcloud:${b}/…`:`rclone ${f.del?'sync':'copy'} ${f.dir==='up'?`"${l}" "${r}"`:`"${r}" "${l}"`}
+  --combined -${f.del?' --max-delete 0':''}
+  --backup-dir ${f.dir==='up'?'nextcloud:':'/storage/emulated/0/'}${b}/…`)+`
+  --use-json-log --stats 1s --retries 1
+  --filter "- .syncline-backup/**"${f.filter.split('\n').filter(Boolean).map(x=>`\n  --filter "${x}"`).join('')}`};
+const waitsFor=f=>[f.wifi&&'WLAN',f.charge&&'Ladegerät'].filter(Boolean).join(' und ')||'Netz';
+const ruleT=['Beide behalten','Neuere','Handy','Cloud'];
+// The same options in the wizard and when editing.
+const advanced=(o,k)=>`${sw('Nur im WLAN','Sonst auch über Mobilfunk',o.wifi,go('opt',k,'wifi'))}${sw('Nur beim Laden','Wartet, bis das Handy am Strom hängt',o.charge,go('opt',k,'charge'))}${o.dir==='both'?`<p style="margin-top:12px"><b>Wenn beide Seiten eine Datei ändern</b></p>${seg(ruleT,o.rule,i=>go('opt',k,'rule',i))}<p class="soft" style="margin-top:6px">${o.rule?'Diese Fassung behält den Namen, die andere bleibt daneben liegen.':'Beide bleiben liegen, und du wählst in Ruhe.'}</p>`:''}<label for="lim">Anhalten, wenn mehr als <span id="limv">${o.limit}</span> % gelöscht würden</label><input type="range" id="lim" min="1" max="100" value="${o.limit}" data-bind="limit" data-key="${k}"><label for="fil">Filter, einer pro Zeile</label><textarea id="fil" rows="3" data-bind="filter" data-key="${k}">${esc(o.filter)}</textarea><p class="soft" style="margin:6px 0 4px">„-“ lässt aus, „+“ nimmt mit. Die erste passende Zeile gilt.</p>${sw('Gelöschtes und Überschriebenes aufheben',o.dir==='both'?'Bei beidseitigen Syncs immer an':'Im Ordner .syncline-backup',o.keep||o.dir==='both',o.dir==='both'?say('Bei beidseitigen Syncs ist der Sicherungsordner Pflicht'):go('opt',k,'keep'))}${F.length>1||k==='N'&&F.length?`<p style="margin-top:10px"><b>Danach starten</b></p><div class="chips" style="margin:6px -18px 0;padding:3px 18px">${['',...F.filter(f=>f!==o).map(f=>f.n)].map(n=>`<button style="background:${o.after===n?'':'var(--tint)'}" aria-pressed="${o.after===n}" ${go('opt',k,'after',n)}>${esc(n)||'Nichts'}</button>`).join('')}</div>`:''}`;
+const plan=(o,neu)=>`<div class="card"><h3>${neu?'Beim ersten Lauf':'Das würde passieren'}</h3><div class="nums" style="margin:10px 0">${(neu?[[214,'neu'],[0,'geändert'],[0,'gelöscht']]:[[2,'neu'],[1,'geändert'],[0,'gelöscht']]).map(a=>`<div><b>${a[0]}</b><span class="soft">${a[1]}</span></div>`).join('')}</div>${kv('Menge',neu?'1,4 GB':'1,4 MB')}${kv('Alte Fassungen',o.keep||o.dir==='both'?'Werden aufgehoben':'Werden nicht aufgehoben')}${more('Dateien ansehen',(neu?['Vertrag.pdf','Handbuch.pdf','Ticket Berlin.pdf','und 211 weitere']:['Protokoll.pdf, neu','Skizze.png, neu','Einkauf.md, geändert']).map(x=>`<p class="soft" style="padding:5px 0">${x}</p>`).join('')).replace('class="card"','')}</div>`;
+
+const V=[['Handy','Heute, 9:14, 2,1 KB','Zug um <mark>9:12</mark><br>Hotel am Hafen<br>Museum am Samstag'],['Cloud','Heute, 8:51, 2,1 KB','Zug um <mark>10:42</mark><br>Hotel am Hafen<br><mark>Boot am Sonntag</mark>']];
+const forms={
+Nextcloud:{main:'Im Browser anmelden'},
+WebDAV:{main:'Adresse und Zugangsdaten',f:[['Adresse','https://…'],['Benutzername',''],['Passwort','','password']],x:[['Token','Statt Benutzername und Passwort','password']]},
+SFTP:{main:'Server im Netz oder zu Hause',i:'disk',f:[['Server','nas.local'],['Benutzername',''],['Passwort','','password']],x:[['Port','22'],['Privater Schlüssel','Datei wählen'],['Passwort des Schlüssels','','password']]},
+SMB:{main:'Windows-Freigabe oder NAS',i:'disk',f:[['Server','nas.local'],['Benutzername',''],['Passwort','','password']],x:[['Port','445'],['Domäne','WORKGROUP']]},
+S3:{main:'Amazon und kompatible',f:[['Anbieter','AWS, Hetzner, MinIO …'],['Endpunkt','https://…'],['Zugriffsschlüssel',''],['Geheimer Schlüssel','','password']],x:[['Region','eu-central-1'],['Speicherklasse','']]}};
+const others=['Azure Blob','Backblaze B2','FTP','Koofr','Mega','OpenStack Swift','Proton Drive','Seafile','Storj'];
+for(const o of others)forms[o]={f:[['Benutzername',''],['Passwort','','password']],x:[],raw:true};
+const tree={Handy:{DCIM:{Camera:{},Screenshots:{}},Documents:{Scans:{},Steuer:{}},Download:{},Music:{},Notizen:{},Pictures:{WhatsApp:{}}},Cloud:{Bücher:{},Dokumente:{Steuer:{}},Fotos:{Handy:{}},Musik:{},Notizen:{}}};
+let N={};const target=k=>k==='N'?N:by(k);
+
+const screens={
+folder(id){const f=by(id);if(!f)return'';const need=f.st==='need',r=R[f.why];
+ return `<div class="top ${need?'need':''}"><div class="row">${wide()&&stack.length<2?'':backB}<span class="sp"></span><button class="ib" ${go('edit',id)} aria-label="Bearbeiten">${ic('edit')}</button></div>${h2(esc(f.n))}<p id="ds">${status(f)}</p>${arrows(f)}${need||f.st==='wait'?`<p style="margin:4px 0 14px">${f.why==='Conflict'?'Reiseplan.md wurde auf dem Handy und in der Cloud geändert. Alles andere ist aktuell.':r[1]}</p>`:''}${f.st==='run'?big(ic('stop')+'Anhalten',go('halt',id)):f.st==='off'?big(ic('play')+'Fortsetzen',go('pause',id)):f.why==='Conflict'&&need?big('Fassung wählen',go('push','conflict',id)):need||f.st==='wait'?r[2].map((b,i)=>big(b[0],go(b[1],id,b[2]),i?'alt" style="margin-top:10px':'')).join(''):big(ic('play')+'Jetzt synchronisieren',go('run',id))}</div>
+<div class="body"><div class="card">${kv('Handy',esc(f.loc))}${kv(esc(f.store),esc(f.rem)||'Alles')}${kv('Richtung',dirT[f.dir]+(f.dir==='both'?'':f.del?', löscht mit':', löscht nie'))}${kv('Umfang',f.size)}${kv('Wann',plan0(f))}${f.st==='off'?'':kv('Nächster Lauf',f.next||plan0(f))}</div>
+${item('eye','Vorschau','Zeigt, was passieren würde. Ändert nichts',go('preview',id))}${item('clock','Verlauf',(l=>l?`Zuletzt ${l.d.toLowerCase()}, ${l.t}: ${sum(l)}`:'Noch leer')(LOG.find(l=>l.f===f.n)),go('past',f.n))}
+${more('Erweitert',kv('Startet nur mit',waitsFor(f))+(f.dir==='both'?kv('Bei Konflikt',ruleT[f.rule]):'')+kv('Löschgrenze',f.limit+' %')+kv('Filter',f.filter.split('\n').filter(Boolean).length+' Regeln')+kv('Aufgehobenes','.syncline-backup/'+f.id)+kv('Danach startet',esc(f.after)||'Nichts')+big('Ändern',go('edit',id),'alt" style="margin-top:8px')+(f.dir==='both'?big('Neu abgleichen',go('reset',id),'alt" style="margin-top:10px'):''))}
+${item('doc','Alle Details','Befehl, Protokoll, letzter gemeinsamer Stand',go('tech',id))}</div>`},
+tech(id){const f=by(id);return top('Alle Details',`${esc(f.n)}. Zugangsdaten sind geschwärzt.`)+`<div class="body"><div class="card"><h3>Nächster Start</h3>${kv('Wann',f.next||plan0(f))}${kv('Braucht',waitsFor(f))}${kv('Wartet gerade auf',f.st==='wait'?R[f.why][0]:'Nichts')}${kv('Akku-Beschränkung',perms[2]?'Keine':'Android stoppt nach etwa 10 Minuten')}</div>${f.dir==='both'?`<div class="card"><h3>Letzter gemeinsamer Stand</h3>${kv('Von','22.12.2026, 9:18')}${kv('Dateien',f.size.split(' ')[0])}${kv('Zustand','In Ordnung, Sicherung vorhanden')}</div>`:''}<div class="card"><h3>Genauer Befehl</h3><pre>${esc(command(f))}</pre></div><div class="card"><h3>Protokoll des letzten Laufs</h3><pre>09:18:02 Start durch Zeitplan, WLAN
+09:18:02 INFO  Building Path1 and Path2 listings
+09:18:04 INFO  Path1 checking for diffs
+09:18:04 INFO  Path2 checking for diffs
+09:18:05 INFO  Rechnung Dezember.pdf: Copied (new)
+09:18:05 INFO  Bisync successful
+09:18:05 Ende, Exit 0, 3,1 s</pre></div>${big('Alles kopieren',go('copy'))}${big('Fehlerbericht erstellen',go('report'),'alt')}</div>`},
+preview(id){const f=by(id),ask=f.why==='NeedsPreview'||f.why==='BaselineUnusable';return top('Vorschau',`${esc(f.n)}. Bisher wurde nichts geändert.`)+`<div class="body">${plan(f,ask)}${big(ask?'Einverstanden, starten':'Jetzt synchronisieren',go('approve',id),'go')}</div>`},
+deletes(id){return top('312 Dateien fehlen','Diese Dateien gibt es in der Cloud nicht mehr. Auf dem Handy sind sie noch da.',true)+`<div class="body"><div class="card">${['Steuer/2024','Steuer/2025','Archiv'].map((x,i)=>kv(x,[140,98,74][i]+' Dateien')).join('')}</div>${big('Fehlende Dateien wiederherstellen',go('fixed',id,'Beide Seiten werden zusammengeführt'),'go')}${big('312 Dateien löschen',go('fixed',id,'Wird gelöscht, eine Kopie bleibt im Sicherungsordner'),'alt')}</div>`},
+conflict(id){return top('Welche soll bleiben?','Reiseplan.md, an zwei Orten geändert.',true)+`<div class="body"><div class="two">${V.map((v,i)=>`<button class="card" ${go('push','version',id,i)}><div class="ph">${v[2]}</div><h3>${v[0]}</h3><p class="soft">${v[1]}</p><p class="row" style="gap:6px;margin-top:8px;font-weight:700">${ic('eye')}Öffnen</p></button>`).join('')}</div>${big('Handy behalten',go('solve',id,'Handy behalten'),'go')}${big('Cloud behalten',go('solve',id,'Cloud behalten'),'go')}${big('Beide behalten',go('solve',id,'beide behalten'),'alt')}<p class="soft">Die andere Fassung bleibt im Sicherungsordner.</p></div>`},
+version(id,i){const v=V[i];return top(v[0],`Reiseplan.md, ${v[1].toLowerCase().replace('kb','KB')}`,true)+`<div class="body"><div class="card" style="font-size:19px;line-height:1.8">${v[2]}</div>${big('Diese behalten',go('solve',id,v[0]+' behalten'),'go')}${big('In anderer App öffnen',say('Android fragt, mit welcher App'),'alt')}${big('Andere Fassung ansehen',go('swap','version',id,1-i),'alt')}</div>`},
+entry(i){const l=LOG[i];return top(esc(l.f),`${l.d}, ${l.t}. Gestartet durch: ${l.by}`)+`<div class="body">${l.why?`<div class="card"><h3>${R[l.why][0]}</h3><p class="soft">${l.note}.</p></div>`:`<div class="card nums">${['+','~','-'].map(k=>`<div><b>${count(l,k)}</b><span class="soft">${kinds[k][0].toLowerCase()}</span></div>`).join('')}</div>`}${l.c.length?`<div class="card">${l.c.map(c=>`<div class="row" style="padding:9px 0">${ic(kinds[c[0]][1])}<span class="sp"><b style="font-weight:650;overflow-wrap:anywhere">${esc(c[2])}</b><br><span class="soft">${kinds[c[0]][0]}, ${c[1]}</span></span></div>`).join('')}</div>`:''}${count(l,'-')?'<p class="soft">Gelöschtes liegt noch im Sicherungsordner.</p>':''}${(f=>f?big('Protokoll',go('tech',f.id),'alt'):'')(F.find(f=>f.n===l.f))}</div>`},
+wizard(){const s=N.step,pk=(k,v,n,b,p)=>item(n,b,p,`aria-pressed="${N[k]===v}" ${go('pick',k,v)}`,'pick');
+ const ready=[N.loc&&N.rem!==undefined,N.dir,N.when!==undefined,true][s];
+ const q=[()=>h2('Welche Ordner?')+item('up','Kamera sichern','Alles vorausgefüllt: neue Fotos hochladen, nie löschen',go('preset'))+h3('Oder selbst wählen')+item('dir','Auf dem Handy',N.loc?esc(N.loc):'Ordner wählen',go('push','browse','Handy',[]),'',ic('next'))+(stores.length>1?`<div class="chips" style="margin:10px -20px 0">${stores.map(x=>`<button aria-pressed="${N.store===x}" ${go('opt','N','store',x)}>${esc(x)}</button>`).join('')}</div>`:'')+item('cloud',esc(N.store),N.rem!==undefined?esc(N.rem)||'Alles':'Ordner wählen',go('push','browse','Cloud',[]),'',ic('next')),
+ ()=>h2('Welche Richtung?')+pk('dir','up','up','Hochladen','Das Handy wird in der Cloud gesichert')+pk('dir','down','down','Herunterladen','Die Cloud kommt aufs Handy')+pk('dir','both','both','Beidseitig','Beide Seiten bleiben gleich, auch beim Löschen')+(N.dir&&N.dir!=='both'?`<div style="margin-top:14px">${sw('Löschen übernehmen',N.del?`Was ${N.dir==='up'?'auf dem Handy':'in der Cloud'} fehlt, wird auch ${N.dir==='up'?'in der Cloud':'auf dem Handy'} gelöscht`:'Aus: Es wird nie etwas gelöscht',N.del,go('opt','N','del'))}</div>`:''),
+ ()=>h2('Wann?')+['Kurz nach jeder Änderung','Regelmäßig','Täglich','Nur von Hand'].map((t,i)=>pk('when',i,['bolt','clock','clock','play'][i],t,[N.dir==='down'?'Merkt nur Änderungen auf dem Handy':'Zum Beispiel direkt nach einem Foto','Alle paar Minuten oder Stunden','Zu einer festen Uhrzeit, etwa nachts','Du tippst auf Start'][i])+(N.when===i&&timing(N,'N')?`<div style="margin:0 0 10px">${timing(N,'N')}</div>`:'')).join('')+`<div style="margin-top:14px">${more('Erweitert',advanced(N,'N'),N.adv)}</div>`,
+ ()=>h2('Passt das so?')+`<label for="nam" style="margin:0 2px 12px">Name<input id="nam" value="${esc(N.n||'')}" data-bind="n" data-key="N"></label>`+plan(N,true)+'<p class="soft" style="margin:12px 4px">Vor dem ersten Lauf siehst du immer diese Vorschau.</p>'][s]();
+ return `<div class="plain"><div class="row" style="margin-bottom:6px">${backB}<span class="sp"></span><span class="dots" role="img" aria-label="Schritt ${s+1} von 4">${[0,1,2,3].map(i=>`<i class="${i===s?'on':''}"></i>`).join('')}</span></div>${q}${big(s===3?'Los geht’s':'Weiter',ready?go('next'):'aria-disabled="true"','go" style="margin-top:16px')}</div>`},
+browse(side,path){let t=tree[side];for(const p of path)t=t[p]||{};const k=Object.keys(t),p=path.join('/');return `<div class="plain"><div class="row">${backB}<span class="soft">${side}${path.length?' / '+esc(path.join(' / ')):''}</span></div>${h2(path.length?esc(path.at(-1)):side==='Handy'?'Ordner auf dem Handy':'Ordner in der Cloud')}${k.map(x=>item('dir',x,Object.keys(t[x]).length?Object.keys(t[x]).length+' Ordner':'Keine Unterordner',go('enter',x),'',ic('next'))).join('')||'<p class="soft">Hier sind keine weiteren Ordner.</p>'}${big('Neuen Ordner anlegen',say('Fragt nach dem Namen'),'alt" style="margin-top:14px')}${big(path.length?'Diesen Ordner nehmen':side==='Cloud'?'Die ganze Cloud nehmen':'Öffne zuerst einen Ordner',path.length||side==='Cloud'?go('take',side,p):'aria-disabled="true"','go" style="margin-top:10px')}</div>`},
+edit(id){const f=by(id);return `<div class="plain"><div class="row">${backB}</div>${h2(esc(f.n))}<div class="card"><label for="nam">Name<input id="nam" value="${esc(f.n)}" data-bind="n" data-key="${id}"></label></div><div style="margin:10px 0">${item('dir','Auf dem Handy',esc(f.loc),go('push','browse','Handy',[]))}${item('cloud',esc(f.store),esc(f.rem),go('push','browse','Cloud',[]))}</div><p class="soft" style="margin:0 4px 12px">Andere Ordner oder eine andere Richtung brauchen eine neue Vorschau.</p><div class="card"><b>Richtung</b>${seg(Object.values(dirT),['up','down','both'].indexOf(f.dir),i=>go('opt',id,'dir',['up','down','both'][i]))}${f.dir==='both'?'':sw('Löschen übernehmen',f.del?'Löscht am Ziel, was an der Quelle fehlt':'Es wird nie etwas gelöscht',f.del,go('opt',id,'del'))}</div><div class="card" style="margin:10px 0"><b>Wann</b>${seg(['Sofort','Intervall','Täglich','Manuell'],f.when,i=>go('opt',id,'when',i))}${timing(f,id)}</div>${more('Erweitert',advanced(f,id),true)}${big('Fertig',go('saved',id),'go" style="margin-top:14px')}${big(f.st==='off'?'Fortsetzen':'Pausieren',go('pause',id),'alt" style="margin-top:10px')}${big('Sync löschen',go('push','remove',id),'alt" style="margin-top:10px')}</div>`},
+remove(id){const f=by(id);return top(`${esc(f.n)} löschen?`,'Nur die Einrichtung und der Verlauf verschwinden. Deine Dateien bleiben auf beiden Seiten, auch der Sicherungsordner.',true)+`<div class="body">${big('Sync löschen',go('removed',id),'go')}${big('Behalten',go('back'),'alt')}</div>`},
+connect(k){const v=forms[k];if(k==='Nextcloud')return top('Nextcloud verbinden','Du meldest dich im Browser an. Syncline bekommt ein eigenes App-Passwort, dein richtiges sieht es nie.')+`<div class="body"><div class="card"><label for="url">Adresse deiner Nextcloud<input id="url" inputmode="url" value="cloud.example.org"></label></div>${big('Im Browser anmelden',go('swap','browser'),'go')}<p class="soft">Liegt die Adresse in deinem Heimnetz, fragt Android einmal um Erlaubnis.</p></div>`;
+ const inp=(f,i)=>`<label>${f[0]}<input type="${f[2]||'text'}" autocomplete="off" placeholder="${f[1]}" id="c${i}"></label>`;
+ return top(`${k} verbinden`,v.raw?'Dieser Speicher ist ungetestet. Er sollte gehen, versprechen können wir es nicht.':v.main+'.')+`<div class="body"><div class="card">${v.f.map(inp).join('')}</div>${v.x.length?more('Erweitert',v.x.map((f,i)=>inp(f,i+9)).join('')+'<p class="soft" style="margin-top:10px">Dazu alle übrigen Felder aus rclones Anbieterliste.</p>'):''}${big('Verbinden und testen',go('joined',k),'go')}<p class="soft">Die Zugangsdaten bleiben verschlüsselt auf dem Handy.</p></div>`},
+browser(){return `<div class="plain"><div class="row">${backB}<span class="soft">Browser: cloud.example.org</span></div><div class="card" style="margin-top:14px;text-align:center;padding:30px 20px"><h3>Kontozugriff</h3><p class="soft" style="margin:8px 0 20px">Hier übernimmt deine Nextcloud mit ihrer eigenen Anmeldung. Danach springst du zurück zu Syncline.</p>${big('Zugriff gewähren',go('joined','Nextcloud'))}</div></div>`},
+providers(){return top('Weitere Speicher','Sie nutzen dieselben Formulare, sind aber ungetestet.')+`<div class="body">${others.map(o=>item('cloud',o,'Ungetestet',go('connect',o))).join('')}</div>`},
+store(s){const l=F.filter(f=>f.store===s);return top(esc(s),`Verbunden. ${s==='Meine Nextcloud'?'Angemeldet mit App-Passwort.':''}`)+`<div class="body"><div class="card">${kv('Frei','212 GB von 500 GB')}<div class="bar" style="margin:4px 0 10px"><i style="width:58%"></i></div>${kv('Ordner',esc(l.map(f=>f.n).join(', '))||'Noch keiner')}</div>${item('ok','Verbindung prüfen','Antwortet der Server?',say('Verbunden, 48 ms'))}${item('shield','Neu anmelden','Holt ein frisches App-Passwort',go('relogin'))}${item('edit','Umbenennen','Deine Ordner bleiben verbunden',say('Fragt nach dem neuen Namen'))}${item('del','Entfernen',l.length?`Geht erst, wenn kein Ordner ihn mehr benutzt (${l.length})`:'Löscht nur die Zugangsdaten',l.length?say('Lösche zuerst die Syncs dieses Speichers'):go('drop',s))}</div>`},
+report(){return top('Fehlerbericht','Eine Datei mit allem, was man zur Fehlersuche braucht. Sie verlässt das Handy nur, wenn du sie teilst.')+`<div class="body"><div class="card">${[['Drin','App- und Android-Version, Einstellungen, rclone-Befehle, Protokoll der letzten 7 Tage, Zeitplan und verpasste Läufe'],['Geschwärzt','Passwörter, Server, Benutzer, Ordner- und Dateinamen. Gleiche Namen bekommen denselben Platzhalter'],['Nie drin','Der Inhalt deiner Dateien']].map((a,i)=>`<div style="padding:9px 0;${i?'border-top:1px solid var(--line)':''}"><h3>${a[0]}</h3><p class="soft">${a[1]}</p></div>`).join('')}</div>${more('So sieht er aus',`<pre>Syncline 0.5.0, rclone 1.76.1, Android 17
 
 Sync "Ordner-2", beidseitig, alle 30 Minuten
   Handy     /Ordner-2
@@ -149,29 +288,63 @@ Sync "Ordner-2", beidseitig, alle 30 Minuten
           Handy     2.114 Byte, 09:14:10
           Speicher  2.131 Byte, 08:51:37
 09:18:05  Beide Fassungen behalten
-09:18:05  Ende, Exit 0</pre></details><button class="big" data-toast="Android fragt, wohin die Datei gehen soll">Als Datei teilen</button><button class="big alt" data-toast="Bericht kopiert">Text kopieren</button></div>`)}
-function conflict(from){open=1;if(!wait().length){toast('Gerade gibt es keinen Konflikt');open=null;return}sheet(`<div class="top" style="background:#ffb347"><div class="row">${back}</div><h2>Zwei Fassungen</h2><p>Reiseplan.md wurde auf dem Handy und in der Nextcloud geändert. Welche soll bleiben?</p></div><div class="body"><div class="two" style="margin:0">${V.map((v,i)=>`<button class="card" data-file="${i}"><div class="ph">${v[2]}</div><h3>${v[0]}</h3><p class="soft">${v[1]}</p><p class="row" style="gap:6px;margin-top:8px;font-weight:700">${ic('eye')}Öffnen</p></button>`).join('')}</div><button class="big go" data-solve="Handy">Handy behalten</button><button class="big go" data-solve="Nextcloud">Nextcloud behalten</button><button class="big alt" data-solve="beide">Beide behalten</button><p class="soft">Die andere Fassung liegt noch 30 Tage im Sicherungsordner.</p></div>`,from)}
-const F=[['Downloads','214 Dateien'],['Aufnahmen','38 Dateien'],['Bücher','96 Dateien']],D=[['up','Hochladen','Das Handy wird gesichert'],['down','Herunterladen','Die Cloud kommt aufs Handy'],['both','Beidseitig','Beide Seiten bleiben gleich']],T=[['Bei neuen Dateien','Kurz nach jeder Änderung'],['Alle 30 Minuten','Im WLAN'],['Täglich um 3:00','Beim Laden']];
-function neu(){open=-1;const pk=(k,i,b,p,n)=>item(['#8fc6ff','#ffd79a','#ffb347'][i%3],n,b,p,`aria-pressed="${N[k]===i}" data-pick="${k},${i}"`,'pick');
-const q=[()=>head('Welcher Ordner?')+F.map((f,i)=>pk('f',i,f[0],f[1],'disk')).join('')+item('#c4e1ff','plus','Anderer Ordner','Auf dem Handy suchen','data-toast="Ordnerauswahl kommt im nächsten Entwurf"'),()=>head('Welche Richtung?')+D.map((d,i)=>pk('d',i,d[1],d[2],d[0])).join('')+(N.d===2?'':sw('x','Löschen übernehmen','Aus heißt: Es wird nie etwas gelöscht',false)),()=>head('Wann?')+T.map((d,i)=>pk('t',i,d[0],d[1],'clock')).join(''),()=>head('Das würde passieren')+`<div class="card"><p style="font-size:52px;font-weight:800;line-height:1;letter-spacing:-.03em">${F[N.f][1].split(' ')[0]}</p><p>Dateien werden kopiert</p><div class="kv" style="margin-top:14px"><b>Gelöscht</b><span>0</span></div><div class="kv" style="border-top:1px solid var(--line)"><b>Überschrieben</b><span>0</span></div><div class="kv"><b>Größe</b><span>1,4 GB</span></div></div><p class="soft" style="margin:14px 4px">Vor dem ersten Lauf siehst du immer diese Vorschau.</p>`][step]();
-const ready=step===3||N['fdt'[step]]!==undefined;const h=`<div style="padding:18px 20px"><div class="row">${back}<span class="sp"></span><span class="dots" role="img" aria-label="Schritt ${step+1} von 4">${[0,1,2,3].map(i=>`<i class="${i===step?'on':''}"></i>`).join('')}</span></div>${q}<button class="big go" style="margin-top:16px;${ready?'':'opacity:.45'}" ${ready?'data-next':'aria-disabled="true"'}>${step===3?'Los geht’s':'Weiter'}</button></div>`;
-if($('detail').hidden)sheet(h);else $('detail').innerHTML=h}
-function test(){open=-2;const A=['Dateien schreiben und lesen','Änderungszeiten','Hoch, runter, beidseitig','Löschschutz','Konflikt','Abbruch und Fortsetzen','Lauf im Hintergrund'];sheet(`<div class="top" style="background:#ffb347"><div class="row">${back}</div><h2>Selbsttest</h2><p id="ts">Läuft in einem Wegwerf-Ordner. Deine Dateien bleiben unberührt.</p></div><div class="body"><div class="card">${A.map((a,i)=>`<div class="kv"><b>${a}</b><span id="a${i}">wartet</span></div>`).join('')}</div></div>`);let i=0;const t=setInterval(()=>{if(open!==-2)return clearInterval(t);if(!$('a'+i)){clearInterval(t);$('ts').textContent='Alles bestanden. Mehr musst du nicht prüfen.';return}$('a'+i).innerHTML=ic('ok');i++},calm?50:550)}
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-if('back'in d){if(open===-1&&step>0){step--;return neu()}if(open===-3){$('detail').innerHTML='';return conflict()}return close()}
-if(d.tab)return show(d.tab);if(d.open)return detail(+d.open,b);
-if(d.run)return run(+d.run);
-if(d.file)return file(+d.file);if(d.dry){const s=S.find(x=>x.id==d.dry);$('dry').innerHTML=`<div class="card"><h3>Das würde passieren</h3><div class="kv"><b>Kopiert</b><span>2 Dateien, 1,4 MB</span></div><div class="kv"><b>Gelöscht</b><span>0</span></div><div class="kv"><b>Überschrieben</b><span>1, alte Fassung wird aufgehoben</span></div></div>`;return}
-if(d.solve){const s=S[1];s.st='ok';s.when='gerade eben';LOG.unshift(['#ffb347','ok','Dokumente','Konflikt gelöst, '+(d.solve==='beide'?'beide behalten':d.solve+' behalten'),'Reiseplan.md']);close();return toast('Gelöst. Alles ist sicher')}
-if(d.pick){const[k,i]=d.pick.split(',');N[k]=+i;return neu()}
-if('next'in d){if(step<3){step++;return neu()}const id=S.length,di=D[N.d][0];S.push({id,n:F[N.f][0],dir:di,c:['#ffd79a','#5b9ade','#8fc6ff'][id%3],st:'ok',when:'gerade eben',plan:T[N.t][0],loc:F[N.f][0],rem:F[N.f][0],files:F[N.f][1],next:T[N.t][0]});tab='home';close();return setTimeout(()=>run(id),calm?50:500)}
-if('sw'in d){b.setAttribute('aria-checked',b.getAttribute('aria-checked')!=='true');return}
-if('copy'in d){const t=[...document.querySelectorAll('#tech pre')].map(p=>p.textContent).join('\n\n');navigator.clipboard.writeText(t).then(()=>toast('Kopiert'),()=>toast('Kopieren hat nicht geklappt'));return}
-if(d.toast)return toast(d.toast);
-const g=d.go;if(!g)return;if(b.closest('#side')){$('detail').hidden=true;open=null}
-if(g==='new'){if(S.length>5)return toast('Im Entwurf passen sechs Ordner');step=0;N={};neu()}else if(g==='conflict')conflict();else if(g==='report')report();else if(g==='test')test();else if(g==='run'){show('home');run(0)}else if(g==='storage')show('storage');else if(g==='details'){detail(2,null,true);$('tech').scrollIntoView()}});
-const ro=new ResizeObserver(()=>{if(tab==='home'){size();draw(last)}});ro.observe($('strata'));
-show('home');requestAnimationFrame(loop);
+09:18:05  Ende, Exit 0</pre>`,true)}${big('Als Datei teilen',say('Android fragt, wohin die Datei gehen soll'))}${big('Text kopieren',go('copy'),'alt')}</div>`},
+welcome(){const ok=perms[0];return `<div class="plain" style="min-height:100%;display:flex;flex-direction:column"><svg viewBox="0 0 108 96" style="width:120px;margin:10px 0 0 -14px" fill="none" stroke-width="7.500" stroke-linecap="round" aria-hidden="true"><path d="M30,55Q54,103 78,55" stroke="#5b8fc7"/><path d="M30,38Q54,86 78,38" stroke="#8fc6ff"/><path d="M30,21Q54,69 78,21" stroke="#ffb347"/></svg>${h2('Willkommen bei Syncline')}<p style="margin:0 2px 18px">Deine Ordner auf dem Handy und in der Cloud bleiben gleich. Dafür braucht Syncline drei Dinge von Android.</p>${permT.map((p,i)=>item(p[0],p[1],p[2],go('perm',i),perms[i]?'':'need',perms[i]?ic('ok'):'')).join('')}<span class="sp"></span>${big('Speicher verbinden',ok?go('swap','connect','Nextcloud'):'aria-disabled="true"','go" style="margin-top:16px')}<p class="soft" style="text-align:center;margin-top:10px">${ok?'Alles Weitere kannst du später erlauben.':'Tippe zuerst auf „Alle Dateien“.'}</p></div>`},
+problems(){const l=Object.entries(R).filter(([k])=>k!=='Conflict'),row=([k,r])=>`<div class="card"><h3>${r[0]}</h3><p style="margin-top:4px">${r[1]}</p>${r[2].length?`<p class="soft" style="margin-top:6px">${r[2].map(b=>b[0]).join(' · ')}</p>`:''}${big('In der App ansehen',go('stage',k),'alt" style="margin-top:10px')}</div>`;return top('Alle Meldungen','Was die App sagt, wenn etwas nicht klappt. Unter jedem Text stehen die Knöpfe.')+`<div class="body"><h3>Du bist dran</h3>${l.filter(e=>!e[1][3]).map(row).join('')}<h3>Löst sich von allein</h3>${l.filter(e=>e[1][3]).map(row).join('')}</div>`},
+outside(){const layers=(h,n,bad)=>`<svg viewBox="0 0 320 ${h}" preserveAspectRatio="none">${[...Array(n)].map((_,i)=>{const y=h*.5+i*h*.5/n;return `<path d="M0,${y}H170C205,${y} 215,${y+h*.17} 243,${y+h*.17}S285,${y} 320,${y}V${h}H0Z" style="fill:${bad===i?'var(--go)':`var(--l${i%4})`}"/>`}).join('')}</svg>`;
+ return `<div class="phone"><div class="row"><button class="ib" ${go('back')} aria-label="Zurück">${ic('back')}</button><b>Außerhalb der App</b></div><h3>Schnelleinstellungen</h3><div class="tiles"><button ${say('Alle Ordner laufen los')}>${ic('home')}<span><b>Syncline</b><br>Alles sicher</span></button><div>${ic('bolt')}<span><b>Akku</b><br>84 %</span></div></div><h3>Benachrichtigungen</h3><div class="note"><div class="row"><b class="sp">Kamera wird hochgeladen</b><span class="soft">64 %</span></div><p class="soft">31 von 48 Dateien, 198 von 310 MB</p><div class="bar" style="margin:10px 0 2px"><i style="width:64%"></i></div><button ${say('Hält an, der nächste Lauf macht weiter')}>Anhalten</button></div><div class="note"><b>Dokumente: Viel würde verschwinden</b><p class="soft">312 von 842 Dateien würden gelöscht. Bisher ist nichts passiert.</p><button ${go('stage','TooManyDeletes')}>Ansehen</button></div><div class="note"><b>Musik ist aktuell</b><p class="soft">11 neu, 1 gelöscht. Kommt leise, ohne Ton.</p></div><h3>Widgets</h3><button class="wid" style="height:150px" ${go('close')} >${layers(150,4)}<b>Alles ist sicher</b></button><div class="two" style="margin-top:12px"><button class="wid" style="height:150px" ${go('close')}>${layers(150,3,0)}<b>Dokumente braucht dich</b></button><button class="wid" style="height:150px" ${say('Kamera läuft los')}>${layers(150,1)}<b>Kamera</b></button></div></div>`},
+scenes(){return top('Was willst du sehen?','Das hier gehört zum Entwurf, nicht zur App.')+`<div class="body"><div><b>Hintergrundbild deines Handys</b>${wallB()}</div>${scenes.map(s=>item('next',s[0],s[1],go(s[2],...(s[3]||[])))).join('')}</div>`}};
+const scenes=[['Der erste Start','Von der Begrüßung bis zum ersten Sync','first'],['Einen Sync laufen lassen','Kamera lädt hoch','flowing'],['Einen Konflikt lösen','Zwei Fassungen, eine Wahl','clash'],['Einen Ordner einrichten','Drei Schritte und eine Vorschau','new'],['Alle Meldungen','Jeder Fehler mit seiner Lösung','push',['problems']],['Alles ist sicher','Der Normalfall','calm'],['Viele Ordner','Neun statt vier','many'],['Außerhalb der App','Benachrichtigung, Kachel, Widgets','push',['outside']],['Technische Details','Für alle, die es genau wissen wollen','push',['tech',3]]];
+
+// ---------- What buttons do
+function run(id){const f=by(id);if(!f||f.st==='run')return;Object.assign(f,{st:'run',why:'',p:0,info:'Vergleicht beide Seiten'});kick=performance.now();refresh();
+ const n=48;clearInterval(f.tm);f.tm=setInterval(()=>{if(by(id)!==f||f.st!=='run')return clearInterval(f.tm);f.p=Math.min(100,f.p+1.500+Math.random()*3);const k=Math.round(n*f.p/100);f.info=`${k} von ${n} Dateien, ${Math.round(k*6.460)} von 310 MB`;
+  for(const e of[stack.at(-1)?.[0]==='folder'&&stack.at(-1)[1][0]===id&&$('ds')])if(e)e.textContent=f.info;if($('t'+id))$('t'+id).textContent=f.info.split(',')[0];if($('p'+id))$('p'+id).textContent=(f.p|0)+' %';
+  if(f.p>=100){clearInterval(f.tm);f.st='ok';f.last='gerade eben';LOG.unshift({f:f.n,d:'Heute',t:new Date().toLocaleTimeString('de',{hour:'numeric',minute:'2-digit'}),by:'Dir',c:[...Array(n)].map((_,i)=>['+',f.dir==='down'?'Handy':'Cloud',`Datei ${i+1}`])});kick=performance.now();const top=stack.at(-1)?.[0];if(!stack.length||top==='folder')refresh(true);else if(tab==='home')home();toast(f.n+' ist aktuell');buzz();if(by(id)?.after){const a=F.find(x=>x.n===f.after);if(a&&a.st==='ok')run(a.id)}}},120)}
+const reset=()=>{F.forEach(f=>clearInterval(f.tm));F=start();stores=['Meine Nextcloud'];perms=[true,true,true];stack=[];only=''};
+const acts={
+say:toast,back,close:()=>shut(),push:(...a)=>push(...a),swap:(...a)=>swap(...a),
+tab(k){stack=[];paint();show(k)},folder:id=>wide()?(stack=[],push('folder',id)):push('folder',id),
+run,again:id=>run(id),halt(id){const f=by(id);f.st='ok';f.last='angehalten';toast('Angehalten. Der nächste Lauf macht weiter');refresh()},
+pause(id){const f=by(id);f.st=f.st==='off'?'ok':'off';stack=[['folder',[id]]];refresh();toast(f.st==='off'?'Pausiert, nichts startet von allein':'Läuft wieder nach Plan')},
+fixed(id,t){const f=by(id);if(f){f.why='';f.st='ok';stack=[['folder',[id]]];run(id)}toast(t)},
+preview:id=>push('preview',id),deletes:id=>push('deletes',id),edit:id=>push('edit',id),tech:id=>push('tech',id),report:()=>push('report'),entry:i=>push('entry',i),store:s=>push('store',s),providers:()=>push('providers'),connect:k=>push('connect',k||'Nextcloud'),relogin:()=>push('connect','Nextcloud'),
+reset(id){const f=by(id);f.why='BaselineUnusable';f.st='need';push('preview',id);toast('Führt beide Seiten zusammen und löscht nichts')},
+approve(id){stack=[['folder',[id]]];run(id)},
+solve(id,t){const f=by(id);f.st='ok';f.why='';f.last='gerade eben';LOG.unshift({f:f.n,d:'Heute',t:'gerade eben',by:'Dir',c:[['~','Beide','Reiseplan.md']],note:'Konflikt gelöst, '+t});shut();toast('Gelöst');buzz()},
+past(n){only=n;stack=[];paint();show('history')},only(n){only=n;show('history')},empty(){empty=!empty;refresh()},
+flag(k){set[k]=!set[k];look();refresh()},
+wall(i){set.wall=true;set.hue=i;look();refresh(true)},
+theme(i){set.theme=i;const r=document.documentElement;i?r.dataset.theme=['','light','dark'][i]:delete r.dataset.theme;refresh()},
+perm(i){if(perms[i])return toast('Schon erlaubt');perms[i]=true;refresh(true);toast('Hier öffnet sich die Seite von Android')},
+new(){N={...base(),step:0,store:stores.at(-1),keep:true};push('wizard')},
+preset(){Object.assign(N,{n:'Kamera',loc:'DCIM/Camera',rem:'Fotos/Handy',dir:'up',when:0,del:false,step:3});paint()},
+pick(k,v){N[k]=v;paint(false,true)},
+opt(k,p,v){const o=target(k);o[p]=v===undefined?!o[p]:v;if(k==='N')N.adv=N.step===2&&!['del','every'].includes(p);else o.next='';paint(false,true)},
+enter(x){stack.at(-1)[1][1].push(x);paint()},
+take(side,p){stack.pop();const s=stack.at(-1),o=s[0]==='edit'?by(s[1][0]):N;o[side==='Handy'?'loc':'rem']=p;if(o===N&&side==='Handy')N.n=p.split('/').pop();else if(o!==N)o.changed=true;paint()},
+next(){if(N.step<3){N.step++;return paint()}const id=Math.max(0,...F.map(f=>f.id))+1;F.push({...N,id,n:N.n||'Neuer Ordner',size:'214 Dateien, 1,4 GB',next:''});tab='home';shut();setTimeout(()=>run(id),calm()?50:450)},
+saved(id){const f=by(id);stack=[['folder',[id]]];if(f.changed){f.changed=false;f.st='need';f.why='NeedsPreview'}refresh();toast('Gespeichert')},
+removed(id){F=F.filter(f=>f.id!==id);shut();toast('Sync gelöscht. Deine Dateien sind noch da')},
+joined(k){const n=k==='Nextcloud'?'Meine Nextcloud':'Mein '+k,neu=!stores.includes(n);if(neu)stores.push(n);F.forEach(f=>{if(f.why==='LoginRejected'){f.st='ok';f.why=''}});stack=[];if(neu){acts.new()}else{shut()}toast('Verbunden')},
+drop(s){stores=stores.filter(x=>x!==s);shut();toast('Entfernt')},
+copy(){const t=[...$('detail').querySelectorAll('pre')].map(p=>p.textContent).join('\n\n');navigator.clipboard.writeText(t).then(()=>toast('Kopiert'),()=>toast('Kopieren hat nicht geklappt'))},
+// Scenes of the draft
+scenes:()=>push('scenes'),first(){reset();F=[];stores=[];perms=[false,false,false];show('home');push('welcome')},
+flowing(){reset();by(2).st='ok';by(2).why='';paint();show('home');run(1)},clash(){reset();paint();show('home');push('conflict',2)},
+calm(){reset();by(2).st='ok';by(2).why='';paint();show('home')},
+many(){reset();['Rezepte','Bücher','Scans','Hörbücher','Projekte'].forEach((n,i)=>F.push({...base(),id:10+i,n,dir:['both','down','up','down','both'][i],when:1,loc:n,rem:n,last:`vor ${i*3+5} Min.`,size:`${(i+2)*37} Dateien`}));Object.assign(F[6],{st:'wait',why:'Wifi'});Object.assign(F[7],{st:'off'});paint();show('home')},
+stage(k){reset();const f=by(2);f.why=k;f.st=R[k][3]?'wait':'need';paint();show('home');push('folder',2)},
+tablet(){document.body.classList.toggle('wide');stack=[];show('home');paint()}};
+let from=null;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(!b)return;const a=JSON.parse(b.dataset.arg||'[]'),side=b.closest('#side')&&b.dataset.do!=='wall';from=side?null:b.getBoundingClientRect();
+ if(side||stack.at(-1)?.[0]==='scenes'&&!['back','wall'].includes(b.dataset.do)){stack=[];$('detail').hidden=true;if(b.dataset.do==='push'||b.dataset.do==='new'){reset();show('home')}}
+ acts[b.dataset.do]?.(...a)});
+document.addEventListener('input',e=>{const d=e.target.dataset;if(!d.bind)return;target(d.key==='N'?'N':+d.key)[d.bind]=d.bind==='limit'?+e.target.value:e.target.value;if(d.bind==='limit')$('limv').textContent=e.target.value});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')back()});
+$('scenes').innerHTML=scenes.map(s=>`<button ${go(s[2],...(s[3]||[]))}>${s[0]}</button>`).join('')+`<button ${go('tablet')}>Handy oder Tablet</button>`;
+const ro=new ResizeObserver(()=>{if(tab==='home'){size();draw(performance.now())}});ro.observe($('strata'));
+look();show('home');requestAnimationFrame(loop);
 }
 </script>
 </body>
