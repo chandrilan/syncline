@@ -292,10 +292,10 @@ if [ "$sdk" -ge 37 ]; then
   say "The home network with and without permission"
   # 10.0.2.2 is this computer as the emulator sees it, a private address like that of a Nextcloud at home.
   lib="$("$adb" shell pm path $pkg | head -1 | tr -d '\r' | sed 's/^package://; s,/[^/]*$,,')/lib/x86_64/librclone.so"
-  # $1 the address. An answer about the login means that it was reached.
+  # $1 the address. Any answer of the server, also a refusal, means that it was reached.
   lan() {
     "$adb" shell run-as $pkg sh -c "'TMPDIR=cache $lib lsd :webdav: --webdav-url http://$1:8080/remote.php/dav \
-      --config /dev/null --retries 1 --low-level-retries 1 --contimeout 10s'" 2>&1 | tail -1 | grep -oE '(401|dial tcp).*' || echo "no answer"
+      --config /dev/null --retries 1 --low-level-retries 1 --contimeout 10s'" 2>&1 | grep -oE '([45][0-9][0-9] [A-Z][a-z]+|dial tcp.*)' | tail -1 | grep . || echo "no answer"
   }
   for change in revoke grant; do
     "$adb" shell pm $change $pkg android.permission.ACCESS_LOCAL_NETWORK || true
