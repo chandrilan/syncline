@@ -59,17 +59,21 @@ internal class SyncState(root: Path, task: SyncTask) {
     /**
      * Makes sure that a run which is cut off can go back to the last common state, and goes back to it after such
      * a run. bisync alone would lose the state if that happens in the second run, and a preview would not find it.
+     *
+     * That also goes for a run that was asked to stop. bisync then stores lists that can miss files whose deletion
+     * it had not carried out yet, and the next run would take them for new ones and bring them back.
      */
     fun recover(now: Instant) {
         val lock = files(LOCK).firstOrNull()
         when {
-            lock == null -> if (pair(LIST) != null) copyLists(LIST, OLD_LIST) else if (pair(OLD_LIST) != null) copyLists(OLD_LIST, LIST)
-            isValid(lock, now) -> Unit
-            else -> {
+            lock != null && isValid(lock, now) -> Unit
+            lock != null || unfinished -> {
                 // The run did not finish, so its lists may describe changes that never happened.
                 if (pair(OLD_LIST) != null) copyLists(OLD_LIST, LIST) else files(LIST).forEach { it.deleteExisting() }
-                lock.deleteExisting()
+                lock?.deleteExisting()
             }
+            pair(LIST) != null -> copyLists(LIST, OLD_LIST)
+            pair(OLD_LIST) != null -> copyLists(OLD_LIST, LIST)
         }
     }
 
@@ -104,7 +108,7 @@ internal class SyncState(root: Path, task: SyncTask) {
     @OptIn(ExperimentalPathApi::class)
     fun forgetBaseline() = workDir.deleteRecursively()
 
-    /** Stays behind if the app is killed during a run. */
+    /** Set while a run is at work. Stays behind if it fails, is stopped or dies with the app. */
     var unfinished: Boolean
         get() = unfinishedMark.exists()
         set(value) {

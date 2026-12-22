@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
+import org.junit.jupiter.params.provider.ValueSource
 import kotlin.concurrent.thread
 import kotlin.random.Random
 
@@ -101,6 +102,35 @@ class InterruptionTest {
         world.syncDone(mode.of(world))
         world.check()
     }
+
+    /**
+     * Found by the random test: stopped while it works on one side, bisync forgets the files that it was still going
+     * to delete on the other. The next run then took them for new ones and brought them back.
+     * It takes a conflict (d7) for that to happen.
+     */
+    @ParameterizedTest
+    @ValueSource(longs = [0, 100, 200, 300, 500, 1000])
+    fun `S5 deleted files do not come back after a cancelled run`(wait: Long) =
+        World(environment = mapOf("RCLONE_TPSLIMIT" to "8", "RCLONE_TPSLIMIT_BURST" to "1")).use { world ->
+            val files = (1..8).map { "d$it/f" to "v$it" }.toTypedArray()
+            world.put(Local, *files)
+            world.syncDone(world.twoWay)
+            world.delete(Local, "d1/f", "d2/f")
+            world.delete(Remote, "d3/f")
+            world.put(Local, "d5/f" to "changed", "d7/f" to "here", "new here" to "n")
+            world.put(Remote, "d6/f" to "changed", "d7/f" to "there", "new there" to "n")
+            val before = world.logSize
+            runBlocking(Dispatchers.IO) {
+                val job = launch { world.engine.sync(world.task(world.twoWay)) }
+                world.awaitLog("Do queued copies to", after = before)
+                delay(wait)
+                job.cancelAndJoin()
+            }
+            world.syncDone(world.twoWay)
+            val left = world.assertSame()
+            assertEquals(emptySet<String>(), left.keys.intersect(setOf("d1/f", "d2/f", "d3/f"))) { world.log() }
+            assertTrue(left.values.containsAll(listOf("v4", "v8", "here", "there"))) { "$left\n" + world.log() }
+        }
 
     @Test
     fun `S5 a killed first run is made up for`() = World(environment = slowly).use { world ->

@@ -248,6 +248,17 @@ class World(storage: String = "nextcloud", environment: Map<String, String> = em
         }
     }
 
+    val logSize: Int get() = synchronized(logs) { logs.size }
+
+    /** Waits until rclone says [text], in a line after the first [after] ones. */
+    fun awaitLog(text: String, after: Int) {
+        val end = System.nanoTime() + 60_000_000_000
+        while (synchronized(logs) { logs.drop(after).none { text in it } }) {
+            check(System.nanoTime() < end) { "rclone never said '$text'\n" + log() }
+            Thread.sleep(5)
+        }
+    }
+
     /** Waits until a real run is busy with a large file. */
     fun awaitTransfer() {
         val end = System.nanoTime() + 60_000_000_000

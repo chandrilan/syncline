@@ -78,6 +78,20 @@ class SyncStateTest {
     }
 
     @Test
+    fun `after a stopped run the lists of the run before count, however often it is stopped`() {
+        for (n in 1..2) { write("x.path$n.lst", entries = 5); write("x.path$n.lst-old", entries = 4) }
+        state.unfinished = true
+        repeat(2) {
+            state.recover(now)
+            assertEquals(listOf(4, 4, 4, 4), listOf("x.path1.lst", "x.path2.lst", "x.path1.lst-old", "x.path2.lst-old").map(::count))
+            write("x.path1.lst", entries = 5)
+        }
+        state.unfinished = false
+        state.recover(now)
+        assertEquals(5, count("x.path1.lst-old"))
+    }
+
+    @Test
     fun `a killed first run starts over`() {
         for (n in 1..2) write("x.path$n.lst")
         lock("cut o").writeText("""{"Session":"x","TimeExp""")
