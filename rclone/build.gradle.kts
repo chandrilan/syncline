@@ -54,6 +54,7 @@ abstract class BuildRclone @Inject constructor(private val exec: ExecOperations)
     /**
      * rclone 1.76.1 takes the files of a destination folder that it cannot list for missing ones and overwrites
      * them without a copy in the backup folder. This makes a copy of rclone's source without that error.
+     * Reported as https://github.com/rclone/rclone/issues/10704, remove this once it is fixed there.
      *
      * @return a go.mod that uses the copy
      */
