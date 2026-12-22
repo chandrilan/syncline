@@ -11,6 +11,7 @@ import io.github.chandrilan.syncline.rclone.AndroidProcessSignals
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -43,12 +44,15 @@ class RcloneTest {
     }
 
     @Test
-    fun findsTheProcessId() {
+    fun findsTheProcessId() = runBlocking {
         val process = ProcessBuilder("sleep", "60").start()
         try {
             val pid = AndroidProcessSignals.pidOf(process)
             assertNotNull(process.toString(), pid)
-            assertEquals("sleep", File("/proc/$pid/cmdline").readText().substringBefore('\u0000'))
+            // The name is empty until the new process has loaded its program.
+            val cmdline = File("/proc/$pid/cmdline")
+            withTimeout(10_000) { while (cmdline.readText().isEmpty()) delay(10) }
+            assertEquals("sleep", cmdline.readText().substringBefore('\u0000'))
         } finally {
             process.destroyForcibly()
         }
