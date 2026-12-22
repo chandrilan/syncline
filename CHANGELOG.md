@@ -1,10 +1,12 @@
 # Changelog
 
-Versioning: `MAJOR.MINOR.PATCH`. While the major version is 0, anything may change.
+The format follows [Keep a Changelog](https://keepachangelog.com), the versions follow [Semantic Versioning](https://semver.org).
+While the major version is 0, anything may change.
 A release is the git tag `v<version>`; its notes are the matching section below.
-New features raise MINOR, fixes only raise PATCH.
 
 ## Unreleased
+
+### Changed
 
 - The code of the rewritten app is licensed under AGPL-3.0-or-later. Inherited code, including 0.1.x, stays GPL-3.0-or-later or MIT.
 - A new interface, written from scratch. The start page answers one question: is everything safe? It takes its colors
@@ -21,7 +23,7 @@ New features raise MINOR, fixes only raise PATCH.
 - Live progress in the notification, a widget and a tile for the quick settings.
 - Pause a sync, or let one start after another.
 
-## 0.1.0
+## 0.1.0 - 2026-12-17
 
 First release of Syncline, a fork of Round Sync that aims at reliable two-way sync
 (rclone bisync) with Nextcloud and WebDAV.

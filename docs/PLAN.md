@@ -215,7 +215,7 @@ Nextcloud 35.0.4 im Container, rclone 1.76.1. Alles hier hat einen automatischen
 | Beim Wechsel zwischen WLAN und Mobilfunk enden Verbindungen mit eigenen Meldungen. Unbekannte Meldungen galten nicht als Netzfehler | Liste ergänzt. Dazu wiederholt die App geplante Läufe auch nach unbekannten Fehlern zweimal |
 | „403 Forbidden“ heißt bei Nextcloud meist: dieser Ordner ist schreibgeschützt | Gilt nicht mehr als abgelehnte Anmeldung. Sonst hielte eine einzige Freigabe alle Syncs dieses Servers an |
 | Bei SMB und S3 besteht die oberste Ebene aus Freigaben oder Buckets | Der Sicherungsordner liegt dort in der Freigabe. Kein Sync nimmt Ordner namens `.syncline-backup` mit |
-| Android begrenzt den Speicher von Apps, nicht den von rclone. Der erste Test dazu setzte die Grenze gar nicht und bewies nichts | Der Test begrenzt jetzt die App und schlägt fehl, wenn die Grenze nicht wirkt |
+| Android 17 begrenzt den Speicher von Apps. Darüber bremst es sie erst und beendet sie nur, wenn das nicht reicht. Die ersten Tests dazu bewiesen nichts: Die Grenze war nicht gesetzt, oder die Erwartung war falsch | rclone braucht rund 120 MB, erlaubt sind im Hintergrund etwa 1000. Der Test verlangt, dass die Grenze überschritten wird und der Lauf trotzdem fertig wird |
 | Ohne Netz versucht rclone es über vier Minuten weiter | Weniger Wiederholungen, Ende nach rund einer Minute. Der nächste Lauf holt alles nach |
 | Beim ersten beidseitigen Lauf wird bei gleichem Namen die ältere Fassung überschrieben | Sicherungsordner sind für beidseitige Syncs Pflicht |
 | Einseitige Läufe, die löschen dürfen, kennen keine Löschgrenze in Prozent | Vor jedem solchen Lauf plant ein Probelauf die Löschungen. Erlaubt ist danach höchstens die geplante Zahl |

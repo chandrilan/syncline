@@ -262,12 +262,14 @@ if [ "$sdk" -ge 35 ]; then
   say "PASSED: the time limit did not lose anything"
 fi
 
-# Android 17 limits the memory of apps. rclone is no app of its own, so the limit is that of the app that started it.
+# Android 17 limits the memory of an app and of what it starts. Over the limit it first swaps and slows the app down,
+# and only kills it if that is not enough. Either way the run has to be finished.
 if [ "$sdk" -ge 37 ]; then
   say "The app over its memory limit"
   "$adb" shell am memory-limiter status || true
   make_files memory 900
   "$adb" push "$work/memory/." $folder > /dev/null
+  "$adb" logcat -c
   run=$(app --es cmd run --el id "$task")
   await "^$run Manual Running null [0-9]+ [1-9][0-9]+$" 180 2
   # SELinux forbids kill -0, even through run-as.
@@ -275,14 +277,16 @@ if [ "$sdk" -ge 37 ]; then
   main=$("$adb" shell pidof $pkg | tr -d '\r')
   child=$("$adb" shell pidof librclone.so | tr -d '\r')
   [ "$(alive "$main") $(alive "$child")" = "yes yes" ] || fail "app $main and rclone $child should both be at work"
-  limit=$("$adb" shell am memory-limiter manual "$main" 8 2>&1 || true)
-  echo "limit for $main: $limit"
-  if echo "$limit" | grep -qi error; then fail "the memory limit was not set, so this proves nothing"; fi
+  uid=$("$adb" shell stat -c %u "/proc/$main" | tr -d '\r')
+  # For app and rclone together, which not every build of Android 17 knows, and for the app alone.
+  echo "limit for both: $("$adb" shell am memory-limiter manual -u "$uid" 100MB 2>&1 | head -1)"
+  echo "limit for the app: $("$adb" shell am memory-limiter manual "$main" 8 2>&1 | head -1)"
   sleep 10
-  echo "MEASURED 10 s after a limit of 8 MB: app alive $(alive "$main"), rclone alive $(alive "$child")"
-  [ "$(alive "$main")" = no ] || fail "the memory limit did nothing, so this proves nothing"
+  echo "MEASURED 10 s after the limits: app alive $(alive "$main"), rclone alive $(alive "$child")"
+  "$adb" logcat -d | grep "MemoryLimiter: onLimitExceeded.*uid=$uid" || fail "the app never went over the limit, so this proves nothing"
   await_files 900 "^$run Manual Succeeded"
   same || fail "not equal after the memory limit: $(tail -20 "$work/check.log")"
+  "$adb" shell am memory-limiter manual -u "$uid" none > /dev/null 2>&1 || true
   say "PASSED: a memory limit did not lose anything"
 
   say "The home network with and without permission"
