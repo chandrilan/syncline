@@ -224,28 +224,47 @@ if [ "$sdk" -ge 35 ]; then
   "$adb" logcat -c
   plan_visible false
   await "Schedule Succeeded" 900 15
-  "$adb" logcat -d | grep -iE "timed out|time limit|onTimeout|FGS_TIMEOUT|Interrupted" | head -10
+  "$adb" logcat -d > "$work/limit.log"
+  grep -m1 "FGS (dataSync) timed out" "$work/limit.log" || fail "the time limit was never reached, so this proves nothing"
   same || fail "not equal after the time limit: $(tail -20 "$work/check.log")"
   "$adb" shell device_config delete activity_manager data_sync_fgs_timeout_duration > /dev/null
   say "PASSED: the time limit did not lose anything"
 fi
 
-# Android 17 limits the memory of apps. What happens when rclone is over its limit?
+# Android 17 limits the memory of apps. rclone is no app of its own, so the limit is that of the app that started it.
 if [ "$sdk" -ge 37 ]; then
-  say "rclone over a memory limit"
+  say "The app over its memory limit"
   "$adb" shell am memory-limiter status || true
-  make_files memory 500
+  make_files memory 900
   "$adb" push "$work/memory/." $folder > /dev/null
   run=$(app --es cmd run --el id "$task")
   await "^$run Manual Running null [0-9]+ [1-9][0-9]+$" 180 2
-  pid=$("$adb" shell pidof librclone.so | tr -d '\r')
-  "$adb" shell am memory-limiter manual "$pid" 8 || true
+  # Only the user of the app may look at its processes with kill, so it is asked through run-as.
+  alive() { "$adb" shell run-as $pkg sh -c "'kill -0 $1 2> /dev/null && echo yes || echo no'" | tr -d '\r'; }
+  main=$("$adb" shell pidof $pkg | tr -d '\r')
+  child=$("$adb" shell pidof librclone.so | tr -d '\r')
+  [ "$(alive "$main") $(alive "$child")" = "yes yes" ] || fail "app $main and rclone $child should both be at work"
+  limit=$("$adb" shell am memory-limiter manual "$main" 8 2>&1 || true)
+  echo "limit for $main: $limit"
+  if echo "$limit" | grep -qi error; then fail "the memory limit was not set, so this proves nothing"; fi
   sleep 10
-  echo "MEASURED with a limit of 8 MB rclone $("$adb" shell "kill -0 $pid 2> /dev/null && echo survived || echo ended")"
-  "$adb" shell am memory-limiter manual "$pid" none 2> /dev/null || true
+  echo "MEASURED 10 s after a limit of 8 MB: app alive $(alive "$main"), rclone alive $(alive "$child")"
+  [ "$(alive "$main")" = no ] || fail "the memory limit did nothing, so this proves nothing"
   await "^$run Manual Succeeded" 900 15
   same || fail "not equal after the memory limit: $(tail -20 "$work/check.log")"
   say "PASSED: a memory limit did not lose anything"
+
+  say "The home network with and without permission"
+  # 10.0.2.2 is this computer as the emulator sees it, a private address like that of a Nextcloud at home.
+  lib="$("$adb" shell pm path $pkg | head -1 | tr -d '\r' | sed 's/^package://; s,/[^/]*$,,')/lib/x86_64/librclone.so"
+  lan() {
+    "$adb" shell run-as $pkg sh -c "'TMPDIR=cache $lib lsd :webdav: --webdav-url http://10.0.2.2:8080/remote.php/dav \
+      --config /dev/null --retries 1 --low-level-retries 1 --contimeout 10s'" 2>&1 | tail -1
+  }
+  for change in revoke grant; do
+    "$adb" shell pm $change $pkg android.permission.ACCESS_LOCAL_NETWORK || true
+    echo "MEASURED home network after $change: $(lan)"
+  done
 fi
 
 say "Without network the run waits"
