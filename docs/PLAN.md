@@ -13,7 +13,7 @@ Stand: 22.12.2026 · veröffentlicht: 0.1.0
 | | Etappe | Was du danach hast | Version | Arbeit | Erledigt |
 |:-:|---|---|---|---|---|
 | ✅ | **1. Fundament** | Eigene, schlanke App, die sich installieren lässt | 0.1.0 | 🟦🟦🟦 | 4 von 4 |
-| 🔨 | **2. Neuer Motor** | Bewiesen: Der Sync verliert nichts | intern | 🟦🟦🟦 | 1 von 6 |
+| 🔨 | **2. Neuer Motor** | Bewiesen: Der Sync verliert nichts | intern | 🟦🟦🟦 | 2 von 6 |
 | ⬜ | **3. Neuer Android-Teil** | Läuft pünktlich im Hintergrund, übersteht Abbruch und Neustart | intern | 🟦🟦🟦 | 0 von 7 |
 | ⬜ | **4. Neue Oberfläche** | Eine richtig schicke, einfache App, in der alles bedienbar ist. Der alte Code ist weg | 0.5 | 🟦🟦🟦 | 0 von 11 |
 | ⬜ | **5. Probebetrieb** | 🏁 **Daily Driver** | 0.9 | 🟦🟦 + 2 Wochen | 0 von 4 |
@@ -42,9 +42,9 @@ Reines Kotlin ohne Android. Läuft und testet sich auf jedem Rechner.
 | | Aufgabe | Was es bedeutet | Arbeit |
 |:-:|---|---|---|
 | ✅ | Neues Projektgerüst | Aktuelle Bauwerkzeuge, Module `engine` und neue `app` neben dem alten Code | 🟦🟦 |
-| 🔨 | Bau-Skript für rclone neu | Kurz, reproduzierbar, bricht bei falscher Go-Version ab (Abschnitt 5) | 🟦 |
-| ⬜ | Eine einzige rclone-Schnittstelle | Baut Befehle, startet und stoppt rclone, liest dessen Meldungen | 🟦🟦 |
-| ⬜ | Regeln: Darf dieser Lauf starten, darf er löschen? | Für alle Betriebsarten, nicht nur für Bisync | 🟦🟦 |
+| ✅ | Bau-Skript für rclone neu | Kurz, reproduzierbar, bricht bei falscher Go-Version ab (Abschnitt 5) | 🟦 |
+| 🔨 | Eine einzige rclone-Schnittstelle | Baut Befehle, startet und stoppt rclone, liest dessen Meldungen | 🟦🟦 |
+| 🔨 | Regeln: Darf dieser Lauf starten, darf er löschen? | Für alle Betriebsarten, nicht nur für Bisync | 🟦🟦 |
 | ⬜ | Prüfungen S1 bis S10 gegen eine echte Nextcloud | Bei jeder Änderung automatisch (Abschnitt 6) | 🟦🟦 |
 | ⬜ | Zufallstest | Verändert wahllos beide Seiten und prüft, dass kein Inhalt verschwindet | 🟦🟦 |
 
