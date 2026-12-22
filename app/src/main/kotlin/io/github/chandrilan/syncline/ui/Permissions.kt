@@ -1,0 +1,62 @@
+package io.github.chandrilan.syncline.ui
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.NotificationManager
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Environment
+import android.os.PowerManager
+import android.provider.Settings
+import androidx.core.net.toUri
+import io.github.chandrilan.syncline.ui.more.Permission
+import java.net.Inet6Address
+import java.net.InetAddress
+import java.net.UnknownHostException
+
+/** What Android allows right now. The user can change it at any time. */
+fun granted(context: Context): Set<Permission> = setOfNotNull(
+    Permission.Files.takeIf { Environment.isExternalStorageManager() },
+    Permission.Notifications.takeIf { context.getSystemService(NotificationManager::class.java).areNotificationsEnabled() },
+    Permission.Battery.takeIf { context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName) },
+)
+
+/** The page of Android where [permission] is given or taken back. */
+// Meant for Google Play, which this app is not made for. A backup tool that Android stops halfway is of no use.
+@SuppressLint("BatteryLife")
+fun Context.openPermission(permission: Permission, isGranted: Boolean) {
+    val self = "package:$packageName".toUri()
+    val page = when (permission) {
+        Permission.Files -> Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, self)
+        Permission.Notifications -> Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+        Permission.Battery -> if (isGranted) Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS) else Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, self)
+    }
+    try {
+        startActivity(page)
+    } catch (_: ActivityNotFoundException) {
+        // Some phones leave these pages out.
+        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, self))
+    }
+}
+
+/** Whether Android has to be asked before the app may reach [host], which is so for the home network from Android 17 on. */
+fun Context.needsLocalNetwork(host: String?): Boolean =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN && host != null &&
+        checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED && isAtHome(host)
+
+/** Looks the name up, so not on the main thread. */
+fun isAtHome(host: String): Boolean {
+    val name = host.trim('[', ']')
+    if (name.endsWith(".local", ignoreCase = true) || '.' !in name && ':' !in name) return true
+    return try {
+        InetAddress.getAllByName(name).any { address ->
+            val unique = address is Inet6Address && (address.address[0].toInt() and 0xfe) == 0xfc
+            address.isSiteLocalAddress || address.isLinkLocalAddress || unique
+        }
+    } catch (_: UnknownHostException) {
+        false
+    }
+}

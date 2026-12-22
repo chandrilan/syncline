@@ -1,0 +1,77 @@
+package io.github.chandrilan.syncline.storage
+
+import io.github.chandrilan.syncline.engine.Problem
+import io.github.chandrilan.syncline.engine.storage.NextcloudLogin
+import io.github.chandrilan.syncline.engine.storage.Storage
+import io.github.chandrilan.syncline.state.StorageForm
+import io.github.chandrilan.syncline.sync.asReason
+import io.github.chandrilan.syncline.ui.storage.Connecting
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import java.io.IOException
+
+/** The login that is going on. Lives longer than the screen, because the browser is in front of it for a while. */
+class Logins(
+    private val scope: CoroutineScope, private val store: ConfigStore, private val connector: Connector, private val login: NextcloudLogin,
+    /** What a Nextcloud is called, by its server. */
+    private val title: (host: String?) -> String,
+) {
+    private val current = MutableStateFlow<Connecting>(Connecting.Idle)
+    val state: StateFlow<Connecting> get() = current
+    private var job: Job? = null
+    private var page: String? = null
+
+    fun reset() {
+        job?.cancel()
+        page = null
+        current.value = Connecting.Idle
+    }
+
+    /**
+     * @param open opens an address in the browser, or returns false if there is none
+     * @param replaces the storage that gets a new login
+     */
+    fun nextcloud(address: String, replaces: String?, open: (String) -> Boolean) {
+        // The user came back without having agreed.
+        page?.takeIf { current.value == Connecting.Browser }?.let { open(it); return }
+        reset()
+        job = scope.launch {
+            val started = try {
+                login.start(address)
+            } catch (_: IOException) {
+                current.value = Connecting.NoNextcloud
+                return@launch
+            }
+            page = started.page
+            current.value = Connecting.Browser
+            if (!open(started.page)) {
+                current.value = Connecting.NoBrowser
+                return@launch
+            }
+            val account = login.await(started)
+            val fresh = NextcloudLogin.storage("new", account)
+            store(fresh, replaces, title(StorageForm.host(fresh.options)))
+        }
+    }
+
+    fun form(storage: Storage, replaces: String?) {
+        reset()
+        job = scope.launch { store(storage, replaces, StorageForm.host(storage.options)) }
+    }
+
+    /** @param title for a new storage. One that is replaced keeps its name and title. */
+    private suspend fun store(login: Storage, replaces: String?, title: String?) {
+        current.value = Connecting.Testing
+        val old = replaces?.let { store.config.value[it] }
+        val wish = title ?: login.type
+        val storage = login.copy(name = old?.name ?: store.config.value.freeName(wish)).titled(old?.title ?: wish)
+        val problem = connector.connect(storage, StorageForm::isSameAccount)
+        current.value = when (problem) {
+            null -> Connecting.Done(storage.name)
+            else -> Connecting.Failed(problem.asReason(), (problem as? Problem.Other)?.message?.ifBlank { null })
+        }
+    }
+}

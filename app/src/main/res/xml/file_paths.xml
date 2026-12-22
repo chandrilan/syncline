@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Versions of a file in a conflict, for other apps to show, and the error report. Every file is only shared on a tap. -->
+<paths xmlns:tools="http://schemas.android.com/tools">
+    <external-path name="phone" path="." />
+    <!-- SD cards have no name of their own here. -->
+    <root-path name="cards" path="storage/" tools:ignore="ExposedRootPath" />
+    <cache-path name="reports" path="reports/" />
+</paths>
