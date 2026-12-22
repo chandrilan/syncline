@@ -177,15 +177,16 @@ await "^$run Manual Succeeded" 900 15
 same || fail "not equal after losing the server: $(tail -20 "$work/check.log")"
 say "PASSED: a lost connection was made up for"
 
-say "A run for Wi-Fi only stops when the Wi-Fi counts as metered"
+say "A run for Wi-Fi only stops when only mobile data is left"
 make_files metered 900
 "$adb" push "$work/metered/." $folder > /dev/null
 plan_visible true
-"$adb" shell cmd netpolicy set metered-network AndroidWifi true
+"$adb" shell svc data enable
+"$adb" shell cmd wifi set-wifi-enabled disabled
 await "Schedule (Interrupted|Waiting)" 120 3
-"$adb" shell cmd netpolicy set metered-network AndroidWifi false
+"$adb" shell cmd wifi set-wifi-enabled enabled
 await "Schedule Succeeded" 900 15
-same || fail "not equal after the metered Wi-Fi: $(tail -20 "$work/check.log")"
+same || fail "not equal after the run without Wi-Fi: $(tail -20 "$work/check.log")"
 say "PASSED: Wi-Fi only holds during a run"
 
 sdk=$("$adb" shell getprop ro.build.version.sdk | tr -d '\r')
