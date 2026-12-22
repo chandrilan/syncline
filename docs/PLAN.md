@@ -8,13 +8,13 @@ Stand: 22.12.2026 · veröffentlicht: 0.1.0
 
 ## 1. Wo stehen wir?
 
-**1 von 6 Etappen geschafft.** Gerade in Arbeit: der neue Motor. Der klickbare Entwurf der Oberfläche läuft parallel.
+**2 von 6 Etappen geschafft.** Als Nächstes: der neue Android-Teil. Der klickbare Entwurf der Oberfläche läuft parallel.
 
 | | Etappe | Was du danach hast | Version | Arbeit | Erledigt |
 |:-:|---|---|---|---|---|
 | ✅ | **1. Fundament** | Eigene, schlanke App, die sich installieren lässt | 0.1.0 | 🟦🟦🟦 | 4 von 4 |
-| 🔨 | **2. Neuer Motor** | Bewiesen: Der Sync verliert nichts | intern | 🟦🟦🟦 | 2 von 6 |
-| ⬜ | **3. Neuer Android-Teil** | Läuft pünktlich im Hintergrund, übersteht Abbruch und Neustart | intern | 🟦🟦🟦 | 0 von 7 |
+| ✅ | **2. Neuer Motor** | Bewiesen: Der Sync verliert nichts | intern | 🟦🟦🟦 | 6 von 6 |
+| 👉 | **3. Neuer Android-Teil** | Läuft pünktlich im Hintergrund, übersteht Abbruch und Neustart | intern | 🟦🟦🟦 | 0 von 7 |
 | ⬜ | **4. Neue Oberfläche** | Eine richtig schicke, einfache App, in der alles bedienbar ist. Der alte Code ist weg | 0.5 | 🟦🟦🟦 | 0 von 11 |
 | ⬜ | **5. Probebetrieb** | 🏁 **Daily Driver** | 0.9 | 🟦🟦 + 2 Wochen | 0 von 4 |
 | ⬜ | **6. Feinschliff** | Fertige App, auch für andere | 1.0 | 🟦🟦 | 0 von 6 |
@@ -35,7 +35,7 @@ Stand: 22.12.2026 · veröffentlicht: 0.1.0
 | ✅ | Beidseitiger Sync (Bisync) als erste, unbewiesene Fassung | 🟦🟦🟦 |
 | ✅ | Automatischer Bau und Release | 🟦🟦 |
 
-### 🔨 Etappe 2: Neuer Motor
+### ✅ Etappe 2: Neuer Motor
 
 Reines Kotlin ohne Android. Läuft und testet sich auf jedem Rechner.
 
@@ -43,14 +43,16 @@ Reines Kotlin ohne Android. Läuft und testet sich auf jedem Rechner.
 |:-:|---|---|---|
 | ✅ | Neues Projektgerüst | Aktuelle Bauwerkzeuge, Module `engine` und neue `app` neben dem alten Code | 🟦🟦 |
 | ✅ | Bau-Skript für rclone neu | Kurz, reproduzierbar, bricht bei falscher Go-Version ab (Abschnitt 5) | 🟦 |
-| 🔨 | Eine einzige rclone-Schnittstelle | Baut Befehle, startet und stoppt rclone, liest dessen Meldungen | 🟦🟦 |
-| 🔨 | Regeln: Darf dieser Lauf starten, darf er löschen? | Für alle Betriebsarten, nicht nur für Bisync | 🟦🟦 |
-| 🔨 | Prüfungen S1 bis S10 gegen eine echte Nextcloud | Bei jeder Änderung automatisch (Abschnitt 6) | 🟦🟦 |
-| 🔨 | Zufallstest | Verändert wahllos beide Seiten und prüft, dass kein Inhalt verschwindet | 🟦🟦 |
+| ✅ | Eine einzige rclone-Schnittstelle | Baut Befehle, startet und stoppt rclone, liest dessen Meldungen | 🟦🟦 |
+| ✅ | Regeln: Darf dieser Lauf starten, darf er löschen? | Für alle Betriebsarten, nicht nur für Bisync | 🟦🟦 |
+| ✅ | Prüfungen S1 bis S10 gegen eine echte Nextcloud | Bei jeder Änderung automatisch (Abschnitt 6) | 🟦🟦 |
+| ✅ | Zufallstest | Verändert wahllos beide Seiten und prüft, dass kein Inhalt verschwindet | 🟦🟦 |
 
 **Fertig, wenn:** Alle Prüfungen und der Zufallstest sind gegen Nextcloud grün, und die Laufzeit mit 10.000 Dateien ist gemessen.
 
-### ⬜ Etappe 3: Neuer Android-Teil
+**Nachweis (22.12.2026):** 140 Prüfungen und 8 Zufallsfälle grün bei jedem Push, 60 von 60 Zufallsfällen im Nachtlauf. Gegenprobe: Ein absichtlich eingebauter Fehler wird gefunden, und sein Startwert wiederholt ihn. Laufzeiten in Abschnitt 5.
+
+### 👉 Etappe 3: Neuer Android-Teil
 
 | | Aufgabe | Was es bedeutet | Arbeit |
 |:-:|---|---|---|
