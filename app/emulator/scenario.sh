@@ -53,9 +53,9 @@ await() {
   done
 }
 
-# Waits until the planned run has brought everything to the server. Only looks at the folders: a question to the app
+# Waits until the run has brought everything to the server. Only looks at the folders: a question to the app
 # wakes it, WorkManager then starts the run on its own, and Android 15 takes the network away from an app that is
-# awake for no reason of Android's. $1 seconds.
+# awake for no reason of Android's. $1 seconds, $2 how the run then looks, see await.
 await_files() {
   end=$(($(date +%s) + $1))
   while :; do
@@ -68,7 +68,7 @@ await_files() {
     fi
     sleep 20
   done
-  await "Schedule Succeeded" 300 15
+  await "$2" 300 15
 }
 
 # Both sides hold the same files with the same content.
@@ -200,7 +200,7 @@ network disable
 await "^$run Manual (Waiting|Interrupted)" 300 3
 network enable
 connect
-await "^$run Manual Succeeded" 900 15
+await_files 900 "^$run Manual Succeeded"
 same || fail "not equal after losing the server: $(tail -20 "$work/check.log")"
 say "PASSED: a lost connection was made up for"
 
@@ -212,7 +212,7 @@ plan_visible true
 "$adb" shell cmd wifi set-wifi-enabled disabled
 await "Schedule (Interrupted|Waiting)" 120 3
 "$adb" shell cmd wifi set-wifi-enabled enabled
-await_files 900
+await_files 900 "Schedule Succeeded"
 same || fail "not equal after the run without Wi-Fi: $(tail -20 "$work/check.log")"
 say "PASSED: Wi-Fi only holds during a run"
 
@@ -226,7 +226,7 @@ await "Schedule (Interrupted|Waiting)" 120 3
 # Android reports charging only once the level rises or the battery is full.
 "$adb" shell dumpsys battery set status 5
 "$adb" shell dumpsys battery set level 100
-await_files 900
+await_files 900 "Schedule Succeeded"
 "$adb" shell dumpsys battery reset
 same || fail "not equal after the run without charger: $(tail -20 "$work/check.log")"
 say "PASSED: charging only holds during a run"
@@ -241,7 +241,7 @@ if [ "$sdk" -ge 35 ]; then
   "$adb" push "$work/limit/." $folder > /dev/null
   "$adb" logcat -c
   plan_visible false
-  await_files 900
+  await_files 900 "Schedule Succeeded"
   "$adb" logcat -d > "$work/limit.log"
   grep -m1 "FGS (dataSync) timed out" "$work/limit.log" || fail "the time limit was never reached, so this proves nothing"
   same || fail "not equal after the time limit: $(tail -20 "$work/check.log")"
@@ -268,7 +268,7 @@ if [ "$sdk" -ge 37 ]; then
   sleep 10
   echo "MEASURED 10 s after a limit of 8 MB: app alive $(alive "$main"), rclone alive $(alive "$child")"
   [ "$(alive "$main")" = no ] || fail "the memory limit did nothing, so this proves nothing"
-  await "^$run Manual Succeeded" 900 15
+  await_files 900 "^$run Manual Succeeded"
   same || fail "not equal after the memory limit: $(tail -20 "$work/check.log")"
   say "PASSED: a memory limit did not lose anything"
 
@@ -294,6 +294,6 @@ sleep 30
 await "^$run Manual Waiting" 1
 network enable
 connect
-await "^$run Manual Succeeded" 600 10
+await_files 600 "^$run Manual Succeeded"
 same || fail "not equal after being offline: $(tail -20 "$work/check.log")"
 say "PASSED: a run without network was made up for"
