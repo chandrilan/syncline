@@ -141,9 +141,9 @@ class RefusalTest {
         val session = listing.pathString.removeSuffix(".lst").removeSuffix(".path1").removeSuffix(".path2")
         val lock = listing.resolveSibling("$session.lck")
         val now = Instant.now()
-        lock.writeText("""{"Session":"$session","PID":"1","TimeRenewed":"$now","TimeExpires":"${now.plusSeconds(100)}"}""")
+        lock.writeText("""{"Session":"$session","TimeRenewed":"$now","TimeExpires":"${now.plusSeconds(100)}"}""")
         assertEquals(SyncOutcome.Blocked(BlockReason.Locked), world.sync(world.task(world.twoWay)))
-        lock.writeText("""{"Session":"$session","PID":"1","TimeRenewed":"$now","TimeExpires":"${now.minusSeconds(1)}"}""")
+        lock.writeText("""{"Session":"$session","TimeRenewed":"$now","TimeExpires":"${now.minusSeconds(1)}"}""")
         assertEquals(1, world.syncDone(world.twoWay).changes.size)
     }
 

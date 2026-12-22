@@ -21,7 +21,7 @@ object Policy {
         val killed = run.reason == Reason.Other && run.message.isNullOrEmpty()
         val byItself = run.trigger != Trigger.Manual
         val delays = if (killed) listOf(3, 15, 60).map { it.minutes } else when (run.reason) {
-            // The lock of a killed run expires after two minutes, another run ends some time.
+            // The rclone of an app that was killed may live on. Its lock expires two minutes after it ends.
             Reason.Locked -> List(5) { 3.minutes }
             // However long that one takes. These attempts are not counted.
             Reason.AlreadyRunning -> return 2.minutes
