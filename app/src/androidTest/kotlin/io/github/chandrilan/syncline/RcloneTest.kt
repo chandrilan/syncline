@@ -8,9 +8,7 @@ import io.github.chandrilan.syncline.engine.SyncMode
 import io.github.chandrilan.syncline.engine.SyncOutcome
 import io.github.chandrilan.syncline.engine.SyncTask
 import io.github.chandrilan.syncline.engine.rclone.RcloneCommand
-import io.github.chandrilan.syncline.engine.rclone.RcloneProcess
 import io.github.chandrilan.syncline.rclone.AndroidProcessSignals
-import io.github.chandrilan.syncline.rclone.AndroidRclone
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
@@ -85,10 +83,7 @@ class RcloneTest {
     @Test
     fun aKilledRunLocksTheTaskForAWhile() = runBlocking {
         prepareLongRun()
-        val killing = RcloneProcess(
-            AndroidRclone.program(phone.context), File(phone.state.parentFile, "rclone.conf").toPath(),
-            phone.context.cacheDir.toPath(), SLOW, signals = KillOnly(AndroidProcessSignals),
-        )
+        val killing = phone.rclone(SLOW, KillOnly(AndroidProcessSignals))
 
         stopDuringTransfer(SyncEngine(killing, phone.state.toPath()))
 

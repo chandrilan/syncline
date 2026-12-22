@@ -5,6 +5,7 @@ import android.os.ParcelFileDescriptor
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.chandrilan.syncline.engine.SyncEngine
 import io.github.chandrilan.syncline.engine.rclone.ProcessSignals
+import io.github.chandrilan.syncline.rclone.AndroidProcessSignals
 import io.github.chandrilan.syncline.rclone.AndroidRclone
 import java.io.File
 import java.util.UUID
@@ -24,7 +25,8 @@ class Phone(local: File? = null) {
     fun engine(environment: Map<String, String> = emptyMap()) =
         SyncEngine(AndroidRclone.create(context, config, environment), state.toPath())
 
-    fun rclone(environment: Map<String, String> = emptyMap()) = AndroidRclone.create(context, config, environment)
+    fun rclone(environment: Map<String, String> = emptyMap(), signals: ProcessSignals = AndroidProcessSignals) =
+        AndroidRclone.create(context, config, environment, signals)
 
     fun locks(): List<File> = state.walk().filter { it.name.endsWith(".lck") }.toList()
 

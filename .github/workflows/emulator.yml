@@ -52,7 +52,7 @@ jobs:
           IMAGE: ${{ matrix.image }}
         run: app/emulator/start.sh "$IMAGE"
       - name: Test
-        run: ./gradlew connectedDebugAndroidTest
+        run: app/emulator/test.sh
       - name: Collect the log of the phone
         if: failure()
         run: 'timeout 60 "$ANDROID_HOME/platform-tools/adb" logcat -d > logcat.txt || true'
@@ -62,7 +62,6 @@ jobs:
         with:
           name: emulator-${{ strategy.job-index }}
           path: |
-            app/build/reports/
             logcat.txt
             emulator.log
           if-no-files-found: ignore
