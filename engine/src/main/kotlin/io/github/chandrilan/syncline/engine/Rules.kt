@@ -3,6 +3,7 @@ package io.github.chandrilan.syncline.engine
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.Paths
 
 /** Decides whether a run may start and whether it may delete. */
 internal object Rules {
@@ -88,7 +89,7 @@ internal enum class LocalFolderState { NoAccess, Missing, NotAFolder, Unreadable
 
 /** Android's rules for paths. */
 public object AndroidPaths {
-    private val shared = listOf("/sdcard", "/storage", "/mnt/sdcard").map { Path.of(it) }
+    private val shared = listOf("/sdcard", "/storage", "/mnt/sdcard").map { Paths.get(it) }
 
     /**
      * Whether Android hides [path] from the app unless it may access all files. The app's own folders below
