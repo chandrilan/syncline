@@ -1,0 +1,67 @@
+package io.github.chandrilan.syncline
+
+import android.os.Environment
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.github.chandrilan.syncline.engine.Change
+import io.github.chandrilan.syncline.engine.RemoteFolder
+import io.github.chandrilan.syncline.engine.Side
+import io.github.chandrilan.syncline.engine.SyncMode
+import io.github.chandrilan.syncline.engine.SyncOutcome
+import io.github.chandrilan.syncline.engine.SyncTask
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.util.UUID
+
+/** The shared storage, `/sdcard`, is not an ordinary Linux folder and may treat change times differently. */
+@RunWith(AndroidJUnit4::class)
+class SharedStorageTest {
+    private lateinit var folder: File
+    private lateinit var phone: Phone
+
+    @Before
+    fun allowAllFiles() {
+        val name = Phone().context.packageName
+        Phone.shell("appops set --uid $name MANAGE_EXTERNAL_STORAGE allow")
+        assertTrue(Environment.isExternalStorageManager())
+        folder = File(Environment.getExternalStorageDirectory(), "syncline-test-${UUID.randomUUID()}")
+        phone = Phone(local = File(folder, "local"))
+    }
+
+    @After
+    fun tidyUp() {
+        phone.delete()
+        folder.deleteRecursively()
+    }
+
+    @Test
+    fun seesAChangeOfTheSameSizeWhenUploading() =
+        seesAChangeOfTheSameSize(SyncMode.Upload(delete = true))
+
+    @Test
+    fun seesAChangeOfTheSameSizeInBothDirections() = seesAChangeOfTheSameSize(
+        SyncMode.TwoWay(File(phone.state.parentFile, "backup").toPath(), RemoteFolder("cloud", "backup")),
+    )
+
+    private fun seesAChangeOfTheSameSize(mode: SyncMode) = runBlocking {
+        val task = SyncTask(phone.local.toPath(), RemoteFolder("cloud", "sync"), mode)
+        val engine = phone.engine()
+        val file = File(phone.local, "note.txt")
+        file.writeText("first")
+        val first = engine.sync(task)
+        assertTrue(first.toString(), first is SyncOutcome.Done)
+
+        Thread.sleep(1_100)
+        file.writeText("other")
+        val second = engine.sync(task)
+
+        assertTrue(second.toString(), second is SyncOutcome.Done)
+        assertEquals(setOf(Change(Side.Remote, "note.txt", Change.Kind.Updated)), second.report.changes)
+        assertEquals("other", File(phone.remote, "sync/note.txt").readText())
+    }
+}
