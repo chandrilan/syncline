@@ -53,6 +53,13 @@ await() {
   done
 }
 
+# What Android says about the jobs of the app: what they wait for, how much time they have left.
+why_waiting() {
+  "$adb" shell dumpsys jobscheduler $pkg > "$work/jobs.log" || true
+  grep -nE "JOB |Required constraints|Satisfied constraints|Unsatisfied constraints|Standby bucket|Enqueue time|Run time|Ready:|Restricted|Num (failures|system stops)|[Qq]uota|remaining|Pending job reason|stopReason" \
+    "$work/jobs.log" | grep -vE "photos|gms" | head -120
+}
+
 # Waits until the run has brought everything to the server. Only looks at the folders: a question to the app
 # wakes it, WorkManager then starts the run on its own, and Android 15 takes the network away from an app that is
 # awake for no reason of Android's. $1 seconds, $2 how the run then looks, see await.
@@ -63,7 +70,7 @@ await_files() {
     there_now=$(cloud lsf --files-only "nextcloud:$remote" | wc -l)
     if [ "$there_now" -ge "$here_now" ]; then break; fi
     if [ "$(date +%s)" -gt $end ]; then
-      "$adb" shell dumpsys jobscheduler | grep -A40 -E "JOB (@[^@]*@)?#u0a.*$pkg" | head -80
+      why_waiting
       fail "only $there_now of $here_now files are on the server"
     fi
     sleep 20
@@ -109,6 +116,21 @@ app --es cmd approve --el id "$preview" > /dev/null
 app --es cmd run --el id "$task" > /dev/null
 await "Manual Succeeded" 180
 same || fail "not equal after the first sync: $(cat "$work/check.log")"
+
+# Android ends apps whenever it needs their memory. No restart of the phone comes to help here.
+say "Android ends the app in the middle of a run"
+make_files killed 300
+"$adb" push "$work/killed/." $folder > /dev/null
+"$adb" shell input keyevent KEYCODE_HOME
+run=$(app --es cmd run --el id "$task")
+await "^$run Manual Running null [0-9]+ [1-9][0-9]+$" 180 2
+"$adb" shell run-as $pkg sh -c "'kill -9 \$(pidof librclone.so) \$(pidof $pkg)'" || true
+started=$(date +%s)
+await_files 900 "^$run Manual Succeeded"
+echo "MEASURED finished $(($(date +%s) - started)) s after the app was killed"
+same || fail "not equal after the app was killed: $(tail -20 "$work/check.log")"
+say "PASSED: a killed app went on by itself"
+if [ -n "${SCENARIO_SHORT:-}" ]; then exit 0; fi
 
 say "Changes on both sides, then a planned run"
 make_files phone "$files"
@@ -157,7 +179,7 @@ started=$(date +%s)
 end=$((started + 900 + files))
 peak=0
 until same; do
-  if [ "$(date +%s)" -gt $end ]; then "$adb" shell dumpsys jobscheduler | grep -A40 -E "JOB (@[^@]*@)?#u0a.*$pkg" | head -80
+  if [ "$(date +%s)" -gt $end ]; then why_waiting
     echo "standby bucket: $(bucket), latest run: $(app --es cmd latest --el id "$task")"
     fail "still not equal: $(tail -20 "$work/check.log")"; fi
   # The highest memory that the running rclone has used so far, in KB.
@@ -169,8 +191,8 @@ stops=$("$adb" logcat -d | grep -c "WM-SystemJobService: onStopJob" || true)
 echo "MEASURED $((files * 2)) files finished in $(($(date +%s) - started)) s after the restart, rclone used up to $peak KB, Android stopped a job $stops times"
 await "Schedule Succeeded" 120
 count=$(cloud lsf -R --files-only "nextcloud:$remote" | wc -l)
-# 20 old, the new ones from each side, one deleted on each side.
-expected=$((18 + 2 * files))
+# 20 old, 300 from the step before, the new ones from each side, one deleted on each side.
+expected=$((318 + 2 * files))
 [ "$count" -eq "$expected" ] || fail "$count files instead of $expected"
 say "PASSED: a killed run was made up for after a restart"
 "$adb" shell 'find /sdcard/.syncline-backup -name old-2.bin' | grep -q old-2 || fail "deleted on the server, but no copy kept on the phone"
