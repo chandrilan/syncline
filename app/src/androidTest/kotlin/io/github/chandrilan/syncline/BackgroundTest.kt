@@ -181,6 +181,8 @@ class BackgroundTest {
     @Test
     fun aRunThatWaitsForTheChargerHoldsUpNoOther() = runBlocking {
         addTask()
+        // Unplugging alone leaves the state at "charging", which no real phone does.
+        Phone.shell("dumpsys battery set status 3")
         Phone.shell("dumpsys battery unplug")
         try {
             // Android takes a moment to notice, and would start the run until then.
