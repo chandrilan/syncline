@@ -73,7 +73,8 @@ class Redactor(private val words: Set<String> = WORDS) {
 
     companion object {
         val WORDS: Set<String> by lazy {
-            requireNotNull(Redactor::class.java.getResourceAsStream("words.txt")).bufferedReader().readLines().filterTo(HashSet()) { it.isNotEmpty() }
+            // The whole path, because the release build gives this class another package.
+            requireNotNull(Redactor::class.java.getResourceAsStream("/io/github/chandrilan/syncline/report/words.txt")).bufferedReader().readLines().filterTo(HashSet()) { it.isNotEmpty() }
         }
 
         /** An address of four numbers, or anything made of letters and digits. */
