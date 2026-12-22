@@ -13,6 +13,7 @@ import kotlin.io.path.deleteExisting
 import kotlin.io.path.deleteIfExists
 import kotlin.io.path.deleteRecursively
 import kotlin.io.path.exists
+import kotlin.io.path.getLastModifiedTime
 import kotlin.io.path.isDirectory
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.moveTo
@@ -55,6 +56,14 @@ internal class SyncState(root: Path, task: SyncTask) {
             else -> Baseline.None
         }
     }
+
+    private fun commonState() = pair(LIST) ?: pair(OLD_LIST)
+
+    /** When the last common state was written. */
+    fun changed(): Instant? = commonState()?.maxOf { it.getLastModifiedTime().toInstant() }
+
+    /** How many files the last common state holds. */
+    fun files(): Int? = commonState()?.first()?.useLines { lines -> lines.count { it.isNotEmpty() && !it.startsWith("#") } }
 
     /**
      * Makes sure that a run which is cut off can go back to the last common state, and goes back to it after such

@@ -7,6 +7,7 @@ import io.github.chandrilan.syncline.engine.rclone.RcloneStats
 import java.io.IOException
 import java.nio.file.Path
 import java.time.Clock
+import java.time.Instant
 import java.time.format.DateTimeFormatter
 import kotlin.io.path.createDirectories
 
@@ -20,6 +21,18 @@ public data class SyncOptions(val maxDeletePercent: Int = 50, val approvedDelete
         require(maxDeletePercent in 0..100)
         require(approvedDeletes == null || approvedDeletes >= 0)
     }
+}
+
+/**
+ * See [SyncEngine.inspect].
+ *
+ * @property command as rclone will get it. In a one-way run with deletions, the limit is only known after the plan.
+ * @property common the last common state, null for one-way tasks, which have none
+ * @property from when it was written
+ * @property files how many files it holds
+ */
+public data class Inspection(val command: RcloneCommand, val common: Common?, val from: Instant?, val files: Int?) {
+    public enum class Common { None, Empty, Usable, Unusable }
 }
 
 /**
@@ -55,6 +68,24 @@ public class SyncEngine(
      */
     public fun reset(task: SyncTask) {
         SyncState(stateDir, task).forgetBaseline()
+    }
+
+    /** What the next run of [task] starts from, for people who want to know exactly. Changes nothing. */
+    public fun inspect(task: SyncTask, options: SyncOptions = SyncOptions()): Inspection {
+        val state = SyncState(stateDir, task)
+        val twoWay = task.mode is SyncMode.TwoWay
+        val baseline = if (twoWay) state.baseline() else Baseline.None
+        val firstRun = baseline == Baseline.None || baseline == Baseline.Empty
+        val command =
+            if (twoWay) SyncCommands.twoWay(task, state.workDir, "…", dryRun = false, firstRun, options.maxDeletePercent, force = false)
+            else SyncCommands.oneWay(task, "…", dryRun = false, maxDeletes = 0)
+        val common = if (!twoWay) null else when (baseline) {
+            Baseline.None -> Inspection.Common.None
+            Baseline.Empty -> Inspection.Common.Empty
+            Baseline.Usable -> Inspection.Common.Usable
+            Baseline.Unusable -> Inspection.Common.Unusable
+        }
+        return Inspection(command, common, state.changed(), state.files())
     }
 
     private suspend fun exclusively(task: SyncTask, block: suspend () -> SyncOutcome): SyncOutcome {

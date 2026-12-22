@@ -4,6 +4,7 @@ import io.github.chandrilan.syncline.engine.rclone.RcloneProcess
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
@@ -31,7 +32,11 @@ class SolveConflictTest {
         fun files(of: Path) = of.toFile().walk().filter { it.isFile }.associate { it.name to it.readText() }
 
         for (name in listOf("a.txt", "b.jpg", "c", "d")) local.resolve(name).writeText("old")
+        assertEquals(Inspection.Common.None, engine.inspect(task).common)
         sync()
+        val inspection = engine.inspect(task)
+        assertEquals(Inspection.Common.Usable to 4, inspection.common to inspection.files)
+        assertTrue(inspection.command.arguments.first() == "bisync" && inspection.from != null)
         for (name in listOf("a.txt", "b.jpg")) {
             local.resolve(name).writeText("from the phone")
             remote.resolve(name).writeText("from the cloud")
