@@ -38,23 +38,22 @@ jobs:
           java-version: '21'
           distribution: temurin
           cache: gradle
+      # Before setup-go, because a new rclone may ask for a new Go.
+      - name: Switch to the newest rclone
+        if: ${{ inputs.newest-rclone }}
+        working-directory: rclone
+        run: |
+          GOTOOLCHAIN=auto go get github.com/rclone/rclone@latest
+          GOTOOLCHAIN=auto go mod tidy
+          git diff --stat
       - uses: actions/setup-go@v5
         with:
           go-version-file: rclone/go.mod
           cache-dependency-path: rclone/go.sum
       - name: Build rclone
-        if: ${{ !inputs.newest-rclone }}
         run: |
           ./gradlew :rclone:host
           echo "SYNCLINE_RCLONE=$PWD/rclone/build/host/rclone" >> "$GITHUB_ENV"
-      - name: Build the newest rclone
-        if: ${{ inputs.newest-rclone }}
-        env:
-          GOBIN: ${{ runner.temp }}
-          GOTOOLCHAIN: auto
-        run: |
-          go install github.com/rclone/rclone@latest
-          echo "SYNCLINE_RCLONE=$GOBIN/rclone" >> "$GITHUB_ENV"
       - name: Start the servers
         run: |
           "$SYNCLINE_RCLONE" version
