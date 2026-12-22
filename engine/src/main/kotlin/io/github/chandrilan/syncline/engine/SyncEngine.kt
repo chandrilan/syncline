@@ -88,15 +88,34 @@ public class SyncEngine(
         return Inspection(command, common, state.changed(), state.files())
     }
 
-    private suspend fun exclusively(task: SyncTask, block: suspend () -> SyncOutcome): SyncOutcome {
+    /**
+     * Lists both sides and tells what is not as [task] should have left it. Does not trust what a run says or
+     * remembers, so it also finds what a run overlooked. Looks at names, sizes and change times, not into the files.
+     *
+     * Only means something right after a run. A file that came to the storage since then looks like a difference.
+     *
+     * @param since when the run started. Files that changed on the phone after that are left out.
+     * @return null if the sides could not be compared
+     */
+    public suspend fun compare(task: SyncTask, since: Instant): Comparison? = exclusively(task, busy = null, broken = null) {
+        // Without access every folder looks empty, and everything would differ.
+        val readable = LocalFolderState.of(task.local, hasStorageAccess) in setOf(LocalFolderState.Filled, LocalFolderState.Empty, LocalFolderState.ReadOnly)
+        val exit = if (readable) rclone.run(SyncCommands.compare(task)) else null
+        if (exit == null || !exit.ok) null else Comparison.of(exit.output, task, since)
+    }
+
+    private suspend fun exclusively(task: SyncTask, block: suspend () -> SyncOutcome): SyncOutcome =
+        exclusively(task, SyncOutcome.Blocked(BlockReason.AlreadyRunning), SyncOutcome.Failed(Problem.RcloneNotStarted), block)
+
+    private suspend fun <T> exclusively(task: SyncTask, busy: T, broken: T, block: suspend () -> T): T {
         synchronized(running) {
-            if (running.any { Rules.overlap(it, task) }) return SyncOutcome.Blocked(BlockReason.AlreadyRunning)
+            if (running.any { Rules.overlap(it, task) }) return busy
             running += task
         }
         try {
             return block()
         } catch (_: IOException) {
-            return SyncOutcome.Failed(Problem.RcloneNotStarted)
+            return broken
         } finally {
             synchronized(running) { running.remove(task) }
         }

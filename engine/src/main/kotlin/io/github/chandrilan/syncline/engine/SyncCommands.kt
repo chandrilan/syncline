@@ -77,6 +77,17 @@ internal object SyncCommands {
         }
     }
 
+    /** Lists what differs between both sides, see [oneWay] for the output. Changes nothing, whatever the task may do. */
+    fun compare(task: SyncTask): RcloneCommand = command {
+        val sides = listOf(task.local.toString(), task.remote.address)
+        // Not "check": that reads every file on the phone.
+        add("sync")
+        addAll(if (task.mode is SyncMode.Download) sides.reversed() else sides)
+        add("--dry-run")
+        option("--combined", "-")
+        common(task)
+    }
+
     fun createRemoteFolder(task: SyncTask): RcloneCommand = command {
         addAll(listOf("mkdir", task.remote.address, "--use-json-log"))
     }
