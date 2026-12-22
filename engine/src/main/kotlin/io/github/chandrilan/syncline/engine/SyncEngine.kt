@@ -75,11 +75,12 @@ public class SyncEngine(
         private val state = SyncState(stateDir, task)
         private val target = if (task.mode is SyncMode.Upload) Side.Remote else Side.Local
         private val name = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss").format(clock.instant().atZone(clock.zone))
-        private val baseline = if (task.mode is SyncMode.TwoWay) state.baseline() else Baseline.None
+        private val baseline = if (task.mode is SyncMode.TwoWay) state.apply { recover(clock.instant()) }.baseline() else Baseline.None
         private val firstRun = baseline == Baseline.None || baseline == Baseline.Empty
 
         private fun checkStart(): BlockReason? =
-            if (baseline == Baseline.Unusable) BlockReason.BaselineUnusable
+            if (task.mode is SyncMode.TwoWay && state.isLocked(clock.instant())) BlockReason.Locked
+            else if (baseline == Baseline.Unusable) BlockReason.BaselineUnusable
             else Rules.checkPathLength(task) ?: Rules.checkLocalFolder(
                 LocalFolderState.of(task.local, hasStorageAccess), task.mode, hasBaseline = baseline == Baseline.Usable,
             )

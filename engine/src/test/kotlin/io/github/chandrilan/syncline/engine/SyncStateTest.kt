@@ -2,14 +2,17 @@ package io.github.chandrilan.syncline.engine
 
 import io.github.chandrilan.syncline.engine.SyncState.Baseline
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import java.time.Instant
 import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
-import kotlin.io.path.deleteExisting
 import kotlin.io.path.exists
+import kotlin.io.path.readLines
 import kotlin.io.path.writeText
 
 class SyncStateTest {
@@ -40,12 +43,45 @@ class SyncStateTest {
     }
 
     @Test
-    fun `after a critical error only the user may merge again`() {
-        write("x.path1.lst-old")
-        val failed = write("x.path1.lst-err")
+    fun `half of the lists is no common state`() {
+        write("x.path1.lst-old"); write("x.path1.lst-err"); write("x.path2.lst")
+        state.recover(now)
         assertEquals(Baseline.Unusable, state.baseline())
-        failed.deleteExisting()
         state.forgetBaseline()
+        assertEquals(Baseline.None, state.baseline())
+    }
+
+    private val now = Instant.parse("2026-12-22T10:00:00Z")
+    private fun lock(expires: String) = state.workDir.resolve("x.lck").also { it.writeText("""{"Session":"x","TimeExpires":"$expires"}""" + "\n") }
+    private fun count(name: String) = state.workDir.resolve(name).readLines().size - 1
+
+    @Test
+    fun `every run starts with a copy of the common state`() {
+        for (n in 1..2) { write("x.path$n.lst", entries = 5); write("x.path$n.lst-old", entries = 4) }
+        state.recover(now)
+        assertEquals(listOf(5, 5, 5, 5), listOf("x.path1.lst", "x.path2.lst", "x.path1.lst-old", "x.path2.lst-old").map(::count))
+    }
+
+    @Test
+    fun `after a killed run the lists of the run before count`() {
+        for (n in 1..2) { write("x.path$n.lst", entries = 5); write("x.path$n.lst-old", entries = 4) }
+        val lock = lock("2026-12-22T12:00:00.123456789+02:00")
+        assertTrue(state.isLocked(Instant.parse("2026-12-22T09:59:59Z")))
+        state.recover(Instant.parse("2026-12-22T09:59:59Z"))
+        assertEquals(5, count("x.path1.lst"))
+
+        val later = now.plusSeconds(1)
+        assertFalse(state.isLocked(later))
+        state.recover(later)
+        assertEquals(listOf(4, 4), listOf(count("x.path1.lst"), count("x.path2.lst")))
+        assertFalse(lock.exists())
+    }
+
+    @Test
+    fun `a killed first run starts over`() {
+        for (n in 1..2) write("x.path$n.lst")
+        lock("cut o").writeText("""{"Session":"x","TimeExp""")
+        state.recover(now)
         assertEquals(Baseline.None, state.baseline())
     }
 

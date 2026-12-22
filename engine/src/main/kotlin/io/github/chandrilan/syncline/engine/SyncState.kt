@@ -3,14 +3,21 @@ package io.github.chandrilan.syncline.engine
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
+import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.format.DateTimeParseException
 import kotlin.io.path.ExperimentalPathApi
+import kotlin.io.path.copyTo
 import kotlin.io.path.createDirectories
+import kotlin.io.path.deleteExisting
 import kotlin.io.path.deleteIfExists
 import kotlin.io.path.deleteRecursively
 import kotlin.io.path.exists
 import kotlin.io.path.isDirectory
 import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.moveTo
 import kotlin.io.path.name
+import kotlin.io.path.readText
 import kotlin.io.path.useLines
 import kotlin.io.path.writeText
 
@@ -35,19 +42,60 @@ internal class SyncState(root: Path, task: SyncTask) {
         Empty,
         Usable,
 
-        /** bisync gave up. Merging again is safe but revives deleted files, so the user decides. */
+        /** Half of it is missing. Merging again is safe but revives deleted files, so the user decides. */
         Unusable,
     }
 
     fun baseline(): Baseline {
-        val files = if (workDir.isDirectory()) workDir.listDirectoryEntries() else emptyList()
-        val listings = files.filter { it.name.endsWith(".lst") }
+        val listings = pair(LIST) ?: pair(OLD_LIST)
         return when {
-            files.any { it.name.endsWith(".lst-err") } -> Baseline.Unusable
-            // bisync itself falls back to the "-old" lists after an interrupted run.
-            listings.isEmpty() && files.none { it.name.endsWith(".lst-old") && !it.name.endsWith(".lst-dry-old") } -> Baseline.None
-            listings.any { !hasEntries(it) } -> Baseline.Empty
-            else -> Baseline.Usable
+            listings != null -> if (listings.all(::hasEntries)) Baseline.Usable else Baseline.Empty
+            // Only a run that finished leaves old lists behind.
+            files(OLD_LIST).isNotEmpty() -> Baseline.Unusable
+            else -> Baseline.None
+        }
+    }
+
+    /**
+     * Makes sure that a run which is cut off can go back to the last common state, and goes back to it after such
+     * a run. bisync alone would lose the state if that happens in the second run, and a preview would not find it.
+     */
+    fun recover(now: Instant) {
+        val lock = files(LOCK).firstOrNull()
+        when {
+            lock == null -> if (pair(LIST) != null) copyLists(LIST, OLD_LIST) else if (pair(OLD_LIST) != null) copyLists(OLD_LIST, LIST)
+            isValid(lock, now) -> Unit
+            else -> {
+                // The run did not finish, so its lists may describe changes that never happened.
+                if (pair(OLD_LIST) != null) copyLists(OLD_LIST, LIST) else files(LIST).forEach { it.deleteExisting() }
+                lock.deleteExisting()
+            }
+        }
+    }
+
+    /** Whether another rclone may still be busy, for example one that outlived the app. */
+    fun isLocked(now: Instant): Boolean = files(LOCK).any { isValid(it, now) }
+
+    private fun isValid(lock: Path, now: Instant): Boolean {
+        val expires = LOCK_EXPIRES.find(lock.readText())?.groupValues?.get(1) ?: return false
+        return try {
+            OffsetDateTime.parse(expires).toInstant() > now
+        } catch (_: DateTimeParseException) {
+            false
+        }
+    }
+
+    private fun files(ending: String) =
+        if (workDir.isDirectory()) workDir.listDirectoryEntries().filter { it.name.endsWith(ending) && !it.name.endsWith(".lst-dry-old") } else emptyList()
+
+    /** The lists of both sides, or null if one is missing. */
+    private fun pair(ending: String) = files(ending).takeIf { it.size == 2 }
+
+    private fun copyLists(from: String, to: String) {
+        for (list in files(from)) {
+            val copy = list.resolveSibling(list.name + ".tmp")
+            list.copyTo(copy, overwrite = true)
+            copy.moveTo(list.resolveSibling(list.name.removeSuffix(from) + to), overwrite = true)
         }
     }
 
@@ -69,6 +117,11 @@ internal class SyncState(root: Path, task: SyncTask) {
         }
 
     companion object {
+        private const val LIST = ".lst"
+        private const val OLD_LIST = ".lst-old"
+        private const val LOCK = ".lck"
+        private val LOCK_EXPIRES = Regex(""""TimeExpires":\s*"([^"]+)"""")
+
         fun id(task: SyncTask): String {
             val key = buildString {
                 append("v1\n${task.local}\n${task.remote.address}")

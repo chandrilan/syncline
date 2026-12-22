@@ -18,6 +18,7 @@ import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteRecursively
 import kotlin.io.path.exists
+import kotlin.io.path.moveTo
 import kotlin.io.path.writeText
 
 @OptIn(ExperimentalCoroutinesApi::class, kotlin.io.path.ExperimentalPathApi::class)
@@ -110,7 +111,10 @@ class SyncEngineTest {
     @Test
     fun `a broken baseline waits for the user`() = runTest {
         useBaseline()
-        SyncState(dir.resolve("state"), twoWay).workDir.resolve("x.path1.lst-err").writeText("")
+        SyncState(dir.resolve("state"), twoWay).workDir.run {
+            resolve("x.path1.lst").moveTo(resolve("x.path1.lst-err"))
+            resolve("x.path2.lst-old").writeText("")
+        }
         val rclone = FakeRclone(Answer(), Answer())
         val engine = engine(rclone)
         assertEquals(SyncOutcome.Blocked(BlockReason.BaselineUnusable), engine.sync(twoWay))
@@ -118,6 +122,15 @@ class SyncEngineTest {
         engine.reset(twoWay)
         engine.sync(twoWay)
         assertTrue("--resync" in rclone.commands.last())
+    }
+
+    @Test
+    fun `a run that may still be busy is not disturbed`() = runTest {
+        useBaseline()
+        SyncState(dir.resolve("state"), twoWay).workDir.resolve("x.lck").writeText("""{"TimeExpires":"2999-01-01T00:00:00Z"}""")
+        val rclone = FakeRclone()
+        assertEquals(SyncOutcome.Blocked(BlockReason.Locked), engine(rclone).sync(twoWay))
+        assertEquals(SyncOutcome.Blocked(BlockReason.Locked), engine(rclone).preview(twoWay))
     }
 
     private val tooMany = Answer(code = 1, log = listOf(error("too many deletes (>50%, 2 of 3) on Path1 x. Run with --force if desired.")))
