@@ -48,10 +48,13 @@ internal object Rules {
 /** How many files a one-way dry run saw. */
 internal data class FileCount(val source: Int, val target: Int, val deletes: Int) {
     companion object {
-        /** @param output see [SyncCommands.oneWay] */
-        fun of(output: List<String>): FileCount {
+        /**
+         * @param output see [SyncCommands.oneWay]
+         * @param deleting rclone also marks files with `-` that a run without deletions leaves alone
+         */
+        fun of(output: List<String>, deleting: Boolean): FileCount {
             fun count(vararg marks: String) = output.count { it.take(2) in marks }
-            return FileCount(source = count("+ ", "* ", "= "), target = count("- ", "* ", "= "), deletes = count("- "))
+            return FileCount(source = count("+ ", "* ", "= "), target = count("- ", "* ", "= "), deletes = if (deleting) count("- ") else 0)
         }
     }
 }

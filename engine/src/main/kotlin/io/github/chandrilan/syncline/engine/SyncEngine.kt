@@ -108,9 +108,7 @@ public class SyncEngine(
         }
 
         private suspend fun syncOneWay(): SyncOutcome {
-            val mode = task.mode
-            val deletes = mode is SyncMode.Upload && mode.delete || mode is SyncMode.Download && mode.delete
-            if (!deletes) return oneWay(maxDeletes = 0)
+            if (!task.mode.mayDelete) return oneWay(maxDeletes = 0)
             val (plan, count) = planOneWay()
             // The limit is what was planned, so nothing that vanishes in between can add to it.
             return if (plan is SyncOutcome.Done) oneWay(maxDeletes = count.deletes) else plan
@@ -118,8 +116,9 @@ public class SyncEngine(
 
         private suspend fun planOneWay(): Pair<SyncOutcome, FileCount> {
             val reader = RunReader(task, dryRun = true)
+            val deletes = task.mode.mayDelete
             val exit = run(SyncCommands.oneWay(task, name, dryRun = true, maxDeletes = 0), reader)
-            val count = FileCount.of(exit.output)
+            val count = FileCount.of(exit.output, deletes)
             val outcome = outcome(exit.ok, reader, reader.report(exit.output))
             val refusal = Rules.checkDeletes(count, target, options.maxDeletePercent, options.approvedDeletes)
             return if (outcome is SyncOutcome.Done && refusal != null) SyncOutcome.Blocked(refusal, outcome.report) to count

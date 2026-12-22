@@ -116,6 +116,10 @@ class RunReaderTest {
         plan.skipped("delete", "f2", "*webdav.Object")
         assertEquals(changes, plan.report(listOf("- f2", "+ n", "* f1", "= f3", "= f5")).changes)
 
+        // Without permission to delete, "-" only means that the file exists on the target alone.
+        val copy = RunReader(upload.copy(mode = SyncMode.Upload(delete = false)), dryRun = true)
+        assertEquals(setOf(Change(Remote, "n", Created)), copy.report(listOf("- f2", "+ n")).changes)
+
         val run = RunReader(upload, dryRun = false)
         run.done("Copied (new)", "n", "*local.Object")
         run.done("Copied (replaced existing)", "f1", "*local.Object")

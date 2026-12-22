@@ -27,6 +27,14 @@ public data class RemoteFolder(val remote: String, val path: String) {
 
 /** The direction, and whether files may be deleted or overwritten without a copy. */
 public sealed interface SyncMode {
+    /** Whether files can disappear on the target. */
+    public val mayDelete: Boolean
+        get() = when (this) {
+            is Upload -> delete
+            is Download -> delete
+            is TwoWay -> true
+        }
+
     /** Local to remote. [backup] receives deleted and overwritten remote files. */
     public data class Upload(val delete: Boolean, val backup: RemoteFolder? = null) : SyncMode
 

@@ -116,7 +116,8 @@ internal class RunReader(private val task: SyncTask, private val dryRun: Boolean
             val kind = when (line.take(2)) {
                 "+ " -> Kind.Created
                 "* " -> Kind.Updated
-                "- " -> Kind.Deleted
+                // A run without deletions leaves these files alone, but rclone lists them all the same.
+                "- " -> if (task.mode.mayDelete) Kind.Deleted else return@mapNotNull null
                 else -> return@mapNotNull null
             }
             (target to line.drop(2)) to kind

@@ -80,7 +80,8 @@ class RulesTest {
     @Test
     fun `counts files from the list of a dry run`() {
         val output = listOf("+ new", "* changed", "= same", "= - odd name", "- gone", "- + odd name", "! unreadable")
-        assertEquals(FileCount(source = 4, target = 5, deletes = 2), FileCount.of(output))
+        assertEquals(FileCount(source = 4, target = 5, deletes = 2), FileCount.of(output, deleting = true))
+        assertEquals(0, FileCount.of(output, deleting = false).deletes)
     }
 
     @Test
