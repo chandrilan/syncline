@@ -101,7 +101,7 @@ class BackgroundTest {
     }
 
     @Test
-    fun aScheduleStartsItsRunAtItsTime() = runBlocking {
+    fun aScheduleStartsItsRunAtItsTime(): Unit = runBlocking {
         addTask()
         val soon = LocalTime.now().plusMinutes(1)
         val id = scheduler.save(
