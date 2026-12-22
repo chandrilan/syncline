@@ -17,7 +17,21 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 say() { echo "== $(date +%T) $*"; }
-fail() { say "FAILED: $*"; "$adb" logcat -d | grep -iE "syncline|rclone|WM-" | tail -100; exit 1; }
+# What rclone remembers, and what is there now. Shows why it took something for changed.
+explain() {
+  echo "-- times on the phone"
+  "$adb" shell "ls -l --full-time $folder | head -30"
+  echo "-- times on the server"
+  cloud lsl "nextcloud:$remote" | head -30
+  echo "-- last common state"
+  "$adb" shell run-as $pkg sh -c "'for f in files/sync-state/*/bisync/*; do echo \"-- \$f\"; head -30 \"\$f\"; done'"
+}
+fail() {
+  say "FAILED: $*"
+  explain || true
+  "$adb" logcat -d | grep -iE "syncline|WM-WorkerWrapper" | tail -40
+  exit 1
+}
 app() {
   timeout 60 "$adb" shell am broadcast -n $pkg/io.github.chandrilan.syncline.DebugReceiver "$@" |
     sed -n 's/.*data="\(.*\)"$/\1/p'

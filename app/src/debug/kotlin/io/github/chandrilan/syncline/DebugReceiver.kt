@@ -47,7 +47,10 @@ class DebugReceiver : BroadcastReceiver() {
             ).toString()
             // The latest run of the task.
             "latest" -> app.database.runs().latest(id)
-                ?.let { "${it.id} ${it.trigger} ${it.state} ${it.reason} ${it.attempt} ${it.transfers}" } ?: "none"
+                ?.let {
+                    val side = it.reasonSide?.let { side -> "@$side" }.orEmpty()
+                    "${it.id} ${it.trigger} ${it.state} ${it.reason}$side ${it.attempt} ${it.transfers}"
+                } ?: "none"
             else -> "error unknown command"
         }
     }
