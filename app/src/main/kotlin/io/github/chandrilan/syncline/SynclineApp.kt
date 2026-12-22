@@ -11,6 +11,8 @@ import io.github.chandrilan.syncline.engine.AndroidPaths
 import io.github.chandrilan.syncline.engine.SyncEngine
 import io.github.chandrilan.syncline.engine.storage.NextcloudLogin
 import io.github.chandrilan.syncline.engine.storage.Storages
+import io.github.chandrilan.syncline.outside.SyncTile
+import io.github.chandrilan.syncline.outside.Widget
 import io.github.chandrilan.syncline.rclone.AndroidRclone
 import io.github.chandrilan.syncline.rclone.RunLogs
 import io.github.chandrilan.syncline.report.Reports
@@ -25,9 +27,15 @@ import io.github.chandrilan.syncline.storage.Vault
 import io.github.chandrilan.syncline.sync.Notifications
 import io.github.chandrilan.syncline.sync.SyncRunner
 import io.github.chandrilan.syncline.sync.SyncScheduler
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -80,10 +88,22 @@ class SynclineApp : Application() {
         }
     }
 
+    /** The widget and the tile show what the database says, but only hear of it from here. */
+    private suspend fun keepOutsideUpToDate() {
+        val runs = database.runs().observeCurrent().map { runs -> runs.map { it.id to it.state } }
+        combine(runs.distinctUntilChanged(), database.tasks().observe(), settings.settings) { _, _, _ -> }.collectLatest {
+            // Several changes come at once.
+            delay(300.milliseconds)
+            Widget.refresh(this)
+            SyncTile.refresh(this)
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         notifications.createChannels()
         background.launch { scheduler.reconcile() }
+        background.launch { keepOutsideUpToDate() }
     }
 
     /** The only one in the app, or it could not prevent two runs on the same folder. */
