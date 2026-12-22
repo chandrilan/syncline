@@ -119,6 +119,27 @@ class InterruptionTest {
         assertTrue("local, older" in world.backups())
     }
 
+    /** Found by the random test: rclone took the files of a folder it could not list for missing ones. */
+    @Test
+    fun `S9 a folder that cannot be listed is not overwritten`() {
+        Proxy(8080).use { proxy ->
+            World(url = proxy.nextcloud).use { world ->
+                world.put(Remote, "d/e" to "remote", "f" to "f")
+                world.put(Local, "d/e" to "local", "d/new" to "new", "f" to "f", "g" to "g")
+                val mode = SyncMode.Upload(delete = false, backup = world.twoWay.remoteBackup)
+                proxy.refused = "PROPFIND /remote.php/dav/files/tester/${world.remote.path}/d/ "
+                val outcome = world.syncUnchecked(world.task(mode))
+                assertEquals(Problem.Network, (outcome as? SyncOutcome.Failed)?.problem) { "$outcome\n" + world.log() }
+                assertEquals("remote", world.files(Remote)["d/e"]) { world.log() }
+
+                proxy.refused = null
+                world.syncDone(mode)
+                assertEquals("local", world.assertSame()["d/e"])
+                assertTrue("remote" in world.backups())
+            }
+        }
+    }
+
     @ParameterizedTest
     @EnumSource
     fun `S9 a lost connection is made up for`(mode: Mode) {

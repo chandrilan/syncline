@@ -21,6 +21,10 @@ class Proxy(private val targetPort: Int) : AutoCloseable {
             if (!value) open.forEach { it.close() }
         }
 
+    /** Requests whose first line contains this text lose their connection. */
+    @Volatile
+    var refused: String? = null
+
     init {
         thread(isDaemon = true) {
             try {
@@ -37,13 +41,18 @@ class Proxy(private val targetPort: Int) : AutoCloseable {
         open += client
         open += target
         if (!connected) return listOf(client, target).forEach { it.close() }
-        pipe(client, target)
+        pipe(client, target) { data -> refused?.let { it in data.toString(Charsets.ISO_8859_1).substringBefore("\r\n") } != true }
         pipe(target, client)
     }
 
-    private fun pipe(from: Socket, to: Socket) = thread(isDaemon = true) {
+    private fun pipe(from: Socket, to: Socket, accept: (ByteArray) -> Boolean = { true }) = thread(isDaemon = true) {
         try {
-            from.getInputStream().copyTo(to.getOutputStream())
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val size = from.getInputStream().read(buffer)
+                if (size < 0 || !accept(buffer.copyOf(size))) break
+                to.getOutputStream().write(buffer, 0, size)
+            }
         } catch (_: IOException) {
             // One of the two is gone, so the other one has to go as well.
         } finally {

@@ -30,9 +30,10 @@ abstract class BuildRclone @Inject constructor(private val exec: ExecOperations)
         }.toString().trim()
         if (goFound != "go$goWanted") throw GradleException("rclone/go.mod asks for Go $goWanted, found $goFound")
 
+        val patched = patchedModule()
         val dir = output.get().asFile.apply { deleteRecursively(); mkdirs() }
         if (abis.get().isEmpty()) {
-            go(rclone, dir.resolve("rclone"), mapOf("CGO_ENABLED" to "0"), tags = "noselfupdate")
+            go(patched, rclone, dir.resolve("rclone"), mapOf("CGO_ENABLED" to "0"), tags = "noselfupdate")
         }
         for ((abi, arch) in abis.get()) {
             val triple = mapOf("arm64" to "aarch64", "amd64" to "x86_64").getValue(arch) + "-linux-android${minSdk.get()}"
@@ -45,18 +46,67 @@ abstract class BuildRclone @Inject constructor(private val exec: ExecOperations)
                 "CGO_ENABLED" to "1", "GOOS" to "android", "GOARCH" to arch, "CC" to clang.path,
                 "CGO_LDFLAGS" to "-fuse-ld=lld -Wl,--hash-style=both -Wl,-z,max-page-size=$PAGE_SIZE -s",
             )
-            go(rclone, binary, env, tags = "android noselfupdate")
+            go(patched, rclone, binary, env, tags = "android noselfupdate")
             checkAlignment(binary)
         }
     }
 
-    private fun go(version: String, target: File, env: Map<String, String>, tags: String) {
+    /**
+     * rclone 1.76.1 takes the files of a destination folder that it cannot list for missing ones and overwrites
+     * them without a copy in the backup folder. This makes a copy of rclone's source without that error.
+     *
+     * @return a go.mod that uses the copy
+     */
+    private fun patchedModule(): File {
+        val found = ByteArrayOutputStream()
+        exec.exec {
+            workingDir(moduleDir)
+            environment("GOTOOLCHAIN", "local")
+            commandLine("go", "list", "-mod=readonly", "-f", "{{.Dir}}", "-m", "github.com/rclone/rclone")
+            standardOutput = found
+        }
+        val copy = temporaryDir.resolve("rclone").apply { deleteRecursively() }
+        // Go protects its originals against writing, and the copy must not inherit that.
+        File(found.toString().trim()).walk().filter { it.isFile }.forEach { file ->
+            file.inputStream().use { input ->
+                val target = copy.resolve(file.relativeTo(File(found.toString().trim()))).apply { parentFile.mkdirs() }
+                target.outputStream().use { input.copyTo(it) }
+            }
+        }
+        val march = copy.resolve("fs/march/march.go")
+        var text = march.readText()
+        fun replace(old: String, new: String) {
+            if (text.split(old).size != 2) throw GradleException("march.go of rclone has changed, check whether the fix is still needed")
+            text = text.replace(old, new)
+        }
+        replace("\t\tdstListCancelled       bool\n", "\t\tdstListCancelled       bool\n\t\tdstListFailed          atomic.Bool\n")
+        replace(
+            "\t\t\t\tdstListCancelled = true\n\t\t\t}\n",
+            "\t\t\t\tdstListCancelled = true\n\t\t\t} else if dstListErr != nil && dstListErr != fs.ErrorDirNotFound {\n" +
+                "\t\t\t\tdstListFailed.Store(true)\n\t\t\t}\n",
+        )
+        replace(
+            "\t\trecurse := m.Callback.SrcOnly(src)\n\t\tif recurse && job.srcDepth > 0 {",
+            "\t\tif dstListFailed.Load() {\n\t\t\treturn // It may well exist.\n\t\t}\n" +
+                "\t\trecurse := m.Callback.SrcOnly(src)\n\t\tif recurse && job.srcDepth > 0 {",
+        )
+        if ("\t\"sync/atomic\"\n" !in text) replace("\t\"sync\"\n", "\t\"sync\"\n\t\"sync/atomic\"\n")
+        march.writeText(text)
+
+        val root = moduleDir.get().asFile
+        root.resolve("go.sum").copyTo(temporaryDir.resolve("go.sum"), overwrite = true)
+        // A relative path, because it ends up in the program, which must not depend on where it was built.
+        val replace = "\nreplace github.com/rclone/rclone => ./${copy.relativeTo(root).invariantSeparatorsPath}\n"
+        return temporaryDir.resolve("go.mod").apply { writeText(root.resolve("go.mod").readText() + replace) }
+    }
+
+    private fun go(goMod: File, version: String, target: File, env: Map<String, String>, tags: String) {
         exec.exec {
             workingDir(moduleDir)
             // No path, no build id and no version control stamp, so the same input gives the same bytes.
             environment(env + mapOf("GOTOOLCHAIN" to "local", "GOFLAGS" to "-mod=readonly -trimpath -buildvcs=false"))
             commandLine(
-                "go", "build", "-tags", tags, "-o", target.path,
+                "go", "build", "-modfile", goMod.path, "-tags", tags, "-o", target.path,
                 "-ldflags", "-s -buildid= -X github.com/rclone/rclone/fs.Version=$version", "github.com/rclone/rclone",
             )
         }

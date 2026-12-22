@@ -198,6 +198,7 @@ Nextcloud 35.0.4 im Container, rclone 1.76.1. Alles hier hat einen automatischen
 | Wird rclone hart beendet, kann Bisync den letzten gemeinsamen Stand verlieren, und die Probeläufe danach scheitern | Der Motor sichert den Stand vor jedem Lauf und kehrt nach einem Absturz selbst dorthin zurück |
 | Nach einem harten Ende bleibt ein beidseitiger Sync bis zu 2 Minuten gesperrt | Bewusst so: rclone könnte noch laufen. Freundliches Stoppen hinterlässt keine Sperre |
 | Beim Abbrechen schließt Java die Leitung zu rclone. rclone stirbt dann, bevor es aufräumt | Der Motor schickt nur das Stoppsignal. **Etappe 3:** Android braucht dafür eine eigene Fassung |
+| Kann rclone einen Zielordner kurz nicht auflisten, hält es dessen Dateien für fehlend und überschreibt sie ohne Sicherungskopie. Vom Zufallstest gefunden | Fehler in rclone. Unser Bau ändert die Stelle (`rclone/build.gradle.kts`) und bricht ab, wenn sie in einer neuen Version anders aussieht. Den Fehler bei rclone melden wäre sinnvoll |
 | Ohne Netz versucht rclone es über vier Minuten weiter | Weniger Wiederholungen, Ende nach rund einer Minute. Der nächste Lauf holt alles nach |
 | Beim ersten beidseitigen Lauf wird bei gleichem Namen die ältere Fassung überschrieben | Sicherungsordner sind für beidseitige Syncs Pflicht |
 | Einseitige Läufe, die löschen dürfen, kennen keine Löschgrenze in Prozent | Vor jedem solchen Lauf plant ein Probelauf die Löschungen. Erlaubt ist danach höchstens die geplante Zahl |
