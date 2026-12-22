@@ -32,7 +32,7 @@ Not needed if only docs changed. Lint must report 0 errors. Do not add a lint ba
 ## Commits
 - Subject: [Conventional Commits](https://www.conventionalcommits.org), `type(scope): what changes`. English, imperative,
   lowercase after the colon, no full stop, at most 72 characters. It says what changes, not which file was touched:
-  `fix(engine): keep deletions that a stopped run had not carried out`. Older commits have none.
+  `fix(engine): keep deletions that a stopped run had not carried out`.
   - Types: `feat` new for the user, `fix` a bug, `perf` faster or smaller, `refactor` same behavior, `test`, `docs`,
     `build` Gradle, Go and dependencies, `ci` workflows, `chore` the rest, `revert`.
   - Scopes: `engine`, `app`, `rclone`, `legacy`. Leave it out if none or several fit.
