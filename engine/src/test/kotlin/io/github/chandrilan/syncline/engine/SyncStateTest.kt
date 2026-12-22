@@ -78,6 +78,23 @@ class SyncStateTest {
     }
 
     @Test
+    fun `a lock counts only as long as its rclone lives`() {
+        val processes = dir.resolve("proc")
+        val state = SyncState(dir.resolve("state"), task, processes).also { it.workDir.createDirectories() }
+        state.workDir.resolve("x.lck").writeText("""{"Session":"x","PID":"77","TimeExpires":"2026-12-22T10:01:00Z"}""")
+        fun running(command: String) = processes.resolve("77").createDirectories().resolve("cmdline").writeText(command)
+
+        assertTrue(state.isLocked(now), "nothing is known about processes")
+        processes.resolve("self").createDirectories()
+        assertFalse(state.isLocked(now), "there is no such process")
+        running("/data/app/lib/librclone.so\u0000bisync")
+        assertTrue(state.isLocked(now))
+        assertFalse(state.isLocked(now.plusSeconds(61)), "rclone lives but does not renew it")
+        running("com.example.other")
+        assertFalse(state.isLocked(now), "the number was given to another program")
+    }
+
+    @Test
     fun `after a stopped run the lists of the run before count, however often it is stopped`() {
         for (n in 1..2) { write("x.path$n.lst", entries = 5); write("x.path$n.lst-old", entries = 4) }
         state.unfinished = true

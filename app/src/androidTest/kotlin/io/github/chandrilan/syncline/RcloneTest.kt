@@ -1,7 +1,6 @@
 package io.github.chandrilan.syncline
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import io.github.chandrilan.syncline.engine.BlockReason
 import io.github.chandrilan.syncline.engine.RemoteFolder
 import io.github.chandrilan.syncline.engine.SyncEngine
 import io.github.chandrilan.syncline.engine.SyncMode
@@ -81,14 +80,17 @@ class RcloneTest {
     }
 
     @Test
-    fun aKilledRunLocksTheTaskForAWhile() = runBlocking {
-        prepareLongRun()
+    fun aKilledRunHoldsUpNoOther() = runBlocking {
+        val content = prepareLongRun()
         val killing = phone.rclone(SLOW, KillOnly(AndroidProcessSignals))
 
         stopDuringTransfer(SyncEngine(killing, phone.state.toPath()))
 
         assertEquals(1, phone.locks().size)
-        assertEquals(SyncOutcome.Blocked(BlockReason.Locked), phone.engine().sync(task))
+        // Its lock would hold for two minutes, but Android shows that its rclone is gone.
+        val outcome = phone.engine().sync(task)
+        assertTrue(outcome.toString(), outcome is SyncOutcome.Done)
+        assertArrayEquals(content, File(phone.remote, "sync/big.bin").readBytes())
     }
 
     /** A common state first, then a file that takes about a minute. */

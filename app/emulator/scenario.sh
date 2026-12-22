@@ -128,15 +128,26 @@ await "Schedule Running null [0-9]+ ([5-9][0-9]|[0-9]{3,})$" 420 2
 memory=$("$adb" shell 'grep -E "VmHWM|VmRSS" /proc/$(pidof librclone.so)/status' | tr -s '\n\t\r ' ' ' || true)
 echo "MEASURED rclone memory during the run: $memory"
 
+# $1 the command on the phone.
+restart() {
+  before=$("$adb" shell cat /proc/sys/kernel/random/boot_id)
+  "$adb" shell "$1" || true
+  end=$(($(date +%s) + 180))
+  while [ "$(timeout 10 "$adb" shell cat /proc/sys/kernel/random/boot_id 2> /dev/null || echo "$before")" = "$before" ]; do
+    [ "$(date +%s)" -le $end ] || fail "the phone did not restart"
+    sleep 2
+  done
+  "$here/wait.sh"
+  connect
+}
+
 say "Kill and restart"
 # Android runs the jobs of an app more rarely the less it is used, so this belongs to every result.
 bucket() { "$adb" shell am get-standby-bucket $pkg | tr -d '\r'; }
 echo "MEASURED standby bucket before the restart: $(bucket)"
 "$adb" shell run-as $pkg sh -c "'kill -9 \$(pidof librclone.so) \$(pidof $pkg)'" || true
-"$adb" reboot
-sleep 5
-"$here/wait.sh"
-connect
+# Like the menu of the phone. "adb reboot" cuts it off instead, see the last step.
+restart "svc power reboot"
 echo "MEASURED standby bucket after the restart: $(bucket)"
 if same; then fail "nothing was left to do, the run was not cut off in the middle"; fi
 
@@ -220,6 +231,8 @@ say "A run for charging only stops when the charger is pulled"
 make_files charger 900
 "$adb" push "$work/charger/." $folder > /dev/null
 plan_visible false true
+# Unplugging alone leaves the state at "charging", which no real phone does.
+"$adb" shell dumpsys battery set status 3
 "$adb" shell dumpsys battery unplug
 await "Schedule (Interrupted|Waiting)" 120 3
 "$adb" shell dumpsys battery reset
@@ -257,8 +270,8 @@ if [ "$sdk" -ge 37 ]; then
   "$adb" push "$work/memory/." $folder > /dev/null
   run=$(app --es cmd run --el id "$task")
   await "^$run Manual Running null [0-9]+ [1-9][0-9]+$" 180 2
-  # Only the user of the app may look at its processes with kill, so it is asked through run-as.
-  alive() { "$adb" shell run-as $pkg sh -c "'kill -0 $1 2> /dev/null && echo yes || echo no'" | tr -d '\r'; }
+  # SELinux forbids kill -0, even through run-as.
+  alive() { if [ -n "$("$adb" shell ps -p "$1" -o PID= | tr -d ' \r')" ]; then echo yes; else echo no; fi; }
   main=$("$adb" shell pidof $pkg | tr -d '\r')
   child=$("$adb" shell pidof librclone.so | tr -d '\r')
   [ "$(alive "$main") $(alive "$child")" = "yes yes" ] || fail "app $main and rclone $child should both be at work"
@@ -297,3 +310,12 @@ connect
 await_files 600 "^$run Manual Succeeded"
 same || fail "not equal after being offline: $(tail -20 "$work/check.log")"
 say "PASSED: a run without network was made up for"
+
+# Android notes only now and then how much an app is used. If the phone loses power before, an app installed that day
+# counts as never used, and its jobs wait until it is opened. Not so if the user has exempted it from battery saving.
+say "The phone loses power"
+echo "MEASURED standby bucket before: $(bucket)"
+restart "reboot"
+echo "MEASURED standby bucket after: $(bucket)"
+"$adb" shell cmd deviceidle whitelist +$pkg
+echo "MEASURED standby bucket with the exemption from battery saving: $(bucket)"

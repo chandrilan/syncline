@@ -1,5 +1,6 @@
 package io.github.chandrilan.syncline.engine
 
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
@@ -7,6 +8,7 @@ import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.format.DateTimeParseException
 import kotlin.io.path.ExperimentalPathApi
+import kotlin.io.path.Path
 import kotlin.io.path.copyTo
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteExisting
@@ -27,8 +29,9 @@ import kotlin.io.path.writeText
  * with other ones the old common state would describe files that are not meant any more.
  *
  * @param root must survive cache cleaning
+ * @param processes where Linux lists what is running
  */
-internal class SyncState(root: Path, task: SyncTask) {
+internal class SyncState(root: Path, task: SyncTask, private val processes: Path = Path("/proc")) {
     private val dir = root.resolve(id(task))
 
     /** Belongs to bisync. */
@@ -90,11 +93,28 @@ internal class SyncState(root: Path, task: SyncTask) {
     fun isLocked(now: Instant): Boolean = files(LOCK).any { isValid(it, now) }
 
     private fun isValid(lock: Path, now: Instant): Boolean {
-        val expires = LOCK_EXPIRES.find(lock.readText())?.groupValues?.get(1) ?: return false
+        val text = lock.readText()
+        val expires = LOCK_EXPIRES.find(text)?.groupValues?.get(1) ?: return false
+        if (LOCK_PID.find(text)?.groupValues?.get(1)?.let(::isGone) == true) return false
         return try {
             OffsetDateTime.parse(expires).toInstant() > now
         } catch (_: DateTimeParseException) {
             false
+        }
+    }
+
+    /**
+     * Whether the rclone behind a lock is certainly dead. Only this app writes locks here, and an app sees its own
+     * processes. After a restart of the phone nobody has to wait for the lock to expire then, which matters because
+     * Android may let an app that is rarely used run only once a day.
+     */
+    private fun isGone(pid: String): Boolean {
+        if (!processes.resolve("self").exists()) return false
+        return try {
+            // The number may belong to another program by now.
+            "rclone" !in processes.resolve(pid).resolve("cmdline").readText()
+        } catch (_: IOException) {
+            !processes.resolve(pid).exists()
         }
     }
 
@@ -133,6 +153,7 @@ internal class SyncState(root: Path, task: SyncTask) {
         private const val LIST = ".lst"
         private const val OLD_LIST = ".lst-old"
         private const val LOCK = ".lck"
+        private val LOCK_PID = Regex(""""PID":\s*"(\d+)"""")
         private val LOCK_EXPIRES = Regex(""""TimeExpires":\s*"([^"]+)"""")
 
         fun id(task: SyncTask): String {
