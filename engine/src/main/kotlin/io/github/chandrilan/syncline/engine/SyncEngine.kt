@@ -80,7 +80,7 @@ public class SyncEngine(
 
         private fun checkStart(): BlockReason? =
             if (baseline == Baseline.Unusable) BlockReason.BaselineUnusable
-            else Rules.checkLocalFolder(
+            else Rules.checkPathLength(task) ?: Rules.checkLocalFolder(
                 LocalFolderState.of(task.local, hasStorageAccess), task.mode, hasBaseline = baseline == Baseline.Usable,
             )
 

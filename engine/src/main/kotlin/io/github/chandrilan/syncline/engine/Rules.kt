@@ -20,6 +20,13 @@ internal object Rules {
         LocalFolderState.Filled -> null
     }
 
+    /** bisync needs `<local path>..<remote path><ending>` as a file name, which may have 255 bytes. */
+    fun checkPathLength(task: SyncTask): BlockReason? {
+        val name = task.local.toString().trim('/') + ".." + task.remote.address
+        val tooLong = task.mode is SyncMode.TwoWay && name.toByteArray().size > 255 - ".path1.lst-dry-old".length
+        return if (tooLong) BlockReason.PathsTooLong else null
+    }
+
     /**
      * Whether a one-way run may delete what it plans to delete.
      *

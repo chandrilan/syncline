@@ -56,6 +56,9 @@ public sealed interface BlockReason {
     /** The last common state is unusable. Only the user may ask for a new merge, see [SyncEngine.reset]. */
     public data object BaselineUnusable : BlockReason
     public data object FoldersOverlap : BlockReason
+
+    /** bisync names its files after both paths, and together they are too long for a file name. */
+    public data object PathsTooLong : BlockReason
 }
 
 /** Why a run did not finish. */

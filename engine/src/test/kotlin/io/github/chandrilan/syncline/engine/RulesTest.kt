@@ -85,6 +85,14 @@ class RulesTest {
     }
 
     @Test
+    fun `two-way paths must fit into a file name`() {
+        fun check(length: Int, mode: SyncMode) = Rules.checkPathLength(SyncTask(Path("/" + "ä".repeat(length)), RemoteFolder("cloud", "Docs"), mode))
+        assertNull(check(112, twoWay)) // 224 bytes, "..", "cloud:Docs", 18 for the ending: 254
+        assertEquals(BlockReason.PathsTooLong, check(113, twoWay))
+        assertNull(check(113, upload))
+    }
+
+    @Test
     fun `tasks overlap if one folder contains the other`() {
         fun task(local: String, remote: String) = SyncTask(Path(local), RemoteFolder(remote.substringBefore(':'), remote.substringAfter(':')), upload)
         val task = task("/a/b", "cloud:x/y")
