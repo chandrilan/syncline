@@ -1,33 +1,88 @@
 package io.github.chandrilan.syncline.sync
 
+import android.app.ActivityManager
 import android.content.Context
 import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.BatteryManager
+import android.os.PowerManager
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import io.github.chandrilan.syncline.SynclineApp
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 
 private val Context.scheduler get() = (applicationContext as SynclineApp).scheduler
 
 /** A planned run. When Android stops it, WorkManager starts it again and the run continues. */
 class SyncWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {
-        // Without a foreground service a run gets ten minutes. Android only lets one start in some states of
-        // the app, so it is taken when offered and the run goes on in pieces otherwise.
-        try {
-            val notifications = (applicationContext as SynclineApp).notifications
-            setForeground(
-                ForegroundInfo(Notifications.PROGRESS_ID, notifications.progress(), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC),
-            )
-        } catch (_: IllegalStateException) {
-            // Not allowed now.
+        val app = applicationContext as SynclineApp
+        val runId = inputData.getLong(RUN, 0)
+        val run = app.database.runs().get(runId) ?: return Result.success()
+        if (!enterForeground(app)) {
+            app.scheduler.perform(runId)
+            return Result.success()
         }
-        applicationContext.scheduler.perform(inputData.getLong(RUN, 0))
-        return Result.success()
+        // WorkManager does not stop work with a foreground service when its conditions end, so this does.
+        return coroutineScope {
+            val sync = async { app.scheduler.perform(runId) }
+            val watch = launch {
+                while (conditionsHold(run.wifiOnly, run.chargingOnly)) delay(CHECK_EVERY_MILLIS)
+                sync.cancel()
+            }
+            try {
+                sync.await()
+                Result.success()
+            } catch (e: CancellationException) {
+                // Only the watcher stopped it: try again once the conditions are back.
+                ensureActive()
+                Result.retry()
+            } finally {
+                watch.cancel()
+            }
+        }
+    }
+
+    /**
+     * Without a foreground service a run gets about ten minutes and is then continued later. Android only
+     * allows one for a visible app or one without battery restrictions. Asking at other times fails without a
+     * word, and WorkManager then no longer stops the work when it should.
+     */
+    private suspend fun enterForeground(app: SynclineApp): Boolean {
+        val process = ActivityManager.RunningAppProcessInfo().also(ActivityManager::getMyMemoryState)
+        val visible = process.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE
+        val unrestricted = app.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(app.packageName)
+        if (!visible && !unrestricted) return false
+        return try {
+            setForeground(
+                ForegroundInfo(
+                    Notifications.PROGRESS_ID, app.notifications.progress(), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
+                ),
+            )
+            true
+        } catch (_: IllegalStateException) {
+            false
+        }
+    }
+
+    private fun conditionsHold(wifiOnly: Boolean, chargingOnly: Boolean): Boolean {
+        if (chargingOnly && !applicationContext.getSystemService(BatteryManager::class.java).isCharging) return false
+        if (!wifiOnly) return true
+        val network = applicationContext.getSystemService(ConnectivityManager::class.java)
+        return network.getNetworkCapabilities(network.activeNetwork)
+            ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) == true
     }
 
     companion object {
         const val RUN = "run"
+        private const val CHECK_EVERY_MILLIS = 5_000L
     }
 }
 

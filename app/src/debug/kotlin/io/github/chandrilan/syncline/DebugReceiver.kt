@@ -43,7 +43,8 @@ class DebugReceiver : BroadcastReceiver() {
             "run" -> app.scheduler.request(id, Trigger.Manual).toString()
             "approve" -> app.scheduler.approve(id).let { "ok" }
             "daily" -> app.scheduler.save(
-                ScheduleEntity(taskId = id, kind = ScheduleKind.Daily, minuteOfDay = intent.getIntExtra("minute", 0)),
+                ScheduleEntity(taskId = id, kind = ScheduleKind.Daily, minuteOfDay = intent.getIntExtra("minute", 0),
+                    wifiOnly = intent.getBooleanExtra("wifi", false)),
             ).toString()
             // The latest run of the task.
             "latest" -> app.database.runs().latest(id)

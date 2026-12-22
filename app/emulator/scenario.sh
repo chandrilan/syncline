@@ -152,19 +152,41 @@ network() {
   fi
 }
 
-say "A run that loses the network is stopped and continued"
-make_files stop 900
-"$adb" push "$work/stop/." $folder > /dev/null
+# Plans a run of the schedule kind in a minute, with the app visible, so that it gets a foreground service.
+# $1 whether only Wi-Fi is allowed.
+plan_visible() {
+  "$adb" shell am start -W -n $pkg/io.github.chandrilan.syncline.MainActivity > /dev/null
+  now=$("$adb" shell date +%H:%M | tr -d '\r')
+  minute=$(echo "$now" | awk -F: '{ print ($1 * 60 + $2 + 1) % 1440 }')
+  app --es cmd daily --el id "$task" --ei minute "$minute" --ez wifi "$1" > /dev/null
+  await "Schedule Running null [0-9]+ [1-9][0-9]+$" 180 2
+  "$adb" shell input keyevent KEYCODE_HOME
+}
+
+say "A run that loses the server is made up for"
+make_files lost 900
+"$adb" push "$work/lost/." $folder > /dev/null
 run=$(app --es cmd run --el id "$task")
 await "^$run Manual Running null [0-9]+ [1-9][0-9]+$" 180 2
-"$adb" shell input keyevent KEYCODE_HOME
+"$adb" reverse --remove-all
 network disable
-await "^$run Manual (Interrupted|Waiting)" 180 2
+await "^$run Manual (Waiting|Interrupted)" 300 3
 network enable
 connect
 await "^$run Manual Succeeded" 900 15
-same || fail "not equal after the stopped run: $(tail -20 "$work/check.log")"
-say "PASSED: a stopped run was continued"
+same || fail "not equal after losing the server: $(tail -20 "$work/check.log")"
+say "PASSED: a lost connection was made up for"
+
+say "A run for Wi-Fi only stops when the Wi-Fi counts as metered"
+make_files metered 900
+"$adb" push "$work/metered/." $folder > /dev/null
+plan_visible true
+"$adb" shell cmd netpolicy set metered-network AndroidWifi true
+await "Schedule (Interrupted|Waiting)" 120 3
+"$adb" shell cmd netpolicy set metered-network AndroidWifi false
+await "Schedule Succeeded" 900 15
+same || fail "not equal after the metered Wi-Fi: $(tail -20 "$work/check.log")"
+say "PASSED: Wi-Fi only holds during a run"
 
 sdk=$("$adb" shell getprop ro.build.version.sdk | tr -d '\r')
 
@@ -174,14 +196,8 @@ if [ "$sdk" -ge 35 ]; then
   "$adb" shell device_config put activity_manager data_sync_fgs_timeout_duration 20000
   make_files limit 700
   "$adb" push "$work/limit/." $folder > /dev/null
-  # Only a visible app may start the service that the limit applies to.
-  "$adb" shell am start -W -n $pkg/io.github.chandrilan.syncline.MainActivity > /dev/null
-  now=$("$adb" shell date +%H:%M | tr -d '\r')
-  minute=$(echo "$now" | awk -F: '{ print ($1 * 60 + $2 + 1) % 1440 }')
   "$adb" logcat -c
-  app --es cmd daily --el id "$task" --ei minute "$minute" > /dev/null
-  await "Schedule Running" 180 2
-  "$adb" shell input keyevent KEYCODE_HOME
+  plan_visible false
   await "Schedule Succeeded" 900 15
   "$adb" logcat -d | grep -iE "timed out|time limit|onTimeout|FGS_TIMEOUT|Interrupted" | head -10
   same || fail "not equal after the time limit: $(tail -20 "$work/check.log")"
