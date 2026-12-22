@@ -7,6 +7,19 @@ New features raise MINOR, fixes only raise PATCH.
 ## Unreleased
 
 - The code of the rewritten app is licensed under AGPL-3.0-or-later. Inherited code, including 0.1.x, stays GPL-3.0-or-later or MIT.
+- A new interface, written from scratch. The start page answers one question: is everything safe? It takes its colors
+  from the wallpaper, or the blue of the icon if you prefer.
+- Connect a Nextcloud by logging in with the browser. Syncline gets an app password of its own and never sees yours.
+- Connect WebDAV, SFTP, SMB and S3 with a form, and everything else that rclone reaches with a login. These are untested.
+- Set up a sync in three steps. Before the first run you always see what would happen.
+- Logins are stored encrypted, with a key that never leaves the phone.
+- Every problem comes with an explanation and a way out.
+- Conflicts: look at both versions side by side, open them in other apps, keep one or both.
+- History of all runs with every file, the exact rclone command and its log.
+- An error report as a file, with all names, servers and passwords replaced. Nothing is ever sent by the app itself.
+- Export and import of the whole setup, protected by a password, and import of an rclone.conf.
+- Live progress in the notification, a widget and a tile for the quick settings.
+- Pause a sync, or let one start after another.
 
 ## 0.1.0
 

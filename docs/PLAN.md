@@ -8,14 +8,14 @@ Stand: 22.12.2026 · veröffentlicht: 0.1.0
 
 ## 1. Wo stehen wir?
 
-**2 von 6 Etappen geschafft.** Als Nächstes: der neue Android-Teil. Der klickbare Entwurf der Oberfläche läuft parallel.
+**2 von 6 Etappen geschafft.** Als Nächstes: der neue Android-Teil. Die neue Oberfläche entsteht parallel.
 
 | | Etappe | Was du danach hast | Version | Arbeit | Erledigt |
 |:-:|---|---|---|---|---|
 | ✅ | **1. Fundament** | Eigene, schlanke App, die sich installieren lässt | 0.1.0 | 🟦🟦🟦 | 4 von 4 |
 | ✅ | **2. Neuer Motor** | Bewiesen: Der Sync verliert nichts | intern | 🟦🟦🟦 | 6 von 6 |
 | 🔨 | **3. Neuer Android-Teil** | Läuft pünktlich im Hintergrund, übersteht Abbruch und Neustart | intern | 🟦🟦🟦 | 3 von 7 |
-| 🔨 | **4. Neue Oberfläche** | Eine richtig schicke, einfache App, in der alles bedienbar ist. Der alte Code ist weg | 0.5 | 🟦🟦🟦 | 1 von 11 |
+| 🔨 | **4. Neue Oberfläche** | Eine richtig schicke, einfache App, in der alles bedienbar ist. Der alte Code ist weg | 0.5 | 🟦🟦🟦 | 5 von 11 |
 | ⬜ | **5. Probebetrieb** | 🏁 **Daily Driver** | 0.9 | 🟦🟦 + 2 Wochen | 0 von 4 |
 | ⬜ | **6. Feinschliff** | Fertige App, auch für andere | 1.0 | 🟦🟦 | 0 von 6 |
 
@@ -85,15 +85,15 @@ Reines Kotlin ohne Android. Läuft und testet sich auf jedem Rechner.
 | | Aufgabe | Was es bedeutet | Arbeit |
 |:-:|---|---|---|
 | ✅ | Klickbarer Entwurf | Du siehst und änderst die App, bevor sie programmiert wird. [prototype.html](design/prototype.html), am 22.12.2026 von dir angenommen | 🟦🟦 |
-| ⬜ | Designsystem | Farben, Schrift, Formen, Bewegung und Bausteine, hell und dunkel, einmal festgelegt | 🟦🟦 |
-| ⬜ | Startseite | Eine Zeile pro Ordner: alles gut, läuft gerade, braucht dich | 🟦🟦 |
-| ⬜ | Nextcloud verbinden | Anmelden im Browser, kein Passwort in der App. WebDAV per Formular | 🟦🟦 |
-| ⬜ | SFTP, SMB, S3 und Ähnliche verbinden | Die App baut die Formulare aus rclones eigener Anbieterliste. Google Drive, OneDrive und Dropbox sind ausgegraut: „noch nicht unterstützt“ | 🟦🟦 |
-| ⬜ | Sync einrichten | In drei Schritten: Ordner, Richtung, wann. „Erweitert“: Filter, Löschgrenze, Konfliktregel, Sicherungsordner, WLAN, Laden, Folge-Sync | 🟦🟦 |
-| ⬜ | Verlauf und Fehler | Was wurde kopiert, geändert, gelöscht. Fehler mit Lösung statt Code | 🟦🟦 |
-| ⬜ | Konflikte lösen | Beide Fassungen nebeneinander, jede mit einem Tipp zu öffnen, auch in einer anderen App. Du wählst eine oder behältst beide | 🟦🟦 |
-| ⬜ | Fehlerbericht als Datei | Alles zur Fehlersuche in einer Datei, die du vor dem Teilen lesen kannst. Passwörter, Server, Benutzer, Ordner- und Dateinamen sind geschwärzt. Gleiche Namen bekommen denselben Platzhalter, damit man Abläufe nachvollziehen kann. Die App verschickt nie etwas von allein. Tests prüfen, dass nichts durchrutscht | 🟦🟦 |
-| ⬜ | Einstellungen und „Alle Details“ | Probelauf, Neuabgleich, Import und Export. Dazu offen einsehbar: genauer rclone-Befehl, vollständiges Protokoll, letzter gemeinsamer Stand, nächster Start und Grund für jedes Warten. Kopierbar, Zugangsdaten geschwärzt | 🟦🟦 |
+| ✅ | Designsystem | Farben, Schrift, Formen, Bewegung und Bausteine, hell und dunkel, einmal festgelegt. Bei jedem Test werden alle Seiten gezeichnet und mit [gespeicherten Bildern](../app/src/test/pictures) verglichen | 🟦🟦 |
+| ✅ | Startseite | Eine Zeile pro Ordner: alles gut, läuft gerade, braucht dich. Belegt mit Bildern für hell, dunkel, Systemfarben, große Schrift, viele Ordner und jeden Zustand | 🟦🟦 |
+| 🔨 | Nextcloud verbinden | Anmelden im Browser, kein Passwort in der App. WebDAV per Formular. Gebaut, der Ablauf ist gegen einen nachgebauten Server getestet. Es fehlt der Versuch mit deiner Nextcloud auf dem Handy | 🟦🟦 |
+| 🔨 | SFTP, SMB, S3 und Ähnliche verbinden | Die App baut die Formulare aus rclones eigener Anbieterliste. Google Drive, OneDrive und Dropbox sind ausgegraut: „noch nicht unterstützt“. Gebaut, die Formulare sind getestet. Es fehlt ein echter Server je Art | 🟦🟦 |
+| 🔨 | Sync einrichten | In drei Schritten: Ordner, Richtung, wann. „Erweitert“: Filter, Löschgrenze, Konfliktregel, Sicherungsordner, WLAN, Laden, Folge-Sync. Gebaut. Es fehlt ein ganzer Durchlauf auf einem Handy | 🟦🟦 |
+| ✅ | Verlauf und Fehler | Was wurde kopiert, geändert, gelöscht. Fehler mit Lösung statt Code. Jeder Fehler des Motors hat einen Text und mindestens einen Knopf, das erzwingt der Compiler | 🟦🟦 |
+| 🔨 | Konflikte lösen | Beide Fassungen nebeneinander, jede mit einem Tipp zu öffnen, auch in einer anderen App. Du wählst eine oder behältst beide. Gebaut, das Lösen ist mit echtem rclone getestet. Es fehlt das Öffnen in anderen Apps auf einem Handy | 🟦🟦 |
+| ✅ | Fehlerbericht als Datei | Alles zur Fehlersuche in einer Datei, die du vor dem Teilen lesen kannst. Passwörter, Server, Benutzer, Ordner- und Dateinamen sind geschwärzt. Gleiche Namen bekommen denselben Platzhalter, damit man Abläufe nachvollziehen kann. Die App verschickt nie etwas von allein. Tests prüfen, dass nichts durchrutscht. Nur Wörter, die rclone selbst benutzt, bleiben stehen, alles andere wird ersetzt | 🟦🟦 |
+| 🔨 | Einstellungen und „Alle Details“ | Probelauf, Neuabgleich, Import und Export. Dazu offen einsehbar: genauer rclone-Befehl, vollständiges Protokoll, letzter gemeinsamer Stand, nächster Start und Grund für jedes Warten. Kopierbar, Zugangsdaten geschwärzt. Gebaut. Es fehlt der Versuch auf einem Handy, vor allem Export und Import | 🟦🟦 |
 | ⬜ | Umschalten | Neue App ersetzt die alte, alter Code und `safdav` werden gelöscht. Verbindungen bleiben erhalten. Danach entscheiden, ob der alte Code auch aus der Git-Historie verschwindet | 🟦🟦 |
 
 **Fertig, wenn:** Keine alte Datei ist übrig, du richtest ohne Anleitung einen Sync ein, jede Funktion des Motors ist in der Oberfläche erreichbar, und du findest sie schick.
