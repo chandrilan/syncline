@@ -45,8 +45,8 @@ Reines Kotlin ohne Android. Läuft und testet sich auf jedem Rechner.
 | ✅ | Bau-Skript für rclone neu | Kurz, reproduzierbar, bricht bei falscher Go-Version ab (Abschnitt 5) | 🟦 |
 | 🔨 | Eine einzige rclone-Schnittstelle | Baut Befehle, startet und stoppt rclone, liest dessen Meldungen | 🟦🟦 |
 | 🔨 | Regeln: Darf dieser Lauf starten, darf er löschen? | Für alle Betriebsarten, nicht nur für Bisync | 🟦🟦 |
-| ⬜ | Prüfungen S1 bis S10 gegen eine echte Nextcloud | Bei jeder Änderung automatisch (Abschnitt 6) | 🟦🟦 |
-| ⬜ | Zufallstest | Verändert wahllos beide Seiten und prüft, dass kein Inhalt verschwindet | 🟦🟦 |
+| 🔨 | Prüfungen S1 bis S10 gegen eine echte Nextcloud | Bei jeder Änderung automatisch (Abschnitt 6) | 🟦🟦 |
+| 🔨 | Zufallstest | Verändert wahllos beide Seiten und prüft, dass kein Inhalt verschwindet | 🟦🟦 |
 
 **Fertig, wenn:** Alle Prüfungen und der Zufallstest sind gegen Nextcloud grün, und die Laufzeit mit 10.000 Dateien ist gemessen.
 
@@ -176,7 +176,7 @@ legacy/   Die alte App als eigener Gradle-Bau. Nur zum Nachschlagen, fällt in E
 
 ### Mit echtem rclone gemessen (21.12.2026)
 
-Version 1.76.1 unter Linux, Gegenstelle war rclones eigener WebDAV-Server. **Nextcloud selbst ist damit noch nicht geprüft**, das macht Etappe 2.
+Version 1.76.1 unter Linux, Gegenstelle war rclones eigener WebDAV-Server. Die Messung mit Nextcloud steht darunter.
 
 | Versuch | Ergebnis |
 |---|---|
@@ -189,7 +189,27 @@ Version 1.76.1 unter Linux, Gegenstelle war rclones eigener WebDAV-Server. **Nex
 | Einseitiger Sync aus einem leeren Ordner | ❌ alle 10 von 10 Dateien auf dem Server gelöscht |
 | Stufe der Hinweise im JSON-Log | ❌ `notice`, die App wartet auf `warning`. Dadurch bleiben Probelauf und Fortschritt leer |
 
-Dazu im Code gefunden: Zeitpläne vergleichen nur die Minute (ein Plan für 23:15 kann um 14:15 starten), und einseitige Läufe können sich überlappen. **Diese Fehler werden im alten Code nicht mehr behoben.** Jeder wird zu einem Test, den der Neubau bestehen muss (S2, S7, S10 und Tests für Zeitplan und Doppelstart).
+### Mit echter Nextcloud gemessen (22.12.2026)
+
+Nextcloud 35.0.4 im Container, rclone 1.76.1. Alles hier hat einen automatischen Test.
+
+| Gefunden | Folge |
+|---|---|
+| Wird rclone hart beendet, kann Bisync den letzten gemeinsamen Stand verlieren, und die Probeläufe danach scheitern | Der Motor sichert den Stand vor jedem Lauf und kehrt nach einem Absturz selbst dorthin zurück |
+| Nach einem harten Ende bleibt ein beidseitiger Sync bis zu 2 Minuten gesperrt | Bewusst so: rclone könnte noch laufen. Freundliches Stoppen hinterlässt keine Sperre |
+| Beim Abbrechen schließt Java die Leitung zu rclone. rclone stirbt dann, bevor es aufräumt | Der Motor schickt nur das Stoppsignal. **Etappe 3:** Android braucht dafür eine eigene Fassung |
+| Ohne Netz versucht rclone es über vier Minuten weiter | Weniger Wiederholungen, Ende nach rund einer Minute. Der nächste Lauf holt alles nach |
+| Beim ersten beidseitigen Lauf wird bei gleichem Namen die ältere Fassung überschrieben | Sicherungsordner sind für beidseitige Syncs Pflicht |
+| Einseitige Läufe, die löschen dürfen, kennen keine Löschgrenze in Prozent | Vor jedem solchen Lauf plant ein Probelauf die Löschungen. Erlaubt ist danach höchstens die geplante Zahl |
+| Nach etwa zehn falschen Anmeldungen sperrt Nextcloud die Adresse für eine halbe Stunde, auch mit richtigem Passwort | Eigene Meldung. **Etappe 3:** nach abgelehnter Anmeldung nicht von allein wiederholen |
+
+**Bekannte Grenzen**
+
+- Nextcloud speichert Änderungszeiten auf die Sekunde genau. Wird eine Datei in derselben Sekunde noch einmal geändert und bleibt gleich groß, fällt das nicht auf.
+- Lokaler und entfernter Pfad dürfen bei beidseitigen Syncs zusammen höchstens rund 235 Bytes lang sein. Sonst lehnt der Motor mit verständlichem Grund ab.
+- Dateinamen mit zerlegten Umlauten (macOS-Schreibweise) kommen richtig an, stehen im Bericht aber teils als „neu“ statt „geändert“.
+
+Dazu im alten Code gefunden: Zeitpläne vergleichen nur die Minute (ein Plan für 23:15 kann um 14:15 starten), und einseitige Läufe können sich überlappen. **Diese Fehler werden im alten Code nicht mehr behoben.** Jeder wird zu einem Test, den der Neubau bestehen muss (S2, S7, S10 und Tests für Zeitplan und Doppelstart).
 
 ## 6. Tests
 
