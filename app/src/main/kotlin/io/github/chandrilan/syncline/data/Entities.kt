@@ -1,0 +1,142 @@
+package io.github.chandrilan.syncline.data
+
+import androidx.room3.Entity
+import androidx.room3.ForeignKey
+import androidx.room3.Index
+import androidx.room3.PrimaryKey
+import io.github.chandrilan.syncline.engine.ConflictRule
+import io.github.chandrilan.syncline.engine.Side
+
+enum class Direction { Upload, Download, TwoWay }
+
+/** A folder pair and how to keep it in sync. */
+@Entity(tableName = "task")
+data class TaskEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val localPath: String,
+    /** Name of the storage in rclone.conf. */
+    val remote: String,
+    val remotePath: String,
+    val direction: Direction,
+    /** Whether a one-way task may delete on its target. Two-way tasks always carry deletions over. */
+    val delete: Boolean = false,
+    /** Receives local files that are deleted or overwritten. Needed for two-way tasks. */
+    val localBackup: String? = null,
+    /** The same on the storage, as a path on [remote]. */
+    val remoteBackup: String? = null,
+    val conflicts: ConflictRule = ConflictRule.KeepBoth,
+    /** One rule per line, `+ pattern` or `- pattern`. */
+    val filters: String = "",
+    val maxDeletePercent: Int = DEFAULT_MAX_DELETE_PERCENT,
+    /** Run shortly after files appear or change in the local folder. */
+    val watch: Boolean = false,
+    val watchWifiOnly: Boolean = false,
+    val watchChargingOnly: Boolean = false,
+    /** What the user saw a preview of and agreed to, see `approvalKey`. */
+    val approvedSetup: String? = null,
+    /** Deletions that the user allowed for the next run. */
+    val approvedDeletes: Int? = null,
+    /** The storage refused the login. Nothing runs by itself until the user acts, or the server locks him out. */
+    val loginRejected: Boolean = false,
+) {
+    companion object {
+        const val DEFAULT_MAX_DELETE_PERCENT = 25
+    }
+}
+
+enum class ScheduleKind { Daily, Interval }
+
+@Entity(
+    tableName = "schedule",
+    foreignKeys = [ForeignKey(TaskEntity::class, ["id"], ["taskId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("taskId")],
+)
+data class ScheduleEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val taskId: Long,
+    val kind: ScheduleKind,
+    /** For [ScheduleKind.Daily]: minutes after midnight. */
+    val minuteOfDay: Int = 0,
+    /** For [ScheduleKind.Interval]. */
+    val intervalMinutes: Int = 0,
+    val wifiOnly: Boolean = false,
+    val chargingOnly: Boolean = false,
+    val enabled: Boolean = true,
+    /** When the next run is due, in milliseconds since 1970. */
+    val nextAt: Long? = null,
+)
+
+/** What started a run. */
+enum class Trigger { Manual, Schedule, NewFiles }
+
+enum class RunState {
+    /** Waits for Android, the network, the charger or the next attempt. */
+    Waiting,
+    Running,
+    Succeeded,
+
+    /** A rule said no and nothing was changed. */
+    Blocked,
+    Failed,
+
+    /** Stopped before it was done, by Android or the user. */
+    Interrupted,
+}
+
+/** One run or preview: the history, and while it runs the progress. */
+@Entity(
+    tableName = "run",
+    foreignKeys = [ForeignKey(TaskEntity::class, ["id"], ["taskId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("taskId")],
+)
+data class RunEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val taskId: Long,
+    val trigger: Trigger,
+    val preview: Boolean = false,
+    val state: RunState,
+    val startedAt: Long,
+    val finishedAt: Long? = null,
+    val reason: Reason? = null,
+    /** The side that [reason] is about. */
+    val reasonSide: Side? = null,
+    val reasonDeletes: Int? = null,
+    val reasonTotal: Int? = null,
+    /** rclone's own text, for [Reason.Other]. */
+    val message: String? = null,
+    val bytes: Long = 0,
+    val totalBytes: Long = 0,
+    val transfers: Long = 0,
+    val totalTransfers: Long = 0,
+    val created: Int = 0,
+    val updated: Int = 0,
+    val deleted: Int = 0,
+    val conflicts: Int = 0,
+)
+
+enum class ChangeKind { Created, Updated, Deleted, Conflict }
+
+/** One file that a run touched. */
+@Entity(
+    tableName = "change",
+    primaryKeys = ["runId", "side", "path", "kind"],
+    foreignKeys = [ForeignKey(RunEntity::class, ["id"], ["runId"], onDelete = ForeignKey.CASCADE)],
+)
+data class ChangeEntity(
+    val runId: Long,
+    val side: Side,
+    val path: String,
+    val kind: ChangeKind,
+)
+
+/** Why a run was blocked or failed. The texts come with the interface. */
+enum class Reason {
+    AlreadyRunning, Locked, NoStorageAccess, FolderMissing, NotAFolder, FolderUnreadable, FolderReadOnly,
+    FolderEmpty, TooManyDeletes, EverythingChanged, BaselineUnusable, FoldersOverlap, PathsTooLong,
+
+    /** The first two-way run needs a preview that the user agreed to. */
+    NeedsPreview,
+    Network, LoginRejected, TooManyRequests, LocalStorageFull, RemoteStorageFull, PermissionDenied,
+    ChangeTimeRejected, ChangedMeanwhile, RcloneNotStarted, Other,
+}
