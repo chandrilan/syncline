@@ -53,9 +53,9 @@ await() {
 
 # Both sides hold the same files with the same content.
 same() {
-  rm -rf "$work/phone"
-  "$adb" pull $folder "$work/phone" > /dev/null 2>&1 || return 1
-  cloud check "$work/phone" "nextcloud:$remote" --download > "$work/check.log" 2>&1
+  rm -rf "$work/pulled"
+  "$adb" pull $folder "$work/pulled" > /dev/null 2>&1 || return 1
+  cloud check "$work/pulled" "nextcloud:$remote" --download > "$work/check.log" 2>&1
 }
 
 # $1 prefix, $2 number of files. Random content, so a mixed up file would show.
