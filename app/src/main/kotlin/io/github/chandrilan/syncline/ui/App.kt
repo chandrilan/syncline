@@ -157,6 +157,14 @@ fun App(app: SynclineApp, arrival: Arrival?, onArrived: () -> Unit) {
         app.overview.lookAgain()
         onPauseOrDispose { }
     }
+    // Android's own question comes at most twice, after that only its settings help.
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { yes ->
+        if (yes) allowed = granted(context) else context.openPermission(Permission.Notifications, isGranted = false)
+    }
+    val allow = { permission: Permission ->
+        if (permission == Permission.Notifications && permission !in allowed) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        else context.openPermission(permission, permission in allowed)
+    }
     LaunchedEffect(arrival) {
         if (arrival != null) {
             navigator.home(Screen.Main(), Screen.Folder(arrival.folder))
@@ -171,7 +179,7 @@ fun App(app: SynclineApp, arrival: Arrival?, onArrived: () -> Unit) {
     Feel(known, settings.vibrate)
 
     val online by remember { conditions(app).map { it.online } }.collectAsStateWithLifecycle(true)
-    val pages = Pages(app, context, actions, navigator, known, allowed, online)
+    val pages = Pages(app, context, actions, navigator, known, allowed, online, allow)
     SharedTransitionLayout {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             // The welcome fills the screen, there is nothing to put beside it.
@@ -211,7 +219,7 @@ private fun Feel(folders: List<Folder>, on: Boolean) {
 /** Connects the screens with the app. */
 private class Pages(
     private val app: SynclineApp, private val context: Context, private val actions: AppActions, private val go: Navigator, private val folders: List<Folder>,
-    private val allowed: Set<Permission>, private val online: Boolean,
+    private val allowed: Set<Permission>, private val online: Boolean, private val allow: (Permission) -> Unit,
 ) {
     private fun folder(id: Long) = folders.firstOrNull { it.task.id == id }
 
@@ -246,7 +254,7 @@ private class Pages(
                 entry<Screen.About> { AboutPage() }
                 entry<Screen.Report> { ReportPage(it.task) }
                 entry<Screen.Welcome> {
-                    WelcomeScreen(allowed, ::allow) {
+                    WelcomeScreen(allowed, allow) {
                         app.settings.update { it.copy(welcomed = true) }
                         go.home(Screen.Main(Tab.Storages), Screen.Connect(thenNew = true))
                     }
@@ -258,8 +266,6 @@ private class Pages(
     /** What the page was about does not exist any more. */
     @Composable
     private fun Gone() = LaunchedEffect(Unit) { go.closeAll() }
-
-    private fun allow(permission: Permission) = context.openPermission(permission, permission in allowed)
 
     @OptIn(ExperimentalSharedTransitionApi::class)
     @Composable
@@ -661,7 +667,7 @@ private class Pages(
         var importing by rememberSaveable { mutableStateOf(false) }
         var exporting by rememberSaveable { mutableStateOf(false) }
         SettingsScreen(
-            settings, allowed, version(), app.settings::update, ::allow,
+            settings, allowed, version(), app.settings::update, allow,
             onAction = {
                 when (it) {
                     SettingsAction.Export -> exporting = true
