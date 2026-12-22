@@ -89,6 +89,10 @@ public class SyncEngine(
             if (task.mode !is SyncMode.TwoWay) return planOneWay().first
             val outcome = twoWay(dryRun = true, force = false)
             val reason = (outcome as? SyncOutcome.Blocked)?.reason
+            // The first run would create the folder and then upload everything.
+            if (firstRun && reason == BlockReason.FolderMissing(Side.Remote)) {
+                return Run(task.copy(mode = SyncMode.Upload(delete = false)), options, onProgress).planOneWay().first
+            }
             if (reason !is BlockReason.TooManyDeletes && reason !is BlockReason.EverythingChanged) return outcome
             // rclone stops before it prints the plan, but the user needs to see it to decide.
             val plan = twoWay(dryRun = true, force = true)
@@ -132,8 +136,13 @@ public class SyncEngine(
         }
 
         private suspend fun syncTwoWay(): SyncOutcome {
-            // Without old lists an interrupted merge simply starts over.
-            if (firstRun) state.forgetBaseline()
+            if (firstRun) {
+                // Without old lists an interrupted merge simply starts over.
+                state.forgetBaseline()
+                // bisync refuses a missing folder. Later that is right, now it is just a new task.
+                val reader = RunReader(task, dryRun = false)
+                if (!run(SyncCommands.createRemoteFolder(task), reader).ok) return SyncOutcome.Failed(reader.problem())
+            }
             val outcome = twoWay(dryRun = false, force = false)
             val reason = (outcome as? SyncOutcome.Blocked)?.reason
             if (reason !is BlockReason.TooManyDeletes && reason !is BlockReason.EverythingChanged) return outcome

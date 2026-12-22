@@ -79,6 +79,10 @@ internal object SyncCommands {
         }
     }
 
+    fun createRemoteFolder(task: SyncTask): RcloneCommand = command {
+        addAll(listOf("mkdir", task.remote.address, "--use-json-log"))
+    }
+
     private fun MutableList<String>.common(task: SyncTask) {
         addAll(listOf("--use-json-log", "--log-level", "INFO", "--color", "NEVER"))
         addAll(listOf("--stats", "1s", "--stats-log-level", "NOTICE"))

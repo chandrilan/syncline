@@ -89,12 +89,14 @@ class SyncEngineTest {
 
     @Test
     fun `the first two-way run merges, the next one does not`() = runTest {
-        val rclone = FakeRclone(Answer(), Answer())
+        val rclone = FakeRclone(Answer(), Answer(), Answer())
         engine(rclone).sync(twoWay)
-        assertTrue("--resync" in rclone.commands[0])
+        assertEquals(listOf("mkdir", "cloud:Docs"), rclone.commands[0].arguments.take(2))
+        assertTrue("--resync" in rclone.commands[1])
         useBaseline()
         engine(rclone).sync(twoWay)
-        assertFalse("--resync" in rclone.commands[1])
+        assertEquals(3, rclone.commands.size)
+        assertFalse("--resync" in rclone.commands[2])
     }
 
     @Test
@@ -109,13 +111,13 @@ class SyncEngineTest {
     fun `a broken baseline waits for the user`() = runTest {
         useBaseline()
         SyncState(dir.resolve("state"), twoWay).workDir.resolve("x.path1.lst-err").writeText("")
-        val rclone = FakeRclone(Answer())
+        val rclone = FakeRclone(Answer(), Answer())
         val engine = engine(rclone)
         assertEquals(SyncOutcome.Blocked(BlockReason.BaselineUnusable), engine.sync(twoWay))
         assertEquals(0, rclone.commands.size)
         engine.reset(twoWay)
         engine.sync(twoWay)
-        assertTrue("--resync" in rclone.commands.single())
+        assertTrue("--resync" in rclone.commands.last())
     }
 
     private val tooMany = Answer(code = 1, log = listOf(error("too many deletes (>50%, 2 of 3) on Path1 x. Run with --force if desired.")))
