@@ -12,7 +12,7 @@ surprises. A file browser is out of scope.
 
 ```sh
 ./gradlew lintDebug test     # about a minute
-./gradlew assembleDebug
+./gradlew assembleDebug      # also builds rclone, needs Go and the NDK
 ```
 
 The old app in `legacy/` is a separate Gradle build, kept for reference until the new one replaces it.

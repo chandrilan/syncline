@@ -25,7 +25,8 @@ Syncline is **not a file manager**. Browsing and previewing files is left to oth
 
 ## Build
 
-You need JDK 17 or newer and the Android SDK.
+You need JDK 17 or newer and the Android SDK. For an APK also Go (exact version in `rclone/go.mod`) and the NDK
+(version in `gradle.properties`), because rclone is built from source.
 
 ```sh
 ./gradlew assembleDebug    # debug build of the new app

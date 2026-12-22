@@ -12,7 +12,7 @@ Erledigtes wird gestrichen, nicht abgehakt gesammelt.
 ## Fortlaufend
 
 - [ ] Actions in `.github/workflows` auf feste Commit-Hashes pinnen.
-- [ ] rclone und Go regelmäßig prüfen und anheben (`gradle.properties`).
+- [ ] rclone und Go regelmäßig prüfen und anheben (`rclone/go.mod`).
 - [ ] Android-Bibliotheken aktualisieren; Ziel-SDK 36 und 37 nach `docs/ANDROID-API-MATRIX.md`.
 
 ## Später

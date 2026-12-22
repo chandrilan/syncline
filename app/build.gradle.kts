@@ -32,6 +32,17 @@ android {
         }
     }
 
+    sourceSets {
+        named("main") { jniLibs.directories.add(rootDir.resolve("rclone/build/jniLibs").path) }
+    }
+
+    packaging {
+        // Android only starts programs that lie as real files in the library folder.
+        jniLibs.useLegacyPackaging = true
+        // Already stripped.
+        jniLibs.keepDebugSymbols += "**/librclone.so"
+    }
+
     buildFeatures {
         compose = true
     }
@@ -50,6 +61,11 @@ android {
         includeInApk = false
         includeInBundle = false
     }
+}
+
+// rclone is only needed for an APK, not for lint and unit tests.
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders") }.configureEach {
+    dependsOn(":rclone:android")
 }
 
 dependencies {

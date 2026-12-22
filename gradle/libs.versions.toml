@@ -1,4 +1,4 @@
-# Build tools and libraries. The versions of rclone, Go and the NDK are in gradle.properties.
+# Build tools and libraries. rclone and Go are pinned in rclone/go.mod, the NDK in gradle.properties.
 [versions]
 agp = "9.5.3"
 kotlin = "2.5.0"

@@ -26,7 +26,8 @@ It is a fork of Round Sync, being rebuilt from scratch next to the old code. Rea
 ```sh
 ./gradlew lintDebug test
 ```
-Lint must report 0 errors. Do not add a lint baseline. A full `./gradlew assembleDebug` needs Go and the NDK.
+Lint must report 0 errors. Do not add a lint baseline. A full `./gradlew assembleDebug` also builds rclone. That needs Go
+(exact version in `rclone/go.mod`) and the NDK (`gradle.properties`).
 
 ## Repository hygiene
 - Commit messages in English, imperative, reason in the body. Push to `main` directly.

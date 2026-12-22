@@ -17,4 +17,4 @@ dependencyResolutionManagement {
 rootProject.name = "syncline"
 
 // The old app is a separate build in legacy/.
-include(":app", ":engine")
+include(":app", ":engine", ":rclone")
