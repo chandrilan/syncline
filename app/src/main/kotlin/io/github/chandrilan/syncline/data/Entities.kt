@@ -95,8 +95,14 @@ data class RunEntity(
     val taskId: Long,
     val trigger: Trigger,
     val preview: Boolean = false,
+    /** For a preview: the `approvalKey` of the task it showed. */
+    val setup: String? = null,
+    val wifiOnly: Boolean = false,
+    val chargingOnly: Boolean = false,
     val state: RunState,
     val startedAt: Long,
+    /** How often this run was started again after a problem that may pass. */
+    val attempt: Int = 0,
     val finishedAt: Long? = null,
     val reason: Reason? = null,
     /** The side that [reason] is about. */

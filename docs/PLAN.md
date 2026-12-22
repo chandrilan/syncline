@@ -14,7 +14,7 @@ Stand: 22.12.2026 · veröffentlicht: 0.1.0
 |:-:|---|---|---|---|---|
 | ✅ | **1. Fundament** | Eigene, schlanke App, die sich installieren lässt | 0.1.0 | 🟦🟦🟦 | 4 von 4 |
 | ✅ | **2. Neuer Motor** | Bewiesen: Der Sync verliert nichts | intern | 🟦🟦🟦 | 6 von 6 |
-| 🔨 | **3. Neuer Android-Teil** | Läuft pünktlich im Hintergrund, übersteht Abbruch und Neustart | intern | 🟦🟦🟦 | 0 von 7 |
+| 🔨 | **3. Neuer Android-Teil** | Läuft pünktlich im Hintergrund, übersteht Abbruch und Neustart | intern | 🟦🟦🟦 | 1 von 7 |
 | ⬜ | **4. Neue Oberfläche** | Eine richtig schicke, einfache App, in der alles bedienbar ist. Der alte Code ist weg | 0.5 | 🟦🟦🟦 | 0 von 11 |
 | ⬜ | **5. Probebetrieb** | 🏁 **Daily Driver** | 0.9 | 🟦🟦 + 2 Wochen | 0 von 4 |
 | ⬜ | **6. Feinschliff** | Fertige App, auch für andere | 1.0 | 🟦🟦 | 0 von 6 |
@@ -56,13 +56,15 @@ Reines Kotlin ohne Android. Läuft und testet sich auf jedem Rechner.
 
 | | Aufgabe | Was es bedeutet | Arbeit |
 |:-:|---|---|---|
-| 🔨 | Neue Datenbank | Tasks, Zeitpläne, Verlauf. Alte Tasks werden nicht übernommen | 🟦🟦 |
+| ✅ | Neue Datenbank | Tasks, Zeitpläne, Verlauf. Alte Tasks werden nicht übernommen | 🟦🟦 |
 | 🔨 | Neuer Sync-Ablauf | rclone läuft auf Android, lässt sich sauber stoppen und hält die Speichergrenzen aus (gemessen). Übersteht Abbruch, Neustart und das 6-Stunden-Limit. Ohne Netz wird nachgeholt | 🟦🟦🟦 |
-| ⬜ | Zeitpläne | Uhrzeit, Intervall, nur WLAN, nur beim Laden | 🟦🟦 |
-| ⬜ | Sync bei neuen Dateien | Fotos gehen kurz nach der Aufnahme hoch, nicht erst nachts | 🟦🟦 |
-| ⬜ | Sicherheitsnetz | Pflicht-Probelauf vor dem ersten Bisync, strenge Löschgrenze, Sicherungsordner für Gelöschtes und Überschriebenes | 🟦🟦 |
-| ⬜ | Neue Benachrichtigungen | Leise bei Erfolg, laut bei Problemen, mit funktionierendem „Wiederholen“ | 🟦 |
+| 🔨 | Zeitpläne | Uhrzeit, Intervall, nur WLAN, nur beim Laden | 🟦🟦 |
+| 🔨 | Sync bei neuen Dateien | Fotos gehen kurz nach der Aufnahme hoch, nicht erst nachts | 🟦🟦 |
+| 🔨 | Sicherheitsnetz | Pflicht-Probelauf vor dem ersten Bisync, strenge Löschgrenze, Sicherungsordner für Gelöschtes und Überschriebenes | 🟦🟦 |
+| 🔨 | Neue Benachrichtigungen | Leise bei Erfolg, laut bei Problemen, mit funktionierendem „Wiederholen“ | 🟦 |
 | 🔨 | Virtuelle Handys im automatischen Test | Android 13 bis 17, dazu die Beta von 18. Zwei bei jedem Push, alle nachts | 🟦🟦 |
+
+**Nachweis bisher (22.12.2026):** Datenbank und rclone-Start sind auf virtuellen Handys mit Android 13 und 17 geprüft.
 
 **Fertig, wenn:** Ein geplanter Lauf wird im Emulator mitten drin beendet, das Gerät neu gestartet, und danach sind beide Seiten gleich.
 
