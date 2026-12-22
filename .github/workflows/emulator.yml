@@ -55,7 +55,7 @@ jobs:
         run: ./gradlew connectedDebugAndroidTest
       - name: Collect the log of the phone
         if: failure()
-        run: '"$ANDROID_HOME/platform-tools/adb" logcat -d > logcat.txt || true'
+        run: 'timeout 60 "$ANDROID_HOME/platform-tools/adb" logcat -d > logcat.txt || true'
       - name: Upload reports
         if: failure()
         uses: actions/upload-artifact@v4

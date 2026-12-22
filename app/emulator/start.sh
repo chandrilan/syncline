@@ -5,6 +5,9 @@
 set -eu
 image="system-images;$1"
 log=${EMULATOR_LOG:-emulator.log}
+# Or avdmanager and the emulator may look in different places.
+export ANDROID_AVD_HOME="${ANDROID_AVD_HOME:-$HOME/.android/avd}"
+mkdir -p "$ANDROID_AVD_HOME"
 sdkmanager=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
 avdmanager=$(dirname "$sdkmanager")/avdmanager
 
