@@ -7,6 +7,7 @@
     <!-- A Nextcloud at home. Asked for by the interface when the address is in the home network. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <!-- Without it Android cuts off work in the background after about ten minutes, too short for large files. -->
@@ -63,6 +64,10 @@
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
+
+        <receiver
+            android:name=".sync.StopReceiver"
+            android:exported="false" />
 
         <service
             android:name=".sync.SyncJobService"

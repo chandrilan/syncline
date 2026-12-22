@@ -36,7 +36,7 @@ class SynclineApp : Application() {
     val background = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val database: SyncDatabase by lazy { SyncDatabase.open(this) }
-    val notifications: Notifications by lazy { Notifications(this) }
+    val notifications: Notifications by lazy { Notifications(this) { settings.settings.value.tellSuccess } }
     val scheduler: SyncScheduler by lazy {
         SyncScheduler(this, database, SyncRunner(database, engine, runLogs), notifications, storages::text)
     }

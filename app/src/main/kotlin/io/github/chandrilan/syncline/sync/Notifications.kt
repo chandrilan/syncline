@@ -6,15 +6,23 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Build
+import android.text.format.Formatter
 import io.github.chandrilan.syncline.MainActivity
 import io.github.chandrilan.syncline.R
 import io.github.chandrilan.syncline.RetryActivity
 import io.github.chandrilan.syncline.data.Reason
 import io.github.chandrilan.syncline.data.RunEntity
+import io.github.chandrilan.syncline.data.RunState
 import io.github.chandrilan.syncline.data.TaskEntity
+import io.github.chandrilan.syncline.ui.parts.reasonTitle
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.sample
 
 /** Quiet when all went well, loud when something needs the user. */
-class Notifications(private val context: Context) {
+class Notifications(private val context: Context, private val tellSuccess: () -> Boolean = { true }) {
     private val manager = context.getSystemService(NotificationManager::class.java)
 
     fun createChannels() {
@@ -28,10 +36,41 @@ class Notifications(private val context: Context) {
         )
     }
 
-    fun progress(): Notification = builder(PROGRESS)
-        .setContentTitle(context.getString(R.string.syncing))
-        .setOngoing(true)
-        .build()
+    /** @param run as it is now, or null before anything is known about it */
+    fun progress(task: TaskEntity?, run: RunEntity?): Notification {
+        val done = if (run == null || run.totalBytes <= 0) null else (run.bytes * 100 / run.totalBytes).toInt().coerceIn(0, 100)
+        val builder = builder(PROGRESS, task?.id)
+            .setContentTitle(if (task == null) context.getString(R.string.syncing) else context.getString(R.string.running_title, task.name))
+            .setCategory(Notification.CATEGORY_PROGRESS)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+        if (run != null && run.totalTransfers > 0) {
+            val size = { bytes: Long -> Formatter.formatShortFileSize(context, bytes) }
+            builder.setContentText(context.resources.getQuantityString(R.plurals.status_running_bytes, run.totalTransfers.toInt(), run.transfers, run.totalTransfers, size(run.bytes), size(run.totalBytes)))
+        } else builder.setContentText(context.getString(R.string.status_starting))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+            // Stays on the lock screen and in the status bar as a live update, if the user lets it.
+            val style = Notification.ProgressStyle()
+            if (done == null) style.setProgressIndeterminate(true) else style.setProgress(done)
+            builder.setStyle(style)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) builder.setRequestPromotedOngoing(true)
+            if (done != null) builder.setShortCriticalText(context.getString(R.string.percent, done))
+        } else builder.setProgress(100, done ?: 0, done == null)
+        if (task != null) {
+            val stop = PendingIntent.getBroadcast(
+                context, task.id.toInt(), Intent(context, StopReceiver::class.java).putExtra(StopReceiver.TASK, task.id), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            builder.addAction(Notification.Action.Builder(null, context.getString(R.string.stop), stop).build())
+        }
+        return builder.build()
+    }
+
+    /** Shows how far a run is, until the coroutine is cancelled. The notification itself has to be there already. */
+    @OptIn(FlowPreview::class)
+    suspend fun follow(runs: Flow<RunEntity?>, task: TaskEntity?, id: Int) {
+        // Android drops updates that come more often.
+        runs.filterNotNull().sample(1_000).collect { if (it.state == RunState.Running) manager.notify(id, progress(task, it)) }
+    }
 
     /**
      * One notification per task, so a success replaces the problem of an earlier run.
@@ -43,8 +82,8 @@ class Notifications(private val context: Context) {
         val reason = run.reason
         when {
             Policy.isProblem(run) && reason != null -> if (news) {
-                val builder = builder(PROBLEMS)
-                    .setContentTitle(context.getString(R.string.sync_problem, task.name))
+                val builder = builder(PROBLEMS, task.id)
+                    .setContentTitle(context.getString(R.string.sync_problem, task.name, context.getString(reasonTitle(reason))))
                     .setContentText(context.getString(text(reason)))
                     .setStyle(Notification.BigTextStyle().bigText(context.getString(text(reason))))
                     .setAutoCancel(true)
@@ -57,9 +96,9 @@ class Notifications(private val context: Context) {
                 }
                 manager.notify(id, builder.build())
             }
-            Policy.isWorthTelling(run) -> manager.notify(
+            Policy.isWorthTelling(run) && tellSuccess() -> manager.notify(
                 id,
-                builder(DONE)
+                builder(DONE, task.id)
                     .setContentTitle(context.getString(R.string.sync_done, task.name))
                     .setContentText(context.getString(R.string.sync_counts, run.created, run.updated, run.deleted))
                     .setAutoCancel(true)
@@ -70,10 +109,10 @@ class Notifications(private val context: Context) {
         }
     }
 
-    private fun builder(channel: String) = Notification.Builder(context, channel)
+    private fun builder(channel: String, task: Long?) = Notification.Builder(context, channel)
         .setSmallIcon(R.drawable.ic_notification)
         .setContentIntent(
-            PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE),
+            PendingIntent.getActivity(context, task?.toInt() ?: 0, MainActivity.intent(context, task), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT),
         )
 
     private fun text(reason: Reason): Int = when (reason) {
@@ -108,8 +147,8 @@ class Notifications(private val context: Context) {
         const val DONE = "done"
         const val PROBLEMS = "problems"
 
-        /** Below the ids of tasks, which start at 1. */
-        const val PROGRESS_ID = -1
+        /** Below the ids of tasks, which start at 1. Every run has its own, several may be at work. */
+        fun progressId(run: Long): Int = -run.toInt() - 1
 
         private val NEEDS_MORE_THAN_A_RETRY =
             setOf(Reason.NeedsPreview, Reason.TooManyDeletes, Reason.EverythingChanged, Reason.BaselineUnusable)

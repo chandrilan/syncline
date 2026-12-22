@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 
 /** A run that the user started by hand, as a user initiated data transfer. Android 14 and newer. */
@@ -18,11 +19,16 @@ class SyncJobService : JobService() {
 
     override fun onStartJob(params: JobParameters): Boolean {
         val app = application as SynclineApp
-        setNotification(
-            params, Notifications.PROGRESS_ID, app.notifications.progress(), JOB_END_NOTIFICATION_POLICY_REMOVE,
-        )
+        val runId = params.extras.getLong(SyncWorker.RUN)
+        val id = Notifications.progressId(runId)
+        setNotification(params, id, app.notifications.progress(null, null), JOB_END_NOTIFICATION_POLICY_REMOVE)
         runs[params.jobId] = scope.launch {
-            app.scheduler.perform(params.extras.getLong(SyncWorker.RUN))
+            val progress = launch {
+                val task = app.database.runs().get(runId)?.let { app.database.tasks().get(it.taskId) }
+                app.notifications.follow(app.database.runs().observeRun(runId), task, id)
+            }
+            app.scheduler.perform(runId)
+            progress.cancelAndJoin()
             jobFinished(params, false)
         }
         return true
