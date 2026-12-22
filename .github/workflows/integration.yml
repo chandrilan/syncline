@@ -28,7 +28,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tests: [BasicSyncTest, InterruptionTest, NamesTest, PreviewTest, RefusalTest, RandomTest]
+        tests: [BasicSyncTest, InterruptionTest, NamesTest, PreviewTest, RefusalTest, RandomTest, SolveConflictTest, StorageTest]
         include:
           - tests: ${{ inputs.many-files > 0 && 'ManyFilesTest' || 'BasicSyncTest' }}
     steps:
