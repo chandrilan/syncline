@@ -1,0 +1,143 @@
+package io.github.chandrilan.syncline.engine.storage
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URI
+import java.net.URISyntaxException
+import java.net.URLEncoder
+import java.util.Base64
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+
+/**
+ * Nextcloud's login in the browser ("Login Flow v2"). The app gets a password of its own that the user can take
+ * back, and never sees the real one.
+ *
+ * @param deviceName the name of the new password in the settings of the Nextcloud
+ */
+public class NextcloudLogin(private val deviceName: String, private val pause: Duration = 2.seconds) {
+    /** A login that waits for the user. [page] is to be opened in the browser. */
+    public class Started internal constructor(public val page: String, internal val token: String, internal val endpoint: String)
+
+    public data class Account(val server: String, val user: String, val password: String, val userId: String)
+
+    /**
+     * @param address as the user typed it, with or without `https://` or a path
+     * @throws IOException if there is no Nextcloud at this address
+     */
+    public suspend fun start(address: String): Started = withContext(Dispatchers.IO) {
+        val answer = request(normalize(address) + "/index.php/login/v2", body = "")
+        if (answer.code != 200) throw IOException("HTTP ${answer.code}")
+        val flow = decode<Flow>(answer.text)
+        // Whoever answers must not send the user or the token to another place.
+        requireSafe(flow.login)
+        requireSafe(flow.poll.endpoint)
+        Started(flow.login, flow.poll.token, flow.poll.endpoint)
+    }
+
+    /** Waits until the user has agreed in the browser. Nextcloud gives up after 20 minutes. */
+    public suspend fun await(login: Started): Account = withContext(Dispatchers.IO) {
+        while (true) {
+            val answer = try {
+                request(login.endpoint, body = "token=" + encode(login.token))
+            } catch (_: IOException) {
+                // While the browser is in front, Android may take the network away.
+                null
+            }
+            if (answer?.code == 200) {
+                val result = decode<Result>(answer.text)
+                val server = result.server.trimEnd('/')
+                requireSafe(server)
+                return@withContext Account(server, result.loginName, result.appPassword, userId(server, result))
+            }
+            delay(pause)
+        }
+        @Suppress("UNREACHABLE_CODE") error("never reached")
+    }
+
+    /** People may log in with their mail address, but the folder is named after the id. */
+    private fun userId(server: String, result: Result): String = try {
+        val login = Base64.getEncoder().encodeToString("${result.loginName}:${result.appPassword}".toByteArray())
+        val answer = request("$server/ocs/v2.php/cloud/user?format=json", mapOf("Authorization" to "Basic $login", "OCS-APIRequest" to "true"))
+        if (answer.code == 200) decode<User>(answer.text).ocs.data.id else result.loginName
+    } catch (_: IOException) {
+        result.loginName
+    }
+
+    private class Answer(val code: Int, val text: String)
+
+    private fun request(url: String, headers: Map<String, String> = emptyMap(), body: String? = null): Answer {
+        val connection = URI(url).toURL().openConnection() as HttpURLConnection
+        try {
+            connection.connectTimeout = 15_000
+            connection.readTimeout = 30_000
+            connection.setRequestProperty("User-Agent", deviceName)
+            headers.forEach(connection::setRequestProperty)
+            if (body != null) {
+                connection.requestMethod = "POST"
+                connection.doOutput = true
+                connection.outputStream.use { it.write(body.toByteArray()) }
+            }
+            val code = connection.responseCode
+            val stream = if (code < 400) connection.inputStream else connection.errorStream
+            return Answer(code, stream?.use { it.readNBytes(MAX_ANSWER).toString(Charsets.UTF_8) }.orEmpty())
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    @Serializable private data class Flow(val poll: Poll, val login: String)
+    @Serializable private data class Poll(val token: String, val endpoint: String)
+    @Serializable private data class Result(val server: String, val loginName: String, val appPassword: String)
+    @Serializable private data class User(val ocs: Ocs)
+    @Serializable private data class Ocs(val data: Data)
+    @Serializable private data class Data(val id: String)
+
+    public companion object {
+        private const val MAX_ANSWER = 100_000
+        private val json = Json { ignoreUnknownKeys = true }
+
+        private inline fun <reified T> decode(text: String): T = try {
+            json.decodeFromString<T>(text)
+        } catch (e: SerializationException) {
+            throw IOException("not a Nextcloud", e)
+        }
+
+        private fun encode(text: String) = URLEncoder.encode(text, "UTF-8").replace("+", "%20")
+
+        /** Passwords only travel encrypted. Tests talk to this computer. */
+        private fun requireSafe(url: String) {
+            val uri = try { URI(url) } catch (e: URISyntaxException) { throw IOException(e) }
+            val here = uri.host == "localhost" || uri.host == "127.0.0.1"
+            if (uri.scheme != "https" && !(uri.scheme == "http" && here)) throw IOException("not encrypted: ${uri.scheme}")
+        }
+
+        /** @throws IOException if it is no address that can be used */
+        public fun normalize(address: String): String {
+            val typed = address.trim()
+            val url = (if ("://" in typed) typed else "https://$typed").substringBefore('?').substringBefore('#')
+                .replace(Regex("/(index\\.php|apps|login|remote\\.php)(/.*)?$"), "").trimEnd('/')
+            requireSafe(url)
+            if (URI(url).host == null) throw IOException("no server in the address")
+            return url
+        }
+
+        /** The storage for rclone. */
+        public fun storage(name: String, account: Account): Storage = Storage(
+            name,
+            mapOf(
+                "type" to "webdav",
+                "url" to "${account.server}/remote.php/dav/files/${encode(account.userId)}",
+                "vendor" to "nextcloud",
+                "user" to account.user,
+                "pass" to Obscure.obscure(account.password),
+            ),
+        )
+    }
+}

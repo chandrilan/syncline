@@ -1,0 +1,35 @@
+package io.github.chandrilan.syncline.storage
+
+import io.github.chandrilan.syncline.engine.storage.ConfigCipher
+import io.github.chandrilan.syncline.engine.storage.RcloneConfig
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import java.io.File
+
+/** The storages in rclone.conf, which is encrypted. The only place that writes the file. */
+class ConfigStore(private val file: File, private val password: () -> String) {
+    private val state by lazy { MutableStateFlow(load()) }
+    val config: StateFlow<RcloneConfig> get() = state
+
+    /** The text as rclone sees it. */
+    fun text(): String = state.value.format()
+
+    private fun load(): RcloneConfig {
+        if (!file.exists()) return RcloneConfig()
+        val text = file.readText()
+        return RcloneConfig.parse(if (ConfigCipher.isEncrypted(text)) ConfigCipher.decrypt(text, password()) else text).without(TRIAL)
+    }
+
+    @Synchronized
+    fun update(change: (RcloneConfig) -> RcloneConfig) {
+        val new = change(state.value)
+        file.parentFile?.mkdirs()
+        file.writeAtomically(ConfigCipher.encrypt(new.format(), password()).toByteArray())
+        state.value = new
+    }
+
+    companion object {
+        /** The name of a storage while its login is tested, so that one that works is never replaced by one that does not. */
+        const val TRIAL = "syncline-trial"
+    }
+}

@@ -1,0 +1,138 @@
+package io.github.chandrilan.syncline.ui
+
+import io.github.chandrilan.syncline.data.ChangeEntity
+import io.github.chandrilan.syncline.data.ChangeKind
+import io.github.chandrilan.syncline.data.Direction
+import io.github.chandrilan.syncline.data.Reason
+import io.github.chandrilan.syncline.data.RunEntity
+import io.github.chandrilan.syncline.data.RunState
+import io.github.chandrilan.syncline.data.Trigger
+import io.github.chandrilan.syncline.engine.Conflicts
+import io.github.chandrilan.syncline.engine.Inspection
+import io.github.chandrilan.syncline.engine.Side
+import io.github.chandrilan.syncline.engine.storage.Provider
+import io.github.chandrilan.syncline.engine.storage.Storage
+import io.github.chandrilan.syncline.engine.storage.Storages
+import io.github.chandrilan.syncline.state.Folder
+import io.github.chandrilan.syncline.state.Settings
+import io.github.chandrilan.syncline.state.Start
+import io.github.chandrilan.syncline.state.TaskDraft
+import io.github.chandrilan.syncline.ui.folder.ConflictScreen
+import io.github.chandrilan.syncline.ui.folder.DeleteScreen
+import io.github.chandrilan.syncline.ui.folder.Details
+import io.github.chandrilan.syncline.ui.folder.DetailsScreen
+import io.github.chandrilan.syncline.ui.folder.FolderScreen
+import io.github.chandrilan.syncline.ui.folder.ShownVersion
+import io.github.chandrilan.syncline.ui.history.HistoryScreen
+import io.github.chandrilan.syncline.ui.history.PreviewScreen
+import io.github.chandrilan.syncline.ui.history.RunScreen
+import io.github.chandrilan.syncline.ui.more.AboutScreen
+import io.github.chandrilan.syncline.ui.more.Permission
+import io.github.chandrilan.syncline.ui.more.ReportScreen
+import io.github.chandrilan.syncline.ui.more.SettingsScreen
+import io.github.chandrilan.syncline.ui.more.WelcomeScreen
+import io.github.chandrilan.syncline.ui.setup.BrowseScreen
+import io.github.chandrilan.syncline.ui.setup.EditScreen
+import io.github.chandrilan.syncline.ui.setup.FolderSource
+import io.github.chandrilan.syncline.ui.setup.Listing
+import io.github.chandrilan.syncline.ui.setup.StorageName
+import io.github.chandrilan.syncline.ui.setup.WizardScreen
+import io.github.chandrilan.syncline.ui.storage.Connecting
+import io.github.chandrilan.syncline.ui.storage.FormScreen
+import io.github.chandrilan.syncline.ui.storage.NextcloudScreen
+import io.github.chandrilan.syncline.ui.storage.StoragePage
+import io.github.chandrilan.syncline.ui.storage.StoragesScreen
+import org.junit.Test
+import java.nio.file.Paths
+import java.time.Instant
+
+/** Every page below the start page. */
+class PagePicturesTest : Pictures() {
+    private val names = listOf(StorageName("cloud", "Meine Nextcloud"))
+    private val storage = Storage("cloud", mapOf("type" to "webdav", Storage.TITLE to "Meine Nextcloud"))
+    private val done = RunEntity(
+        3, 2, Trigger.Schedule, state = RunState.Succeeded, startedAt = NOW - 720_000, finishedAt = NOW - 700_000, created = 2, updated = 1, deleted = 1,
+    )
+    private val changes = listOf(
+        ChangeEntity(3, Side.Remote, "Steuer/2026/Belege.pdf", ChangeKind.Created), ChangeEntity(3, Side.Remote, "Skizze.png", ChangeKind.Created),
+        ChangeEntity(3, Side.Local, "Einkauf.md", ChangeKind.Updated), ChangeEntity(3, Side.Local, "Alt.txt", ChangeKind.Deleted),
+    )
+
+    private fun folder(name: String, folder: Folder, look: Look = Look()) =
+        picture("folder-$name", look) { FolderScreen(folder, "Meine Nextcloud", done, null, {}, {}, {}) }
+
+    @Test fun folderSafe() = folder("safe", Examples.documents)
+    @Test fun folderRunning() = folder("running", Examples.running)
+    @Test fun folderDeletes() = folder("too-many-deletes", Examples.problem(Reason.TooManyDeletes))
+    @Test fun folderDark() = folder("login-dark", Examples.problem(Reason.LoginRejected), Look(dark = true, systemColors = true))
+    @Test fun folderLarge() = folder("large-type", Examples.problem(Reason.FolderEmpty), Look(fontScale = 1.8f, language = "en"))
+
+    @Test fun run() = picture("run") { RunScreen(done, Examples.documents.task, changes, {}, {}) }
+    @Test fun preview() = picture("preview") { PreviewScreen(done.copy(preview = true), Examples.documents.task, changes, "Los geht’s", true, {}, {}, {}) }
+    @Test fun previewRefused() = picture("preview-refused") {
+        PreviewScreen(
+            done.copy(preview = true, state = RunState.Blocked, reason = Reason.FolderMissing, reasonSide = Side.Remote, created = 0, updated = 0, deleted = 0),
+            Examples.documents.task, emptyList(), "Los geht’s", true, {}, {}, {},
+        )
+    }
+
+    @Test fun history() = picture("history") {
+        val runs = listOf(
+            done.copy(id = 9), done.copy(id = 8, taskId = 1, startedAt = NOW - 4_000_000, created = 48, updated = 0, deleted = 0),
+            done.copy(id = 7, startedAt = NOW - 90_000_000, state = RunState.Blocked, reason = Reason.TooManyDeletes), done.copy(id = 6, taskId = 3, created = 0, updated = 0, deleted = 0),
+        )
+        HistoryScreen(runs, Examples.safe.map { it.task }, null, {}) {}
+    }
+
+    @Test fun conflict() = picture("conflict") {
+        fun version(side: Side, minutes: Long, text: String) =
+            ShownVersion(Conflicts.Version(Paths.get("/x/Reiseplan.md.conflict1"), side, Instant.ofEpochMilli(NOW - minutes * 60_000), 2_100), text)
+        ConflictScreen(
+            "Reise/Reiseplan.md", listOf(version(Side.Local, 14, "Zug um 9:12\nHotel am Hafen\nMuseum am Samstag"), version(Side.Remote, 37, "Zug um 8:40\nHotel am Hafen")), 2, {}, {}, {},
+        )
+    }
+
+    @Test fun details() = picture("details") {
+        DetailsScreen(
+            Examples.documents,
+            Details("rclone bisync /storage/emulated/0/Documents cloud:Dokumente --resilient --recover", Inspection.Common.Usable, NOW - 720_000, 842, "09:16:02 INFO   Bisync successful", true),
+            {}, {}, {},
+        )
+    }
+
+    @Test fun delete() = picture("delete") { DeleteScreen(Examples.music, {}, {}) }
+
+    private fun wizard(step: Int, draft: TaskDraft) = picture("wizard-${step + 1}") { WizardScreen(draft, step, names, emptyList(), {}, {}, {}, {}, {}, {}) }
+    private val draft = TaskDraft("", "/storage/emulated/0/Documents/Scans", "cloud", "Dokumente/Scans", Direction.Upload, delete = true, start = Start.Interval)
+
+    @Test fun wizardFolders() = wizard(0, draft.copy(remotePath = null))
+    @Test fun wizardDirection() = wizard(1, draft)
+    @Test fun wizardWhen() = wizard(2, draft)
+    @Test fun edit() = picture("edit", Look(size = "h1700dp")) { EditScreen(Examples.documents, TaskDraft.of(Examples.documents), names, Examples.safe.map { it.task }, {}, {}, {}, {}, {}, {}, {}) }
+
+    @Test fun browse() = picture("browse") {
+        BrowseScreen("Ordner auf dem Handy", object : FolderSource {
+            override val start get() = listOf("/storage/emulated/0")
+            override suspend fun list(path: List<String>) = Listing.Folders(listOf("DCIM", "Documents", "Download", "Music"))
+            override suspend fun create(path: List<String>) = true
+            override fun choose(path: List<String>) = path.joinToString("/")
+            override fun title(name: String) = "Interner Speicher"
+        }, {}, {})
+    }
+
+    @Test fun storages() = picture("storages") { StoragesScreen(listOf(storage), Examples.safe.map { it.task }, mapOf("cloud" to 212_000_000_000), {}, {}, {}, {}) }
+    @Test fun storage() = picture("storage") { StoragePage(storage, Examples.safe.map { it.task }, Storages.Space(500_000_000_000, free = 212_000_000_000), null, {}, {}, {}, {}, {}) }
+    @Test fun nextcloud() = picture("connect-nextcloud") { NextcloudScreen("cloud.example.org", Connecting.Browser, {}, {}, {}) }
+    @Test fun sftp() = picture("connect-sftp") {
+        fun option(name: String, help: String = "", password: Boolean = false) = Provider.Option(name, help, isPassword = password)
+        val provider = Provider("sftp", "SSH/SFTP", listOf(option("host"), option("user"), option("port"), option("pass", password = true), option("key_pem")))
+        FormScreen(provider, mapOf("host" to "nas.local", "user" to "erika"), Connecting.Failed(Reason.LoginRejected), false, {}, {}, {})
+    }
+
+    @Test fun settings() = picture("settings", Look(size = "h1300dp")) { SettingsScreen(Settings(), setOf(Permission.Files), "0.5.0", {}, {}, {}, {}) }
+    @Test fun welcome() = picture("welcome") { WelcomeScreen(setOf(Permission.Files), {}, {}) }
+    @Test fun about() = picture("about") { AboutScreen("0.5.0", "rclone v1.76.1", listOf("LICENSE" to "AGPL", "NOTICE" to "…"), {}, {}) }
+    @Test fun report() = picture("report") { ReportScreen("Syncline error report\n\nsync-1, TwoWay\n  phone: /storage/emulated/0/folder-1", {}, {}, {}) }
+
+    @Test fun main() = picture("main") { MainScreen(Tab.Folders, {}, {}) { io.github.chandrilan.syncline.ui.home.HomeScreen(Examples.safe, {}, {}, bottomSpace = it) } }
+}

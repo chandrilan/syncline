@@ -11,6 +11,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import io.github.chandrilan.syncline.SynclineApp
+import io.github.chandrilan.syncline.data.TaskEntity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -26,7 +27,8 @@ class SyncWorker(context: Context, parameters: WorkerParameters) : CoroutineWork
         val app = applicationContext as SynclineApp
         val runId = inputData.getLong(RUN, 0)
         val run = app.database.runs().get(runId) ?: return Result.success()
-        if (!enterForeground(app)) {
+        val task = app.database.tasks().get(run.taskId)
+        if (!enterForeground(app, runId, task)) {
             app.scheduler.perform(runId)
             return Result.success()
         }
@@ -37,6 +39,7 @@ class SyncWorker(context: Context, parameters: WorkerParameters) : CoroutineWork
                 while (conditionsHold(run.wifiOnly, run.chargingOnly)) delay(CHECK_EVERY_MILLIS)
                 sync.cancel()
             }
+            val progress = launch { app.notifications.follow(app.database.runs().observeRun(runId), task, Notifications.progressId(runId)) }
             try {
                 sync.await()
                 Result.success()
@@ -46,6 +49,7 @@ class SyncWorker(context: Context, parameters: WorkerParameters) : CoroutineWork
                 Result.retry()
             } finally {
                 watch.cancel()
+                progress.cancel()
             }
         }
     }
@@ -55,7 +59,7 @@ class SyncWorker(context: Context, parameters: WorkerParameters) : CoroutineWork
      * allows one for a visible app or one without battery restrictions. Asking at other times fails without a
      * word, and WorkManager then no longer stops the work when it should.
      */
-    private suspend fun enterForeground(app: SynclineApp): Boolean {
+    private suspend fun enterForeground(app: SynclineApp, run: Long, task: TaskEntity?): Boolean {
         val process = ActivityManager.RunningAppProcessInfo().also(ActivityManager::getMyMemoryState)
         val visible = process.importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE
         val unrestricted = app.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(app.packageName)
@@ -63,7 +67,7 @@ class SyncWorker(context: Context, parameters: WorkerParameters) : CoroutineWork
         return try {
             setForeground(
                 ForegroundInfo(
-                    Notifications.PROGRESS_ID, app.notifications.progress(), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
+                    Notifications.progressId(run), app.notifications.progress(task, null), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
                 ),
             )
             true

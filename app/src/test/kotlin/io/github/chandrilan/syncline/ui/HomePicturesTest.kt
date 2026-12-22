@@ -1,0 +1,18 @@
+package io.github.chandrilan.syncline.ui
+
+import io.github.chandrilan.syncline.state.Folder
+import io.github.chandrilan.syncline.ui.home.HomeScreen
+import org.junit.Test
+
+class HomePicturesTest : Pictures() {
+    private fun home(name: String, folders: List<Folder>, look: Look = Look()) = picture("home-$name", look) { HomeScreen(folders, {}, {}) }
+
+    @Test fun safe() = home("safe", Examples.safe)
+    @Test fun dark() = home("dark", Examples.safe, Look(dark = true))
+    @Test fun systemColors() = home("system-colors", Examples.safe, Look(systemColors = true))
+    @Test fun running() = home("running", listOf(Examples.running, Examples.documents, Examples.notes))
+    @Test fun conflict() = home("conflict", listOf(Examples.camera, Examples.conflict, Examples.notes, Examples.music))
+    @Test fun many() = home("many", Examples.many)
+    @Test fun empty() = home("empty", emptyList())
+    @Test fun largeType() = home("large-type", Examples.safe, Look(fontScale = 1.8f, language = "en"))
+}

@@ -39,6 +39,10 @@ data class TaskEntity(
     val approvedDeletes: Int? = null,
     /** The storage refused the login. Nothing runs by itself until the user acts, or the server locks him out. */
     val loginRejected: Boolean = false,
+    /** Nothing starts by itself. Runs by hand still work. */
+    val paused: Boolean = false,
+    /** Id of the task that starts once this one succeeded, see `FollowUps`. */
+    val followUp: Long? = null,
 ) {
     companion object {
         const val DEFAULT_MAX_DELETE_PERCENT = 25
@@ -68,7 +72,7 @@ data class ScheduleEntity(
 )
 
 /** What started a run. */
-enum class Trigger { Manual, Schedule, NewFiles }
+enum class Trigger { Manual, Schedule, NewFiles, FollowUp }
 
 enum class RunState {
     /** Waits for Android, the network, the charger or the next attempt. */

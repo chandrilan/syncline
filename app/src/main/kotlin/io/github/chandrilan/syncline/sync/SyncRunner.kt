@@ -10,6 +10,7 @@ import io.github.chandrilan.syncline.engine.Problem
 import io.github.chandrilan.syncline.engine.SyncEngine
 import io.github.chandrilan.syncline.engine.SyncOutcome
 import io.github.chandrilan.syncline.engine.rclone.RcloneStats
+import io.github.chandrilan.syncline.rclone.RunLogs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
@@ -30,6 +31,7 @@ import kotlin.time.Duration.Companion.milliseconds
 class SyncRunner(
     private val database: SyncDatabase,
     private val engine: SyncEngine,
+    private val logs: RunLogs? = null,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val running = ConcurrentHashMap.newKeySet<Long>()
@@ -46,6 +48,9 @@ class SyncRunner(
             recovered = true
         }
     }
+
+    /** Lets the next run of a two-way task merge both sides again, see [SyncEngine.reset]. */
+    fun forgetCommonState(task: TaskEntity) = engine.reset(task.toSyncTask())
 
     /** @return null if there is nothing to do, because the run is over or gone */
     suspend fun execute(runId: Long): Result? {
@@ -86,6 +91,7 @@ class SyncRunner(
             if (retryIn != null) done = done.copy(state = RunState.Waiting, finishedAt = null, attempt = Policy.attemptsAfter(done))
             database.runs().update(done)
             database.runs().prune(task.id, HISTORY)
+            logs?.keep(database.runs().ids())
             Result(task, done, retryIn)
         }
     }
@@ -93,7 +99,9 @@ class SyncRunner(
     private suspend fun sync(task: TaskEntity, run: RunEntity): SyncOutcome = withProgress(run.id) { report ->
         try {
             val syncTask = task.toSyncTask()
-            if (run.preview) engine.preview(syncTask, task.options()) else engine.sync(syncTask, task.options(), report)
+            withContext(RunLogs.OfRun(run.id)) {
+                if (run.preview) engine.preview(syncTask, task.options()) else engine.sync(syncTask, task.options(), report)
+            }
         } catch (e: IllegalArgumentException) {
             SyncOutcome.Failed(Problem.Other(e.message ?: "invalid task"))
         }
