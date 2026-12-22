@@ -33,6 +33,13 @@ interface TaskDao {
     @Query("SELECT * FROM task ORDER BY name")
     fun observe(): Flow<List<TaskEntity>>
 
+    @Query("SELECT * FROM task WHERE id = :id")
+    fun observe(id: Long): Flow<TaskEntity?>
+
+    /** For a task that is going to be deleted. */
+    @Query("UPDATE task SET followUp = NULL WHERE followUp = :id")
+    suspend fun forgetFollowUp(id: Long)
+
     /** Stops or allows the automatic runs of every task on a storage, as they share the login. */
     @Query("UPDATE task SET loginRejected = :rejected WHERE remote = :remote")
     suspend fun setLoginRejected(remote: String, rejected: Boolean)
@@ -54,6 +61,9 @@ interface ScheduleDao {
 
     @Query("SELECT * FROM schedule")
     suspend fun all(): List<ScheduleEntity>
+
+    @Query("SELECT * FROM schedule")
+    fun observe(): Flow<List<ScheduleEntity>>
 }
 
 @Dao
@@ -84,6 +94,27 @@ interface RunDao {
     @Query("SELECT * FROM run WHERE taskId = :taskId ORDER BY id DESC")
     fun observe(taskId: Long): Flow<List<RunEntity>>
 
+    /** What each task does now or did last, without previews. A waiting run can be newer than the one at work. */
+    @Query("SELECT * FROM run WHERE NOT preview AND (state = 'Running' OR id IN (SELECT MAX(id) FROM run WHERE NOT preview GROUP BY taskId)) ORDER BY id")
+    fun observeCurrent(): Flow<List<RunEntity>>
+
+    @Query("SELECT taskId, MAX(finishedAt) AS at FROM run WHERE NOT preview AND state = 'Succeeded' GROUP BY taskId")
+    fun observeLastSuccess(): Flow<List<LastSuccess>>
+
+    /** The history of all tasks, latest first. */
+    @Query("SELECT * FROM run WHERE NOT preview ORDER BY id DESC LIMIT :limit")
+    fun observeHistory(limit: Int): Flow<List<RunEntity>>
+
+    @Query("SELECT * FROM run WHERE id = :id")
+    fun observeRun(id: Long): Flow<RunEntity?>
+
+    @Query("SELECT id FROM run")
+    suspend fun ids(): List<Long>
+
+    /** Files that both sides changed, according to the runs that are still known. */
+    @Query("SELECT DISTINCT change.path FROM change JOIN run ON run.id = change.runId WHERE run.taskId = :taskId AND NOT run.preview AND change.kind = 'Conflict' ORDER BY change.path")
+    suspend fun conflictPaths(taskId: Long): List<String>
+
     @Query("UPDATE run SET bytes = :bytes, totalBytes = :totalBytes, transfers = :transfers, totalTransfers = :totalTransfers WHERE id = :id AND state = 'Running'")
     suspend fun progress(id: Long, bytes: Long, totalBytes: Long, transfers: Long, totalTransfers: Long)
 
@@ -101,6 +132,9 @@ interface RunDao {
     @Query("DELETE FROM run WHERE taskId = :taskId AND id NOT IN (SELECT id FROM run WHERE taskId = :taskId ORDER BY id DESC LIMIT :keep)")
     suspend fun prune(taskId: Long, keep: Int)
 }
+
+/** When a task last succeeded. */
+data class LastSuccess(val taskId: Long, val at: Long?)
 
 /** The only truth about tasks, their state and their progress. */
 @Database(entities = [TaskEntity::class, ScheduleEntity::class, RunEntity::class, ChangeEntity::class], version = 1)

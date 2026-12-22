@@ -79,6 +79,13 @@ class SyncScheduler(
         val news = Policy.isProblem(result.run) && Policy.isNews(result.run, database.runs().lastNews(result.task.id, runId))
         if (news) database.runs().setTold(runId)
         notifications.report(result.task, result.run, news)
+        followUp(result.run)
+    }
+
+    private suspend fun followUp(run: RunEntity) {
+        if (run.preview || run.state != RunState.Succeeded) return
+        val next = database.tasks().get(run.taskId)?.followUp?.let { database.tasks().get(it) } ?: return
+        if (!next.paused) request(next.id, Trigger.FollowUp, wifiOnly = run.wifiOnly, chargingOnly = run.chargingOnly)
     }
 
     /** Stops the running run of the task and forgets the waiting ones. */
@@ -165,7 +172,7 @@ class SyncScheduler(
     suspend fun due(scheduleId: Long) {
         val schedule = database.schedules().get(scheduleId) ?: return
         if (!schedule.enabled) return
-        start(schedule)
+        if (database.tasks().get(schedule.taskId)?.paused == false) start(schedule)
         // Appended, because the work that calls this has the same name.
         plan(schedule, ExistingWorkPolicy.APPEND_OR_REPLACE)
     }
@@ -177,7 +184,8 @@ class SyncScheduler(
     suspend fun planAgain() {
         for (schedule in database.schedules().all()) {
             // Planning anew forgets a start that Android still owes, as after a night switched off.
-            if (ScheduleTimes.isOverdue(schedule, Instant.now())) start(schedule)
+            val paused = database.tasks().get(schedule.taskId)?.paused == true
+            if (!paused && ScheduleTimes.isOverdue(schedule, Instant.now())) start(schedule)
             plan(schedule, ExistingWorkPolicy.REPLACE)
         }
     }
@@ -227,7 +235,7 @@ class SyncScheduler(
         // Android watches again once this work has ended. The run lists the folder later than that, so it sees
         // what appears in between.
         watch(task, ExistingWorkPolicy.APPEND_OR_REPLACE)
-        request(taskId, Trigger.NewFiles, wifiOnly = task.watchWifiOnly, chargingOnly = task.watchChargingOnly)
+        if (!task.paused) request(taskId, Trigger.NewFiles, wifiOnly = task.watchWifiOnly, chargingOnly = task.watchChargingOnly)
     }
 
     // Tasks
@@ -241,10 +249,31 @@ class SyncScheduler(
         return id
     }
 
+    /** Stores a changed task. Whoever changed what a preview showed has to agree to a new one. */
+    suspend fun update(task: TaskEntity) {
+        val old = requireNotNull(database.tasks().get(task.id)) { "unknown task ${task.id}" }
+        require(task.followUp == null || FollowUps.isAllowed(task.id, task.followUp, database.tasks().all())) { "the tasks would never end" }
+        val moved = old.remote != task.remote || old.remotePath != task.remotePath || old.localPath != task.localPath || old.direction != task.direction
+        // Backups have to lie on the same storage as the folder.
+        val plain = if (moved) task.copy(localBackup = null, remoteBackup = null) else task
+        val safe = if (moved) Safety.withBackups(plain, key = task.id.toString(), inShares = Safety.hasShares(configuration(), task.remote)) else plain
+        database.tasks().update(safe)
+        if (safe.watch != old.watch) watch(safe)
+    }
+
+    /** Merges both sides of a two-way task again with the next run. Deletes nothing, but deleted files come back. */
+    suspend fun mergeAgain(taskId: Long, askFirst: Boolean) {
+        val task = database.tasks().get(taskId) ?: return
+        stop(taskId)
+        runner.forgetCommonState(task)
+        if (askFirst) database.tasks().update(task.copy(approvedSetup = null))
+    }
+
     suspend fun delete(task: TaskEntity) {
         stop(task.id)
         work.cancelUniqueWork(watchName(task.id)).result.get()
         for (schedule in database.schedules().all().filter { it.taskId == task.id }) remove(schedule)
+        database.tasks().forgetFollowUp(task.id)
         database.tasks().delete(task)
     }
 
