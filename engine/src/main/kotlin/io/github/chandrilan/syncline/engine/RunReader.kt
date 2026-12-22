@@ -171,7 +171,7 @@ internal class RunReader(private val task: SyncTask, private val dryRun: Boolean
         val ALL_CHANGED = Regex("""all files were changed on Path([12])""")
         val EMPTY = Regex("""Empty current Path([12]) listing""")
         val NETWORK = arrayOf(
-            "connection refused", "connection reset", "no such host", "i/o timeout", "network is unreachable", "no route to host",
+            "connection refused", "connection reset", "use of closed network connection", "no such host", "i/o timeout", "network is unreachable", "no route to host",
             "broken pipe", "unexpected EOF", ": EOF", "TLS handshake timeout", "deadline exceeded", "dial tcp",
             "502 Bad Gateway", "503 Service Unavailable", "504 Gateway",
         )

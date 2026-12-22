@@ -30,8 +30,6 @@ internal object SyncCommands {
             add(if (delete) "sync" else "copy")
             addAll(if (task.mode is SyncMode.Upload) listOf(local, remote) else listOf(remote, local))
             option("--combined", "-")
-            // One attempt per run. A second one after an error is a new run with new checks.
-            option("--retries", "1")
             if (delete && !dryRun) option("--max-delete", "$maxDeletes")
             if (backup != null) option("--backup-dir", backup)
             if (dryRun) add("--dry-run")
@@ -86,6 +84,11 @@ internal object SyncCommands {
     private fun MutableList<String>.common(task: SyncTask) {
         addAll(listOf("--use-json-log", "--log-level", "INFO", "--color", "NEVER"))
         addAll(listOf("--stats", "1s", "--stats-log-level", "NOTICE"))
+        // One attempt per run. A second one after an error is a new run with new checks.
+        option("--retries", "1")
+        // Uploads in pieces retry on two levels, so the default of 10 means 100 attempts and several minutes
+        // without a network. The next run makes up for it anyway.
+        option("--low-level-retries", "3")
         option("--partial-suffix", PARTIAL_SUFFIX)
         option("--filter", "- *$PARTIAL_SUFFIX")
         for (folder in nestedBackups(task)) option("--filter", "- /${escapeGlob(folder)}/**")

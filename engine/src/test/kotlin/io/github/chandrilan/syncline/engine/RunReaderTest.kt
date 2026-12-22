@@ -157,6 +157,7 @@ class RunReaderTest {
         assertEquals(Problem.LoginRejected, problem("Failed to create file system: read metadata failed: Username or password was incorrect: 401 Unauthorized"))
         assertEquals(Problem.Network, problem("Failed to create file system for \"nc:\": Propfind \"http://127.0.0.1:9/x\": dial tcp 127.0.0.1:9: connect: connection refused"))
         assertEquals(Problem.LocalStorageFull, problem("Failed to copy: write /docs/a: no space left on device"))
+        assertEquals(Problem.Network, problem("Failed to copy: uploading chunk failed: Put \"http://x\": write tcp 1.2.3.4:5->1.2.3.4:6: use of closed network connection"))
         assertEquals(Problem.TooManyRequests, problem("read metadata failed: OCA\\DAV\\Connector\\Sabre\\Exception\\TooManyRequests: 429 Too Many Requests"))
         assertEquals(Problem.RemoteStorageFull, problem("Failed to copy: 507 Insufficient Storage"))
         assertEquals(Problem.ChangedMeanwhile, problem("Got fatal error on delete: --max-delete threshold reached", "failed to delete 1 files"))
