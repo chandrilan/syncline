@@ -139,22 +139,50 @@ expected=$((18 + 2 * files))
 [ "$count" -eq "$expected" ] || fail "$count files instead of $expected"
 say "PASSED: a killed run was made up for after a restart"
 
-say "A run that Android stops is continued"
+network() {
+  "$adb" shell svc wifi "$1"
+  "$adb" shell svc data "$1"
+}
+
+say "A run that loses the network is stopped and continued"
 make_files stop 500
 "$adb" push "$work/stop/." $folder > /dev/null
 run=$(app --es cmd run --el id "$task")
-await "^$run Manual Running null [0-9]+ ([2-9][0-9]|[0-9]{3,})$" 180 2
+await "^$run Manual Running null [0-9]+ [1-9][0-9]+$" 180 2
 "$adb" shell input keyevent KEYCODE_HOME
-# What happens at a time limit: Android stops the job. Both ways of running a job, whichever is in use.
-"$adb" shell cmd jobscheduler timeout -u 0 $pkg
-"$adb" shell cmd jobscheduler timeout -u 0 -n transfer $pkg 2> /dev/null || true
-await "^$run Manual Interrupted" 90 2
+network disable
+await "^$run Manual (Interrupted|Waiting)" 180 2
+network enable
+connect
 await "^$run Manual Succeeded" 900 15
 same || fail "not equal after the stopped run: $(tail -20 "$work/check.log")"
 say "PASSED: a stopped run was continued"
 
+sdk=$("$adb" shell getprop ro.build.version.sdk | tr -d '\r')
+
+# From Android 15 on, background work of this kind ends after six hours a day. Here after 20 seconds.
+if [ "$sdk" -ge 35 ]; then
+  say "A planned run that reaches the time limit of Android is continued"
+  "$adb" shell device_config put activity_manager data_sync_fgs_timeout_duration 20000
+  make_files limit 700
+  "$adb" push "$work/limit/." $folder > /dev/null
+  # Only a visible app may start the service that the limit applies to.
+  "$adb" shell am start -W -n $pkg/io.github.chandrilan.syncline.MainActivity > /dev/null
+  now=$("$adb" shell date +%H:%M | tr -d '\r')
+  minute=$(echo "$now" | awk -F: '{ print ($1 * 60 + $2 + 1) % 1440 }')
+  "$adb" logcat -c
+  app --es cmd daily --el id "$task" --ei minute "$minute" > /dev/null
+  await "Schedule Running" 180 2
+  "$adb" shell input keyevent KEYCODE_HOME
+  await "Schedule Succeeded" 900 15
+  "$adb" logcat -d | grep -iE "timed out|time limit|onTimeout|FGS_TIMEOUT|Interrupted" | head -10
+  same || fail "not equal after the time limit: $(tail -20 "$work/check.log")"
+  "$adb" shell device_config delete activity_manager data_sync_fgs_timeout_duration > /dev/null
+  say "PASSED: the time limit did not lose anything"
+fi
+
 # Android 17 limits the memory of apps. What happens when rclone is over its limit?
-if [ "$("$adb" shell getprop ro.build.version.sdk | tr -d '\r')" -ge 37 ]; then
+if [ "$sdk" -ge 37 ]; then
   say "rclone over a memory limit"
   "$adb" shell am memory-limiter status || true
   make_files memory 500
@@ -172,16 +200,14 @@ if [ "$("$adb" shell getprop ro.build.version.sdk | tr -d '\r')" -ge 37 ]; then
 fi
 
 say "Without network the run waits"
-"$adb" shell svc wifi disable
-"$adb" shell svc data disable
+network disable
 sleep 5
 echo "offline" > "$work/offline.txt"
 "$adb" push "$work/offline.txt" $folder > /dev/null
 run=$(app --es cmd run --el id "$task")
 sleep 30
 await "^$run Manual Waiting" 1
-"$adb" shell svc wifi enable
-"$adb" shell svc data enable
+network enable
 connect
 await "^$run Manual Succeeded" 600 10
 same || fail "not equal after being offline: $(tail -20 "$work/check.log")"
