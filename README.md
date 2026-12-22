@@ -52,7 +52,7 @@ What comes from them: the Android integration of rclone, remote setup, tasks, tr
 `safdav`, which lets rclone reach Android's storage. What Syncline changes: the file explorer is gone, two-way sync
 with rclone bisync has been added, the code is being rewritten step by step in Kotlin, and sync safety and automatic
 tests come first (see [docs/PLAN.md](docs/PLAN.md)). Two-way sync is still experimental and unproven on real devices.
-The git history keeps the original commits and their authors.
+The git history starts with a snapshot of Round Sync; the earlier commits and their authors are in the repositories linked above.
 
 If you want a file explorer for rclone remotes, use Round Sync. Syncline only syncs.
 
