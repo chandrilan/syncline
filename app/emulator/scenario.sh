@@ -1,0 +1,146 @@
+#!/bin/sh
+# The finishing test of stage 3 in docs/PLAN.md, on the phone that is already there, against a real Nextcloud:
+# a planned two-way run is killed in the middle, the phone restarts, and afterwards both sides are equal.
+# Then: a run that Android stops is continued, and a run without network is made up for.
+#
+# Usage: scenario.sh <rclone for this computer> <rclone.conf of the test servers>
+# Build first (./gradlew assembleDebug) and start the servers (engine/src/integrationTest/servers/start.sh).
+set -eu
+rclone=$(realpath "$1")
+conf=$(realpath "$2")
+here=$(realpath "$(dirname "$0")")
+adb="$ANDROID_HOME/platform-tools/adb"
+pkg=io.github.chandrilan.syncline.next
+folder=/sdcard/SynclineScenario
+remote=scenario-$$
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+say() { echo "== $(date +%T) $*"; }
+fail() { say "FAILED: $*"; "$adb" logcat -d | grep -iE "syncline|rclone|WM-" | tail -100; exit 1; }
+app() {
+  timeout 60 "$adb" shell am broadcast -n $pkg/io.github.chandrilan.syncline.DebugReceiver "$@" |
+    sed -n 's/.*data="\(.*\)"$/\1/p'
+}
+# Android on the phone reaches the Nextcloud on this computer as if it were on the phone itself.
+connect() { "$adb" reverse tcp:8080 tcp:8080 > /dev/null; }
+cloud() { "$rclone" --config "$conf" "$@"; }
+
+# Waits until the latest run of the task matches the pattern. The fields: id trigger state reason attempt transfers.
+await() {
+  end=$(($(date +%s) + $2))
+  while :; do
+    line=$(app --es cmd latest --el id "$task" || true)
+    if echo "$line" | grep -qE "$1"; then say "$line"; return; fi
+    if [ "$(date +%s)" -gt $end ]; then fail "waited for '$1', latest run: $line"; fi
+    sleep "${3:-3}"
+  done
+}
+
+# Both sides hold the same files with the same content.
+same() {
+  rm -rf "$work/phone"
+  "$adb" pull $folder "$work/phone" > /dev/null 2>&1 || return 1
+  cloud check "$work/phone" "nextcloud:$remote" --download > "$work/check.log" 2>&1
+}
+
+# $1 prefix, $2 number of files. Random content, so a mixed up file would show.
+make_files() {
+  mkdir -p "$work/$1"
+  i=0
+  while [ $i -lt "$2" ]; do
+    head -c 20000 /dev/urandom > "$work/$1/$1-$i.bin"
+    i=$((i + 1))
+  done
+}
+
+say "Install"
+"$adb" uninstall $pkg > /dev/null 2>&1 || true
+"$adb" install -t "$here/../build/outputs/apk/debug/app-debug.apk" > /dev/null
+"$adb" shell appops set --uid $pkg MANAGE_EXTERNAL_STORAGE allow
+"$adb" shell pm grant $pkg android.permission.POST_NOTIFICATIONS
+"$adb" shell am start -W -n $pkg/io.github.chandrilan.syncline.MainActivity > /dev/null
+"$adb" shell run-as $pkg sh -c "'cat > files/rclone.conf'" < "$conf"
+connect
+"$adb" shell rm -rf $folder /sdcard/.syncline-backup
+"$adb" shell mkdir -p $folder
+
+say "First sync"
+make_files old 20
+"$adb" push "$work/old/." $folder > /dev/null
+task=$(app --es cmd add --es local /storage/emulated/0/SynclineScenario --es remote nextcloud --es path "$remote")
+preview=$(app --es cmd preview --el id "$task")
+await "^$preview Manual Succeeded" 180
+app --es cmd approve --el id "$preview" > /dev/null
+app --es cmd run --el id "$task" > /dev/null
+await "Manual Succeeded" 180
+same || fail "not equal after the first sync: $(cat "$work/check.log")"
+
+say "Changes on both sides, then a planned run"
+make_files phone 700
+make_files cloud 700
+"$adb" push "$work/phone/." $folder > /dev/null
+cloud copy "$work/cloud" "nextcloud:$remote"
+"$adb" shell rm $folder/old-1.bin
+cloud deletefile "nextcloud:$remote/old-2.bin"
+now=$("$adb" shell date +%H:%M | tr -d '\r')
+minute=$(echo "$now" | awk -F: '{ print ($1 * 60 + $2 + 2) % 1440 }')
+app --es cmd daily --el id "$task" --ei minute "$minute" > /dev/null
+# Like a user who is not looking.
+"$adb" shell input keyevent KEYCODE_HOME
+
+say "Waiting for the planned run to be in the middle"
+await "Schedule Running null [0-9]+ ([5-9][0-9]|[0-9]{3,})$" 420 2
+memory=$("$adb" shell 'grep -E "VmHWM|VmRSS" /proc/$(pidof librclone.so)/status' | tr -s '\n\t\r ' ' ' || true)
+echo "MEASURED rclone memory during the run: $memory"
+
+say "Kill and restart"
+"$adb" shell run-as $pkg sh -c "'kill -9 \$(pidof librclone.so) \$(pidof $pkg)'" || true
+"$adb" reboot
+sleep 5
+"$here/wait.sh"
+connect
+if same; then fail "nothing was left to do, the run was not cut off in the middle"; fi
+
+say "Waiting for the app to finish the run by itself"
+# Without asking the app, which would wake it: only the folders tell.
+end=$(($(date +%s) + 1500))
+until same; do
+  if [ "$(date +%s)" -gt $end ]; then fail "still not equal: $(tail -20 "$work/check.log")"; fi
+  sleep 30
+done
+await "Schedule Succeeded" 120
+count=$(cloud lsf -R --files-only "nextcloud:$remote" | wc -l)
+# 20 old, 700 from each side, one deleted on each side.
+[ "$count" -eq 1418 ] || fail "$count files instead of 1418"
+say "PASSED: a killed run was made up for after a restart"
+
+say "A run that Android stops is continued"
+make_files stop 500
+"$adb" push "$work/stop/." $folder > /dev/null
+run=$(app --es cmd run --el id "$task")
+await "^$run Manual Running null [0-9]+ ([2-9][0-9]|[0-9]{3,})$" 180 2
+"$adb" shell input keyevent KEYCODE_HOME
+# What happens at a time limit: Android stops the job. Both ways of running a job, whichever is in use.
+"$adb" shell cmd jobscheduler timeout -u 0 $pkg
+"$adb" shell cmd jobscheduler timeout -u 0 -n transfer $pkg 2> /dev/null || true
+await "^$run Manual Interrupted" 90 2
+await "^$run Manual Succeeded" 900 15
+same || fail "not equal after the stopped run: $(tail -20 "$work/check.log")"
+say "PASSED: a stopped run was continued"
+
+say "Without network the run waits"
+"$adb" shell svc wifi disable
+"$adb" shell svc data disable
+sleep 5
+echo "offline" > "$work/offline.txt"
+"$adb" push "$work/offline.txt" $folder > /dev/null
+run=$(app --es cmd run --el id "$task")
+sleep 30
+await "^$run Manual Waiting" 1
+"$adb" shell svc wifi enable
+"$adb" shell svc data enable
+connect
+await "^$run Manual Succeeded" 600 10
+same || fail "not equal after being offline: $(tail -20 "$work/check.log")"
+say "PASSED: a run without network was made up for"

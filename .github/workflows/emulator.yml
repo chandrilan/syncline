@@ -16,7 +16,7 @@ jobs:
   test:
     name: ${{ matrix.image }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     # A beta may break at any time. It shall show up, but not stop anything.
     continue-on-error: ${{ contains(matrix.image, 'beta') }}
     strategy:
@@ -53,6 +53,15 @@ jobs:
         run: app/emulator/start.sh "$IMAGE"
       - name: Test
         run: app/emulator/test.sh
+      - name: Start a Nextcloud
+        run: |
+          ./gradlew :rclone:host
+          engine/src/integrationTest/servers/start.sh rclone/build/host/rclone "$RUNNER_TEMP/rclone.conf"
+      - name: Kill a planned run and restart the phone
+        run: |
+          set -o pipefail
+          app/emulator/scenario.sh rclone/build/host/rclone "$RUNNER_TEMP/rclone.conf" | tee "$RUNNER_TEMP/scenario.log"
+          grep -E "PASSED|MEASURED" "$RUNNER_TEMP/scenario.log" >> "$GITHUB_STEP_SUMMARY"
       - name: Collect the log of the phone
         if: failure()
         run: 'timeout 60 "$ANDROID_HOME/platform-tools/adb" logcat -d > logcat.txt || true'
