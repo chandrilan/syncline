@@ -53,6 +53,24 @@ await() {
   done
 }
 
+# Waits until the planned run has brought everything to the server. Only looks at the folders: a question to the app
+# wakes it, WorkManager then starts the run on its own, and Android 15 takes the network away from an app that is
+# awake for no reason of Android's. $1 seconds.
+await_files() {
+  end=$(($(date +%s) + $1))
+  while :; do
+    here_now=$("$adb" shell ls $folder | wc -l)
+    there_now=$(cloud lsf --files-only "nextcloud:$remote" | wc -l)
+    if [ "$there_now" -ge "$here_now" ]; then break; fi
+    if [ "$(date +%s)" -gt $end ]; then
+      "$adb" shell dumpsys jobscheduler | grep -A40 -E "JOB (@[^@]*@)?#u0a.*$pkg" | head -80
+      fail "only $there_now of $here_now files are on the server"
+    fi
+    sleep 20
+  done
+  await "Schedule Succeeded" 300 15
+}
+
 # Both sides hold the same files with the same content.
 same() {
   rm -rf "$work/pulled"
@@ -194,7 +212,7 @@ plan_visible true
 "$adb" shell cmd wifi set-wifi-enabled disabled
 await "Schedule (Interrupted|Waiting)" 120 3
 "$adb" shell cmd wifi set-wifi-enabled enabled
-await "Schedule Succeeded" 900 15
+await_files 900
 same || fail "not equal after the run without Wi-Fi: $(tail -20 "$work/check.log")"
 say "PASSED: Wi-Fi only holds during a run"
 
@@ -208,7 +226,7 @@ await "Schedule (Interrupted|Waiting)" 120 3
 # Android reports charging only once the level rises or the battery is full.
 "$adb" shell dumpsys battery set status 5
 "$adb" shell dumpsys battery set level 100
-await "Schedule Succeeded" 900 15
+await_files 900
 "$adb" shell dumpsys battery reset
 same || fail "not equal after the run without charger: $(tail -20 "$work/check.log")"
 say "PASSED: charging only holds during a run"
@@ -223,7 +241,7 @@ if [ "$sdk" -ge 35 ]; then
   "$adb" push "$work/limit/." $folder > /dev/null
   "$adb" logcat -c
   plan_visible false
-  await "Schedule Succeeded" 900 15
+  await_files 900
   "$adb" logcat -d > "$work/limit.log"
   grep -m1 "FGS (dataSync) timed out" "$work/limit.log" || fail "the time limit was never reached, so this proves nothing"
   same || fail "not equal after the time limit: $(tail -20 "$work/check.log")"

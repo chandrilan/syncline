@@ -1,6 +1,7 @@
 package io.github.chandrilan.syncline
 
 import android.app.NotificationManager
+import android.os.BatteryManager
 import android.os.Environment
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -182,6 +183,10 @@ class BackgroundTest {
         addTask()
         Phone.shell("dumpsys battery unplug")
         try {
+            // Android takes a moment to notice, and would start the run until then.
+            val battery = app.getSystemService(BatteryManager::class.java)
+            withTimeoutOrNull(30_000) { while (battery.isCharging) delay(100) }.also { assertNotNull("still charging", it) }
+            delay(2_000)
             val night = scheduler.request(taskId, Trigger.Schedule, chargingOnly = true)
             delay(1_000)
             assertEquals(RunState.Waiting, app.database.runs().get(night)!!.state)
