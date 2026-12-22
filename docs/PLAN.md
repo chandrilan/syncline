@@ -69,14 +69,6 @@ Reines Kotlin ohne Android. Läuft und testet sich auf jedem Rechner.
 - Android 13 und 17, [CI-Lauf 51127709191](https://github.com/chandrilan/syncline/actions/runs/51127709191): Ein geplanter Lauf wird hart beendet, das Gerät neu gestartet, danach sind beide Seiten gleich. Ebenso nach Netzverlust, ohne Netz und bei „nur WLAN“, auf 17 auch nach Zeitlimit und Speichergrenze.
 - Android 13 bis 17, [Nachtlauf 51107821014](https://github.com/chandrilan/syncline/actions/runs/51107821014): derselbe Abbruch mit 10.000 Dateien bestanden. rclone brauchte höchstens rund 120 MB, Android stoppte den Auftrag bis zu zweimal.
 
-**Übergabe: was noch offen ist**
-
-1. Neue Tests für „nur beim Laden“, „leise bei Erfolg“ und die Sicherungsordner auf dem Gerät sind gepusht, aber noch nicht gelaufen. Sind sie grün: Zeitpläne, Sicherheitsnetz und Benachrichtigungen auf ✅.
-2. Auf `google_apis_ps16k` (37.2 und 38 Beta) lief nach dem Neustart der zweite Versuch nicht. Im Log steht die App in der Standby-Klasse `NEVER`, die Ursache ist nicht belegt. Das Szenario gibt jetzt die Klasse und den Auftragsstand aus ([Nachtlauf 51136583282](https://github.com/chandrilan/syncline/actions/runs/51136583282)). Danach: Virtuelle Handys auf ✅.
-3. `docs/ANDROID-API-MATRIX.md` nachtragen (dataSync-Limit, Speichergrenzen, nutzerinitiierte Übertragung, WorkManager). `ACCESS_LOCAL_NETWORK` auf 37 ist noch nicht gemessen.
-4. Zufallstest des Motors, Nachtlauf 51107821014, Startwert 863799733: Nextcloud antwortete beim Verschieben in den Sicherungsordner mit 404, rclone brach ab, der Motor meldet `Blocked(BaselineUnusable)`, obwohl der Lauf schon Dateien geändert hatte. Der Test erwartet bei `Blocked` keine Änderung. Entscheiden: Test oder Meldung des Motors anpassen.
-5. Die Löschgrenze steht auf 25 % (Vorschlag, noch nicht bestätigt).
-
 **Fertig, wenn:** Ein geplanter Lauf wird im Emulator mitten drin beendet, das Gerät neu gestartet, und danach sind beide Seiten gleich.
 
 ### ⬜ Etappe 4: Neue Oberfläche (0.5)
