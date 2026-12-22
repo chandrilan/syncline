@@ -22,3 +22,13 @@ jobs:
     uses: ./.github/workflows/integration.yml
     with:
       newest-rclone: true
+
+  emulator:
+    name: Virtual phones
+    uses: ./.github/workflows/emulator.yml
+    with:
+      # Android 13 to 17, one with memory pages of 16 KB, and the beta of Android 18.
+      images: >-
+        ["android-33;default;x86_64", "android-34;default;x86_64", "android-35;default;x86_64",
+        "android-36;default;x86_64", "android-37.2;default;x86_64", "android-37.2;google_apis_ps16k;x86_64",
+        "android-38.0-beta2;google_apis_ps16k;x86_64"]

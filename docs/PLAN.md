@@ -14,7 +14,7 @@ Stand: 22.12.2026 · veröffentlicht: 0.1.0
 |:-:|---|---|---|---|---|
 | ✅ | **1. Fundament** | Eigene, schlanke App, die sich installieren lässt | 0.1.0 | 🟦🟦🟦 | 4 von 4 |
 | ✅ | **2. Neuer Motor** | Bewiesen: Der Sync verliert nichts | intern | 🟦🟦🟦 | 6 von 6 |
-| 👉 | **3. Neuer Android-Teil** | Läuft pünktlich im Hintergrund, übersteht Abbruch und Neustart | intern | 🟦🟦🟦 | 0 von 7 |
+| 🔨 | **3. Neuer Android-Teil** | Läuft pünktlich im Hintergrund, übersteht Abbruch und Neustart | intern | 🟦🟦🟦 | 0 von 7 |
 | ⬜ | **4. Neue Oberfläche** | Eine richtig schicke, einfache App, in der alles bedienbar ist. Der alte Code ist weg | 0.5 | 🟦🟦🟦 | 0 von 11 |
 | ⬜ | **5. Probebetrieb** | 🏁 **Daily Driver** | 0.9 | 🟦🟦 + 2 Wochen | 0 von 4 |
 | ⬜ | **6. Feinschliff** | Fertige App, auch für andere | 1.0 | 🟦🟦 | 0 von 6 |
@@ -52,17 +52,17 @@ Reines Kotlin ohne Android. Läuft und testet sich auf jedem Rechner.
 
 **Nachweis (22.12.2026):** 140 Prüfungen und 8 Zufallsfälle grün bei jedem Push, 60 von 60 Zufallsfällen im Nachtlauf. Gegenprobe: Ein absichtlich eingebauter Fehler wird gefunden, und sein Startwert wiederholt ihn. Laufzeiten in Abschnitt 5.
 
-### 👉 Etappe 3: Neuer Android-Teil
+### 🔨 Etappe 3: Neuer Android-Teil
 
 | | Aufgabe | Was es bedeutet | Arbeit |
 |:-:|---|---|---|
 | ⬜ | Neue Datenbank | Tasks, Zeitpläne, Verlauf. Alte Tasks werden nicht übernommen | 🟦🟦 |
-| ⬜ | Neuer Sync-Ablauf | Übersteht Abbruch, Neustart und das 6-Stunden-Limit von Android. Ohne Netz wird nachgeholt | 🟦🟦🟦 |
+| ⬜ | Neuer Sync-Ablauf | rclone läuft auf Android, lässt sich sauber stoppen und hält die Speichergrenzen aus (gemessen). Übersteht Abbruch, Neustart und das 6-Stunden-Limit. Ohne Netz wird nachgeholt | 🟦🟦🟦 |
 | ⬜ | Zeitpläne | Uhrzeit, Intervall, nur WLAN, nur beim Laden | 🟦🟦 |
 | ⬜ | Sync bei neuen Dateien | Fotos gehen kurz nach der Aufnahme hoch, nicht erst nachts | 🟦🟦 |
 | ⬜ | Sicherheitsnetz | Pflicht-Probelauf vor dem ersten Bisync, strenge Löschgrenze, Sicherungsordner für Gelöschtes und Überschriebenes | 🟦🟦 |
 | ⬜ | Neue Benachrichtigungen | Leise bei Erfolg, laut bei Problemen, mit funktionierendem „Wiederholen“ | 🟦 |
-| ⬜ | Virtuelle Handys im automatischen Test | Android 13 bis 17, dazu die Beta von 18 | 🟦🟦 |
+| 🔨 | Virtuelle Handys im automatischen Test | Android 13 bis 17, dazu die Beta von 18. Zwei bei jedem Push, alle nachts | 🟦🟦 |
 
 **Fertig, wenn:** Ein geplanter Lauf wird im Emulator mitten drin beendet, das Gerät neu gestartet, und danach sind beide Seiten gleich.
 
@@ -233,7 +233,7 @@ Dazu im alten Code gefunden: Zeitpläne vergleichen nur die Minute (ein Plan fü
 |---|---|---|
 | **A. Regeln** | Befehle, Regeln, Meldungen lesen, Ablauf mit Test-rclone. Sekunden | bei jedem Push |
 | **B. Echtes rclone** | S1 bis S10 und Zufallstest gegen einen Nextcloud-Container, dazu S1 bis S4 gegen SFTP, SMB und S3. Der Startwert steht im Log, jeder Fehlschlag ist wiederholbar | bei jedem Push, nachts länger und mit der neuesten rclone-Version |
-| **C. Emulator** | Zeitplan, Neustart, Abbruch, Berechtigungen, Änderungszeiten auf `/sdcard`. Die Oberfläche wird automatisch durchgeklickt und mit gespeicherten Bildern verglichen: hell, dunkel, große Schrift, Tablet | bei jedem Push |
+| **C. Emulator** | Zeitplan, Neustart, Abbruch, Berechtigungen, Änderungszeiten auf `/sdcard`. Die Oberfläche wird automatisch durchgeklickt und mit gespeicherten Bildern verglichen: hell, dunkel, große Schrift, Tablet | bei jedem Push Android 13 und 17, nachts alle Versionen |
 | **D. Echtes Handy** | Der Selbsttest der App. Ein Tipp, der Rest läuft allein | vor größeren Releases |
 
 | Nr. | Prüfung | Erwartung |

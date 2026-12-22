@@ -1,0 +1,69 @@
+# Tests on virtual phones. CI runs a small choice on every push, the nightly run all of them.
+name: Emulator tests
+
+on:
+  workflow_call:
+    inputs:
+      images:
+        description: JSON list of system images, without the leading "system-images;"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # A beta may break at any time. It shall show up, but not stop anything.
+    continue-on-error: ${{ contains(matrix.image, 'beta') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJSON(inputs.images) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: temurin
+          cache: gradle
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: rclone/go.mod
+          cache-dependency-path: rclone/go.sum
+      - name: Install NDK
+        run: |
+          SDKMANAGER="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "ndk;$(sed -n 's/^syncline\.ndkVersion=//p' gradle.properties)"
+      # Built before the emulator runs, so both do not fight for the processors.
+      - name: Build
+        run: ./gradlew assembleDebug assembleDebugAndroidTest
+      - name: Allow the emulator to use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Start the emulator
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: app/emulator/start.sh "$IMAGE"
+      - name: Test
+        run: ./gradlew connectedDebugAndroidTest
+      - name: Collect the log of the phone
+        if: failure()
+        run: '"$ANDROID_HOME/platform-tools/adb" logcat -d > logcat.txt || true'
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-${{ strategy.job-index }}
+          path: |
+            app/build/reports/
+            logcat.txt
+            emulator.log
+          if-no-files-found: ignore
+          retention-days: 14

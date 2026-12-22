@@ -69,3 +69,10 @@ jobs:
   integration:
     name: Real servers
     uses: ./.github/workflows/integration.yml
+
+  emulator:
+    name: Virtual phones
+    uses: ./.github/workflows/emulator.yml
+    with:
+      # The oldest and the newest Android. All others run at night.
+      images: '["android-33;default;x86_64", "android-37.2;default;x86_64"]'
