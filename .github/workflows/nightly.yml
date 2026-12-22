@@ -1,0 +1,24 @@
+name: Nightly
+
+on:
+  schedule:
+    - cron: '23 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  long:
+    name: Long
+    uses: ./.github/workflows/integration.yml
+    with:
+      random-cases: 60
+      many-files: 10000
+
+  # Shows early whether an update of rclone changes something the engine relies on.
+  newest-rclone:
+    name: Newest rclone
+    uses: ./.github/workflows/integration.yml
+    with:
+      newest-rclone: true
