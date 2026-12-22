@@ -27,6 +27,7 @@ jobs:
     name: Virtual phones
     uses: ./.github/workflows/emulator.yml
     with:
+      files: 5000
       # Android 13 to 17, one with memory pages of 16 KB, and the beta of Android 18.
       images: >-
         ["android-33;default;x86_64", "android-34;default;x86_64", "android-35;default;x86_64",

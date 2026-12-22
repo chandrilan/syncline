@@ -13,6 +13,8 @@ adb="$ANDROID_HOME/platform-tools/adb"
 pkg=io.github.chandrilan.syncline.next
 folder=/sdcard/SynclineScenario
 remote=scenario-$$
+# New files on each side for the planned run. The nightly run uses many, for a long one in the background.
+files=${SCENARIO_FILES:-700}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
@@ -91,8 +93,8 @@ await "Manual Succeeded" 180
 same || fail "not equal after the first sync: $(cat "$work/check.log")"
 
 say "Changes on both sides, then a planned run"
-make_files phone 700
-make_files cloud 700
+make_files phone "$files"
+make_files cloud "$files"
 "$adb" push "$work/phone/." $folder > /dev/null
 cloud copy "$work/cloud" "nextcloud:$remote"
 "$adb" shell rm $folder/old-1.bin
@@ -118,15 +120,23 @@ if same; then fail "nothing was left to do, the run was not cut off in the middl
 
 say "Waiting for the app to finish the run by itself"
 # Without asking the app, which would wake it: only the folders tell.
-end=$(($(date +%s) + 1500))
+started=$(date +%s)
+end=$((started + 900 + files))
+peak=0
 until same; do
   if [ "$(date +%s)" -gt $end ]; then fail "still not equal: $(tail -20 "$work/check.log")"; fi
+  # The highest memory that the running rclone has used so far, in KB.
+  now=$("$adb" shell 'grep VmHWM /proc/$(pidof librclone.so)/status' 2> /dev/null | awk '{ print $2 }')
+  if [ "${now:-0}" -gt "$peak" ]; then peak=$now; fi
   sleep 30
 done
+stops=$("$adb" logcat -d | grep -c "WM-SystemJobService: onStopJob" || true)
+echo "MEASURED $((files * 2)) files finished in $(($(date +%s) - started)) s after the restart, rclone used up to $peak KB, Android stopped a job $stops times"
 await "Schedule Succeeded" 120
 count=$(cloud lsf -R --files-only "nextcloud:$remote" | wc -l)
-# 20 old, 700 from each side, one deleted on each side.
-[ "$count" -eq 1418 ] || fail "$count files instead of 1418"
+# 20 old, the new ones from each side, one deleted on each side.
+expected=$((18 + 2 * files))
+[ "$count" -eq "$expected" ] || fail "$count files instead of $expected"
 say "PASSED: a killed run was made up for after a restart"
 
 say "A run that Android stops is continued"
@@ -142,6 +152,24 @@ await "^$run Manual Interrupted" 90 2
 await "^$run Manual Succeeded" 900 15
 same || fail "not equal after the stopped run: $(tail -20 "$work/check.log")"
 say "PASSED: a stopped run was continued"
+
+# Android 17 limits the memory of apps. What happens when rclone is over its limit?
+if [ "$("$adb" shell getprop ro.build.version.sdk | tr -d '\r')" -ge 37 ]; then
+  say "rclone over a memory limit"
+  "$adb" shell am memory-limiter status || true
+  make_files memory 500
+  "$adb" push "$work/memory/." $folder > /dev/null
+  run=$(app --es cmd run --el id "$task")
+  await "^$run Manual Running null [0-9]+ [1-9][0-9]+$" 180 2
+  pid=$("$adb" shell pidof librclone.so | tr -d '\r')
+  "$adb" shell am memory-limiter manual "$pid" 8 || true
+  sleep 10
+  echo "MEASURED with a limit of 8 MB rclone $("$adb" shell "kill -0 $pid 2> /dev/null && echo survived || echo ended")"
+  "$adb" shell am memory-limiter manual "$pid" none 2> /dev/null || true
+  await "^$run Manual Succeeded" 900 15
+  same || fail "not equal after the memory limit: $(tail -20 "$work/check.log")"
+  say "PASSED: a memory limit did not lose anything"
+fi
 
 say "Without network the run waits"
 "$adb" shell svc wifi disable

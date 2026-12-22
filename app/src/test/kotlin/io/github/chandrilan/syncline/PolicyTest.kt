@@ -33,6 +33,12 @@ class PolicyTest {
     }
 
     @Test
+    fun aKilledRcloneIsStartedAgain() {
+        assertEquals(3.minutes, Policy.retryIn(failed(Reason.Other).copy(message = "")))
+        assertNull(Policy.retryIn(failed(Reason.Other).copy(message = "something broke")))
+    }
+
+    @Test
     fun retriesEnd() {
         assertEquals(1.minutes, Policy.retryIn(failed(Reason.Network)))
         assertNull(Policy.retryIn(failed(Reason.Network, attempt = 6)))

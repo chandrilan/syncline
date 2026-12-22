@@ -16,7 +16,9 @@ object Policy {
      */
     fun retryIn(run: RunEntity): Duration? {
         if (run.preview || run.state != RunState.Blocked && run.state != RunState.Failed) return null
-        val delays = when (run.reason) {
+        // rclone that ends without a word was killed, as Android does when memory runs short.
+        val killed = run.reason == Reason.Other && run.message.isNullOrEmpty()
+        val delays = if (killed) listOf(3, 15, 60).map { it.minutes } else when (run.reason) {
             // The lock of a killed run expires after two minutes, another run ends some time.
             Reason.Locked -> List(5) { 3.minutes }
             Reason.AlreadyRunning -> List(30) { 2.minutes }
