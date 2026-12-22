@@ -85,17 +85,27 @@ private fun RunEntity.because(block: BlockReason): RunEntity = when (block) {
     BlockReason.PathsTooLong -> copy(reason = Reason.PathsTooLong)
 }
 
-private fun RunEntity.because(problem: Problem): RunEntity = when (problem) {
-    Problem.Network -> copy(reason = Reason.Network)
-    Problem.LoginRejected -> copy(reason = Reason.LoginRejected)
-    Problem.TooManyRequests -> copy(reason = Reason.TooManyRequests)
-    Problem.LocalStorageFull -> copy(reason = Reason.LocalStorageFull, reasonSide = Side.Local)
-    Problem.RemoteStorageFull -> copy(reason = Reason.RemoteStorageFull, reasonSide = Side.Remote)
-    Problem.PermissionDenied -> copy(reason = Reason.PermissionDenied)
-    Problem.ChangeTimeRejected -> copy(reason = Reason.ChangeTimeRejected)
-    Problem.ChangedMeanwhile -> copy(reason = Reason.ChangedMeanwhile)
-    Problem.RcloneNotStarted -> copy(reason = Reason.RcloneNotStarted)
-    is Problem.Other -> copy(reason = Reason.Other, message = problem.message)
+private fun RunEntity.because(problem: Problem): RunEntity = copy(
+    reason = problem.asReason(),
+    reasonSide = when (problem) {
+        Problem.LocalStorageFull -> Side.Local
+        Problem.RemoteStorageFull -> Side.Remote
+        else -> reasonSide
+    },
+    message = (problem as? Problem.Other)?.message ?: message,
+)
+
+fun Problem.asReason(): Reason = when (this) {
+    Problem.Network -> Reason.Network
+    Problem.LoginRejected -> Reason.LoginRejected
+    Problem.TooManyRequests -> Reason.TooManyRequests
+    Problem.LocalStorageFull -> Reason.LocalStorageFull
+    Problem.RemoteStorageFull -> Reason.RemoteStorageFull
+    Problem.PermissionDenied -> Reason.PermissionDenied
+    Problem.ChangeTimeRejected -> Reason.ChangeTimeRejected
+    Problem.ChangedMeanwhile -> Reason.ChangedMeanwhile
+    Problem.RcloneNotStarted -> Reason.RcloneNotStarted
+    is Problem.Other -> Reason.Other
 }
 
 /** The files of a report as rows of the history. */
