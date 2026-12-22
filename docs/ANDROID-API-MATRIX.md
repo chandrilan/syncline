@@ -79,7 +79,7 @@ adb shell am compat enable <CHANGE_ID_ODER_NAME> <paket>
 # Danach der Smoke-Test der Emulator-Ebene; Ergebnis in Abschnitt 4 eintragen
 ```
 
-Die genaue Schleife („alle gated Änderungen der nächsten Version aktivieren“) wird in Etappe 4 gebaut und gegen die Doku (`…/guide/app-compatibility/test-debug`) geprüft. Einschränkungen, wann Änderungen schaltbar sind, stehen dort.
+Die genaue Schleife („alle gated Änderungen der nächsten Version aktivieren“) wird in Etappe 3 gebaut und gegen die Doku (`…/guide/app-compatibility/test-debug`) geprüft. Einschränkungen, wann Änderungen schaltbar sind, stehen dort.
 
 ## 6. Bekannte offene Fragen (werden gemessen, nicht vermutet)
 

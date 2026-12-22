@@ -1,6 +1,6 @@
 # Plan: Syncline
 
-Stand: 21.12.2026 · veröffentlicht: 0.1.0
+Stand: 22.12.2026 · veröffentlicht: 0.1.0
 
 **Das Ziel:** Ordner auf dem Handy und in der Nextcloud bleiben gleich. Von allein, ohne Datenverlust, und man versteht jederzeit, was passiert ist.
 
@@ -8,22 +8,21 @@ Stand: 21.12.2026 · veröffentlicht: 0.1.0
 
 ## 1. Wo stehen wir?
 
-**1 von 7 Etappen geschafft.** Als Nächstes: gefährliche Fehler beheben.
+**1 von 6 Etappen geschafft.** Als Nächstes: der neue Motor. Der klickbare Entwurf der Oberfläche läuft parallel.
 
 | | Etappe | Was du danach hast | Version | Arbeit | Erledigt |
 |:-:|---|---|---|---|---|
 | ✅ | **1. Fundament** | Eigene, schlanke App, die sich installieren lässt | 0.1.0 | 🟦🟦🟦 | 4 von 4 |
-| 👉 | **2. Gefährliche Fehler** | Die heutige App zeigt und tut nichts Falsches mehr | 0.1.1 | 🟦🟦 | 0 von 5 |
-| ⬜ | **3. Neuer Motor** | Bewiesen: Der Sync verliert nichts | intern | 🟦🟦🟦 | 0 von 6 |
-| ⬜ | **4. Neuer Android-Teil** | Läuft pünktlich im Hintergrund, übersteht Abbruch und Neustart | intern | 🟦🟦🟦 | 0 von 7 |
-| ⬜ | **5. Neue Oberfläche** | Eine richtig schicke, einfache App, in der alles bedienbar ist. Der alte Code ist weg | 0.5 | 🟦🟦🟦 | 0 von 9 |
-| ⬜ | **6. Probebetrieb** | 🏁 **Daily Driver** | 0.9 | 🟦 + 2 Wochen | 0 von 4 |
-| ⬜ | **7. Feinschliff** | Fertige App, auch für andere | 1.0 | 🟦🟦 | 0 von 6 |
+| 👉 | **2. Neuer Motor** | Bewiesen: Der Sync verliert nichts | intern | 🟦🟦🟦 | 0 von 6 |
+| ⬜ | **3. Neuer Android-Teil** | Läuft pünktlich im Hintergrund, übersteht Abbruch und Neustart | intern | 🟦🟦🟦 | 0 von 7 |
+| ⬜ | **4. Neue Oberfläche** | Eine richtig schicke, einfache App, in der alles bedienbar ist. Der alte Code ist weg | 0.5 | 🟦🟦🟦 | 0 von 10 |
+| ⬜ | **5. Probebetrieb** | 🏁 **Daily Driver** | 0.9 | 🟦🟦 + 2 Wochen | 0 von 4 |
+| ⬜ | **6. Feinschliff** | Fertige App, auch für andere | 1.0 | 🟦🟦 | 0 von 6 |
 
 ✅ fertig und geprüft · 🔨 in Arbeit · 👉 als Nächstes · ⬜ offen.
 🟦 klein: eine einzelne Änderung · 🟦🟦 mittel: mehrere Änderungen mit Tests · 🟦🟦🟦 groß: ein ganzer Umbau. Größen sind geschätzt.
 
-> ⚠️ **Bis Etappe 6:** Verlass dich nicht auf 0.1.0 und behalte ein Backup. „Kopieren“ löscht nichts, übersieht aber geänderte Dateien, deren Größe gleich geblieben ist.
+> ⚠️ **Version 0.1.0 nicht mit echten Daten benutzen.** Sie hat gefährliche Fehler (Abschnitt 5) und wird nicht mehr repariert, sondern ersetzt.
 
 ## 2. Die Etappen im Einzelnen
 
@@ -36,21 +35,7 @@ Stand: 21.12.2026 · veröffentlicht: 0.1.0
 | ✅ | Beidseitiger Sync (Bisync) als erste, unbewiesene Fassung | 🟦🟦🟦 |
 | ✅ | Automatischer Bau und Release | 🟦🟦 |
 
-### 👉 Etappe 2: Gefährliche Fehler (0.1.1)
-
-Nur was Daten gefährdet oder Falsches anzeigt. Alles andere verschwindet mit dem alten Code.
-
-| | Aufgabe | Was heute passiert | Arbeit |
-|:-:|---|---|---|
-| ⬜ | **Probelauf zeigt das Richtige** | rclone meldet Hinweise mit der Stufe `notice`, die App wartet auf `warning`. Fortschritt, Zahlen und Probelauf bleiben leer, der Probelauf sagt immer „nichts zu tun“ (`SyncWorker.kt`) | 🟦 |
-| ⬜ | **Änderungen bei gleicher Größe erkennen** | Einseitige Läufe setzen `NO_SET_MODTIME=true` und vergleichen dadurch nur die Größe (`Rclone.java`) | 🟦 |
-| ⬜ | **Löschschutz beim einseitigen Sync** | Ein leerer Ordner leert ohne Rückfrage den Server (`Rclone.java`, `sync()`) | 🟦🟦 |
-| ⬜ | **Zeitpläne zur richtigen Uhrzeit** | Es zählt nur die Minute: Ein Plan für 23:15 kann um 14:15 starten (`TriggerService.java`) | 🟦 |
-| ⬜ | **Keine doppelten Läufe** | Einseitige Läufe desselben Tasks können sich überlappen (`SyncManager.kt`) | 🟦 |
-
-**Fertig, wenn:** Jeder Fehler hat einen Test, der vorher fehlschlägt und nachher besteht.
-
-### ⬜ Etappe 3: Neuer Motor
+### 👉 Etappe 2: Neuer Motor
 
 Reines Kotlin ohne Android. Läuft und testet sich auf jedem Rechner.
 
@@ -65,7 +50,7 @@ Reines Kotlin ohne Android. Läuft und testet sich auf jedem Rechner.
 
 **Fertig, wenn:** Alle Prüfungen und der Zufallstest sind gegen Nextcloud grün, und die Laufzeit mit 10.000 Dateien ist gemessen.
 
-### ⬜ Etappe 4: Neuer Android-Teil
+### ⬜ Etappe 3: Neuer Android-Teil
 
 | | Aufgabe | Was es bedeutet | Arbeit |
 |:-:|---|---|---|
@@ -79,7 +64,7 @@ Reines Kotlin ohne Android. Läuft und testet sich auf jedem Rechner.
 
 **Fertig, wenn:** Ein geplanter Lauf wird im Emulator mitten drin beendet, das Gerät neu gestartet, und danach sind beide Seiten gleich.
 
-### ⬜ Etappe 5: Neue Oberfläche (0.5)
+### ⬜ Etappe 4: Neue Oberfläche (0.5)
 
 **Anspruch:** Sie soll wirken wie aus 2028, nicht wie ein rclone-Formular. Was das heißt:
 
@@ -92,10 +77,11 @@ Reines Kotlin ohne Android. Läuft und testet sich auf jedem Rechner.
 
 | | Aufgabe | Was es bedeutet | Arbeit |
 |:-:|---|---|---|
-| ⬜ | Klickbarer Entwurf | Du siehst und änderst die App, bevor sie programmiert wird. Geht jederzeit vorab, auch vor Etappe 3 | 🟦🟦 |
+| 🔨 | Klickbarer Entwurf | Du siehst und änderst die App, bevor sie programmiert wird. Erste Fassung: [prototype.html](design/prototype.html) | 🟦🟦 |
 | ⬜ | Designsystem | Farben, Schrift, Formen, Bewegung und Bausteine, hell und dunkel, einmal festgelegt | 🟦🟦 |
 | ⬜ | Startseite | Eine Zeile pro Ordner: alles gut, läuft gerade, braucht dich | 🟦🟦 |
 | ⬜ | Nextcloud verbinden | Anmelden im Browser, kein Passwort in der App. WebDAV per Formular | 🟦🟦 |
+| ⬜ | SFTP, SMB, S3 und Ähnliche verbinden | Die App baut die Formulare aus rclones eigener Anbieterliste. Google Drive, OneDrive und Dropbox sind ausgegraut: „noch nicht unterstützt“ | 🟦🟦 |
 | ⬜ | Sync einrichten | In drei Schritten: Ordner, Richtung, wann. „Erweitert“: Filter, Löschgrenze, Konfliktregel, Sicherungsordner, WLAN, Laden, Folge-Sync | 🟦🟦 |
 | ⬜ | Verlauf und Fehler | Was wurde kopiert, geändert, gelöscht. Fehler mit Lösung statt Code | 🟦🟦 |
 | ⬜ | Konflikte lösen | Beide Fassungen nebeneinander, du wählst | 🟦🟦 |
@@ -104,18 +90,20 @@ Reines Kotlin ohne Android. Läuft und testet sich auf jedem Rechner.
 
 **Fertig, wenn:** Keine alte Datei ist übrig, du richtest ohne Anleitung einen Sync ein, jede Funktion des Motors ist in der Oberfläche erreichbar, und du findest sie schick.
 
-### ⬜ Etappe 6: Probebetrieb (0.9) 🏁
+### ⬜ Etappe 5: Probebetrieb (0.9) 🏁
 
-| | Aufgabe | Wer | Arbeit |
-|:-:|---|---|---|
-| ⬜ | SD-Karte, Akku-Optimierung und Zeitplan über Nacht prüfen | **Du** | 🟦 |
-| ⬜ | Zwei Wochen mit einer Kopie deiner Daten | **Du** | Wartezeit |
-| ⬜ | Zwei bis drei andere Handys testen mit | **Du** und Bekannte | Wartezeit |
-| ⬜ | Gefundene Fehler beheben, jeder bekommt einen Test | Claude | offen |
+Du benutzt die App einfach. Prüfen und Protokollieren macht sie selbst.
 
-**Fertig, wenn:** Zwei Wochen ohne Datenverlust und ohne unerklärten verpassten Lauf. Dann ist Syncline dein Daily Driver.
+| | Aufgabe | Was es bedeutet | Wer | Arbeit |
+|:-:|---|---|---|---|
+| ⬜ | Selbsttest in der App | Ein Knopf testet auf deinem Handy mit einem Wegwerf-Ordner alles: Änderungszeiten, SD-Karte, Löschen, Konflikt, Abbruch, Hintergrundlauf. Am Ende steht ein Bericht | Claude | 🟦🟦 |
+| ⬜ | Selbstüberwachung | Die App vergleicht regelmäßig beide Seiten und meldet verpasste Läufe mit Grund, etwa die Akku-Optimierung | Claude | 🟦🟦 |
+| ⬜ | Zwei Wochen mit einer Kopie deiner Daten | Einmal auf den Selbsttest tippen, dann normal benutzen | **Du** | rund 5 Minuten |
+| ⬜ | Gefundene Fehler beheben | Jeder bekommt einen automatischen Test | Claude | offen |
 
-### ⬜ Etappe 7: Feinschliff (1.0)
+**Fertig, wenn:** Zwei Wochen ohne Datenverlust und ohne unerklärten verpassten Lauf, laut Bericht der App. Dann ist Syncline dein Daily Driver.
+
+### ⬜ Etappe 6: Feinschliff (1.0)
 
 | | Aufgabe | Arbeit |
 |:-:|---|---|
@@ -128,9 +116,9 @@ Reines Kotlin ohne Android. Läuft und testet sich auf jedem Rechner.
 
 ## 3. Was die App kann, und was nicht
 
-**In 1.0:** Hochladen, Herunterladen, Beidseitig, jeweils mit klarer Wahl, ob gelöscht werden darf. Nextcloud und WebDAV mit eigener Einrichtung. Andere rclone-Speicher über den Import einer `rclone.conf`.
+**In 1.0:** Hochladen, Herunterladen, Beidseitig, jeweils mit klarer Wahl, ob gelöscht werden darf. Nextcloud und WebDAV mit eigener Einrichtung, dazu alle rclone-Speicher mit Zugangsdaten (SFTP, SMB, S3 und Ähnliche) über erzeugte Formulare. Getestet werden Nextcloud, WebDAV, SFTP, SMB und S3, die übrigen heißen „ungetestet“. Import einer `rclone.conf`.
 
-**Danach:** Andere Speicher direkt einrichten: zuerst die mit Zugangsdaten (SFTP, SMB, S3) über ein Formular, das rclones eigene Anbieterliste erzeugt, später die mit Browser-Anmeldung (Google Drive, OneDrive, Dropbox). Dazu eine kleine Remote-Ansicht (siehe [ROADMAP.md](../ROADMAP.md)).
+**Danach:** Speicher mit Browser-Anmeldung (Google Drive, OneDrive, Dropbox), bis dahin ausgegraut sichtbar. Dazu eine kleine Remote-Ansicht (siehe [ROADMAP.md](../ROADMAP.md)).
 
 **Nie:** Streaming, Serve, Vorschaubilder, Passwortgenerator, Telemetrie, In-App-Updater, iOS, Desktop.
 
@@ -142,7 +130,7 @@ engine/   Reines Kotlin. Modell, Regeln, rclone-Befehle, Meldungen lesen, Ablauf
 rclone/   Bau-Skript für das rclone-Programm
 ```
 
-- **Neubau neben Altbau.** Die neue App entsteht als eigenes Modul. Die alte bleibt baubar und dient als Nachschlagewerk. Umgeschaltet wird einmal, in Etappe 5. So bauen wir keine Brücken, die später weggeworfen werden.
+- **Neubau neben Altbau.** Die neue App entsteht als eigenes Modul. Die alte bleibt baubar und dient als Nachschlagewerk. Umgeschaltet wird einmal, in Etappe 4. So bauen wir keine Brücken, die später weggeworfen werden.
 - **Eine Schnittstelle zu rclone:** `RcloneClient` mit echter und Test-Fassung. Ein Lauf ist ein rclone-Prozess. Kein Daemon, kein statischer Zustand.
 - **Entscheidungen sind Daten.** Regeln liefern Werte wie `Blocked(LocalFolderEmpty)`, keine Texte. Erst die Oberfläche macht daraus Deutsch oder Englisch.
 - **Unveränderliches Modell** mit Typen statt Zahlen: `TwoWay`, `Upload(delete = false)` statt `6` und `3`.
@@ -186,7 +174,7 @@ rclone/   Bau-Skript für das rclone-Programm
 
 ### Mit echtem rclone gemessen (21.12.2026)
 
-Version 1.76.1 unter Linux, Gegenstelle war rclones eigener WebDAV-Server. **Nextcloud selbst ist damit noch nicht geprüft**, das macht Etappe 3.
+Version 1.76.1 unter Linux, Gegenstelle war rclones eigener WebDAV-Server. **Nextcloud selbst ist damit noch nicht geprüft**, das macht Etappe 2.
 
 | Versuch | Ergebnis |
 |---|---|
@@ -197,16 +185,18 @@ Version 1.76.1 unter Linux, Gegenstelle war rclones eigener WebDAV-Server. **Nex
 | Sicherungsordner bei Bisync (`--backup-dir1`, `--backup-dir2`) | ✅ funktioniert auf beiden Seiten |
 | Einseitiger Lauf mit den Optionen der App, gleiche Größe | ❌ Änderung wird übersehen, beim Hoch- und Herunterladen |
 | Einseitiger Sync aus einem leeren Ordner | ❌ alle 10 von 10 Dateien auf dem Server gelöscht |
-| Stufe der Hinweise im JSON-Log | ❌ `notice`, die App wartet auf `warning` |
+| Stufe der Hinweise im JSON-Log | ❌ `notice`, die App wartet auf `warning`. Dadurch bleiben Probelauf und Fortschritt leer |
+
+Dazu im Code gefunden: Zeitpläne vergleichen nur die Minute (ein Plan für 23:15 kann um 14:15 starten), und einseitige Läufe können sich überlappen. **Diese Fehler werden im alten Code nicht mehr behoben.** Jeder wird zu einem Test, den der Neubau bestehen muss (S2, S7, S10 und Tests für Zeitplan und Doppelstart).
 
 ## 6. Tests
 
 | Ebene | Was | Wann |
 |---|---|---|
 | **A. Regeln** | Befehle, Regeln, Meldungen lesen, Ablauf mit Test-rclone. Sekunden | bei jedem Push |
-| **B. Echtes rclone** | S1 bis S10 und Zufallstest gegen einen Nextcloud-Container. Der Startwert steht im Log, jeder Fehlschlag ist wiederholbar | bei jedem Push, nachts länger und mit der neuesten rclone-Version |
-| **C. Emulator** | Zeitplan, Neustart, Abbruch, Berechtigungen, Änderungszeiten auf `/sdcard`, Bilder der Oberfläche | bei jedem Push |
-| **D. Echtes Handy** | SD-Karte, Akku-Optimierung, echte Nextcloud. Rund 10 Minuten | vor jedem Release |
+| **B. Echtes rclone** | S1 bis S10 und Zufallstest gegen einen Nextcloud-Container, dazu S1 bis S4 gegen SFTP, SMB und S3. Der Startwert steht im Log, jeder Fehlschlag ist wiederholbar | bei jedem Push, nachts länger und mit der neuesten rclone-Version |
+| **C. Emulator** | Zeitplan, Neustart, Abbruch, Berechtigungen, Änderungszeiten auf `/sdcard`. Die Oberfläche wird automatisch durchgeklickt und mit gespeicherten Bildern verglichen: hell, dunkel, große Schrift, Tablet | bei jedem Push |
+| **D. Echtes Handy** | Der Selbsttest der App. Ein Tipp, der Rest läuft allein | vor größeren Releases |
 
 | Nr. | Prüfung | Erwartung |
 |---|---|---|
@@ -240,7 +230,9 @@ Vollständige Liste mit Nachweisen: [ANDROID-API-MATRIX.md](ANDROID-API-MATRIX.m
 | ✅ | Umbauen oder neu bauen? | Neu bauen, Wissen übernehmen |
 | ✅ | Mindestversion | Android 13 (minSdk 33) |
 | ✅ | Prozessoren | Nur 64 Bit: `arm64-v8a`, dazu `x86_64` für den Emulator |
-| ✅ | Andere Speicher in 1.0 | Per Import einer `rclone.conf`, direkte Einrichtung danach |
+| ✅ | Andere Speicher in 1.0 | Formulare für alle mit Zugangsdaten; Browser-Anmeldung ausgegraut |
+| ✅ | Alte App reparieren? | Nein, sie wird nicht benutzt und ersetzt |
+| ✅ | Tests von Hand | So wenig wie möglich: Selbsttest in der App statt Checkliste |
 
 ## 9. Regeln für diesen Plan
 

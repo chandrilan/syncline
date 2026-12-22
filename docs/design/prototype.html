@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Syncline Entwurf</title>
+<meta name="claude:search" content="Klickbarer Entwurf der Android-App Syncline für Ordner-Synchronisation. Die Startseite zeigt jeden Ordner als farbige Gesteinsschicht, die beim Sync fließt und bei einem Konflikt bricht. Man kann Ordner öffnen, Syncs starten, Konflikte lösen, einen Sync anlegen, Verlauf, Speicher und Einstellungen ansehen. Beispieldaten. Auch: Prototyp, App-Mockup, UI-Design.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400..900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f9ff,#0a1929);--ink:light-dark(#0e2238,#eaf4ff);--soft:light-dark(#4a5d72,#a9c1d8);--card:light-dark(#fff,#14293f);--line:light-dark(#d3e2f0,#26435f);
+--sky:light-dark(#c4e1ff,#0e2238);--go:#ffb347;--bad:light-dark(#d9432f,#ff8672);--desk:light-dark(#8fc6ff,#17395c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}body{margin:0;background:var(--sky);color:var(--ink);font:16px/1.45 "Google Sans Flex",Figtree,system-ui,sans-serif;overflow:hidden}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--go);outline-offset:2px;border-radius:14px}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#app{position:relative;height:100%;width:100%;overflow:clip;background:var(--bg);isolation:isolate}
+#side{display:none}
+.scr{position:absolute;inset:0;overflow:auto;background:var(--bg);padding:20px 20px 120px;scrollbar-width:none}.scr::-webkit-scrollbar{display:none}
+/* home */
+#home{padding:0;background:var(--sky);overflow:hidden;display:flex;flex-direction:column}
+#head{padding:18px 22px 0;flex:none}
+.row{display:flex;align-items:center;gap:12px}.sp{flex:1}
+.ib{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;flex:none}
+#head h1{font-size:clamp(40px,12vw,56px);line-height:.98;font-weight:800;letter-spacing:-.03em;margin-top:10px;text-wrap:balance}
+#head p{margin-top:10px;font-size:17px}
+#strata{position:relative;flex:1;margin-top:4px}
+#strata svg.s{position:absolute;inset:0;width:100%;height:100%}
+.lay{position:absolute;left:0;right:0;padding:0 22px;display:flex;align-items:center;gap:14px}
+.lay b{display:block;font-size:22px;font-weight:750;line-height:1.1;letter-spacing:-.01em}.lay span span{font-size:15px}
+.lay .txt{flex:1}
+/* nav */
+#nav{position:absolute;left:16px;right:16px;bottom:16px;display:flex;gap:10px;z-index:5}
+#nav div{flex:1;display:flex;background:#0e2238;color:#eaf4ff;border-radius:32px;padding:6px;box-shadow:0 8px 24px #0e223840;border:1px solid light-dark(#0e2238,#2f5f91)}
+#nav div button{flex:1;height:52px;border-radius:26px;display:grid;place-items:center;align-content:center;font-size:13px;font-weight:600;transition:background .3s}
+#nav div button svg{width:22px;height:22px}#nav [aria-current=true]{background:#8fc6ff;color:#0e2238}
+#nav>button{width:66px;height:66px;border-radius:24px;background:var(--go);color:#0e2238;display:grid;place-items:center;box-shadow:0 8px 24px #0e223840}
+/* detail */
+#detail{padding:0 0 40px;z-index:10}
+.top{padding:18px 20px 26px;color:#0e2238;border-radius:0 0 36px 36px}
+.top h2{font-size:42px;line-height:1;font-weight:800;letter-spacing:-.03em;margin:12px 2px 6px}
+.flow{display:block;width:100%;height:auto;margin:14px 0 6px}
+.big{display:flex;justify-content:center;align-items:center;gap:10px;width:100%;min-height:60px;border-radius:30px;background:#0e2238;color:#fff;font-weight:700;font-size:18px;padding:0 20px;transition:border-radius .3s,transform .2s}
+.big:active{border-radius:18px;transform:scale(.98)}.big.alt{background:transparent;color:inherit;border:2px solid currentColor}.big.go{background:var(--go);color:#0e2238}
+.body{padding:18px 20px;display:grid;gap:14px}
+.card{background:var(--card);border-radius:26px;padding:18px}
+h3{font-size:19px;font-weight:750}.soft{color:var(--soft);font-size:15px}
+.kv{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-top:1px solid var(--line)}.kv:first-of-type{border:0}.kv span:last-child{text-align:right;color:var(--soft)}
+summary{list-style:none;display:flex;align-items:center;min-height:44px;cursor:pointer}summary::-webkit-details-marker{display:none}summary svg{margin-left:auto;transition:transform .3s}[open]>summary svg{transform:rotate(180deg)}
+pre{margin:12px 0 0;background:#0e2238;color:#cfe6ff;border-radius:16px;padding:14px;font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.lh{font-size:38px;line-height:1;font-weight:800;letter-spacing:-.03em;margin:8px 2px 18px;text-wrap:balance}
+.item{display:flex;gap:14px;align-items:center;width:100%;background:var(--card);border-radius:22px;padding:14px 16px;margin-bottom:10px;min-height:72px}
+.item b{display:block;font-weight:700}.blob{width:44px;height:44px;border-radius:16px;display:grid;place-items:center;color:#0e2238;flex:none}
+.item.off{opacity:.62;background:transparent;border:2px dashed var(--line)}
+.pick{border:3px solid transparent}.pick[aria-pressed=true]{border-color:var(--go)}
+.sw{width:54px;height:32px;border-radius:16px;background:var(--line);position:relative;flex:none;transition:background .25s}.sw::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}[aria-checked=true] .sw{background:#3b78b8}[aria-checked=true] .sw::after{transform:translateX(22px)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}.two .card{padding:14px}
+.ph{height:120px;border-radius:16px;padding:12px;font-size:13px;line-height:1.5;margin-bottom:10px;background:light-dark(#e6f1fc,#0e2238)}.ph mark{background:var(--go);color:#0e2238;border-radius:4px;padding:0 3px}
+.dots{display:flex;gap:6px}.dots i{height:8px;width:8px;border-radius:4px;background:var(--line);transition:width .3s}.dots i.on{width:28px;background:var(--go)}
+#toast{position:absolute;left:20px;right:20px;bottom:100px;z-index:20;background:#0e2238;color:#fff;border-radius:22px;padding:15px 18px;font-weight:600;transform:translateY(200px);visibility:hidden;transition:visibility .45s,transform .45s cubic-bezier(.3,1.4,.5,1);border:1px solid #2f5f91}#toast.on{transform:none;visibility:visible}
+@media(min-width:700px){body{background:var(--desk);display:grid;grid-template-columns:minmax(0,1fr) 412px;gap:clamp(24px,6vw,90px);align-items:center;padding:20px clamp(24px,7vw,110px);overflow:auto}
+#app{height:min(880px,calc(100vh - 40px));min-height:660px;border-radius:52px;border:10px solid #0e2238;box-shadow:0 30px 60px #0e223850}
+#side{display:block;max-width:460px;justify-self:end}#side h2{font-size:clamp(32px,4vw,50px);line-height:1.02;font-weight:800;letter-spacing:-.03em}#side p{margin:14px 0 20px;font-size:17px}
+#side button{display:block;width:100%;padding:12px 0;min-height:44px;border-top:2px solid light-dark(#5b8fc7,#2f5f91);font-weight:650}#head h1{font-size:50px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<aside id="side"><h2>So könnte Syncline aussehen</h2><p>Jede Schicht ist ein Ordner. Sie fließt, wenn er synchronisiert, und bricht, wenn er dich braucht. Alles ist anklickbar, die Daten sind Beispiele.</p>
+<button data-go="run">Einen Sync laufen lassen</button><button data-go="conflict">Einen Konflikt lösen</button><button data-go="new">Einen neuen Sync anlegen</button><button data-go="storage">Speicher ansehen</button><button data-go="details">Alle technischen Details öffnen</button></aside>
+<main id="app">
+<section class="scr" id="home"><div id="head"></div><div id="strata"></div></section>
+<section class="scr" id="page" hidden></section>
+<nav id="nav"></nav>
+<section class="scr" id="detail" hidden></section>
+<div id="toast" role="status"></div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const P={up:'M12 19V5M6 11l6-6 6 6',down:'M12 5v14M6 13l6 6 6-6',both:'M8 19V5M4 9l4-4 4 4M16 5v14M12 15l4 4 4-4',back:'M19 12H5M11 6l-6 6 6 6',gear:'M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5',home:'M3 7q9 9 18 0M3 13q9 9 18 0',clock:'M12 7v5l3 2M12 3a9 9 0 1 0 .01 0',cloud:'M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 10.500A3.800 3.800 0 0 0 7 18z',plus:'M12 5v14M5 12h14',ok:'M5 12.500l4.500 4.500L19 7.500',warn:'M12 7v6M12 17v.01M12 3a9 9 0 1 0 .01 0',chev:'M6 9l6 6 6-6',play:'M8 5l11 7-11 7z',eye:'M3 12q9-11 18 0q-9 11-18 0M12 10.500a1.500 1.500 0 1 0 .01 0',shield:'M12 3l8 3v6q0 6-8 9q-8-3-8-9V6z',disk:'M4 14h16v5H4zM6 14l2-9h8l2 9M16 16.500v.01'};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const S=[
+{id:0,n:'Kamera',dir:'up',c:'#8fc6ff',st:'ok',when:'vor 4 Min.',plan:'Kurz nach jeder Aufnahme, nur im WLAN',loc:'DCIM/Camera',rem:'Fotos/Handy',files:'3.214 Dateien, 18,2 GB',next:'Beim nächsten Foto'},
+{id:1,n:'Dokumente',dir:'both',c:'#ffb347',st:'conflict',when:'vor 12 Min.',plan:'Alle 30 Minuten',loc:'Documents',rem:'Dokumente',files:'842 Dateien, 1,1 GB',next:'In 18 Minuten'},
+{id:2,n:'Notizen',dir:'both',c:'#5b9ade',st:'ok',when:'vor 2 Min.',plan:'Alle 15 Minuten',loc:'Notizen',rem:'Notizen',files:'316 Dateien, 9 MB',next:'In 13 Minuten'},
+{id:3,n:'Musik',dir:'down',c:'#ffd79a',st:'ok',when:'heute, 3:02',plan:'Täglich um 3:00, nur beim Laden',loc:'Music',rem:'Musik',files:'5.120 Dateien, 41 GB',next:'Morgen, 3:00'}];
+const dirT={up:'Handy zur Cloud',down:'Cloud zum Handy',both:'In beide Richtungen'};
+let tab='home',open=null,prog={},step=0,N={},tick;
+const wait=()=>S.filter(s=>s.st==='conflict'),runs=()=>S.filter(s=>s.st==='run');
+const status=s=>s.st==='run'?`Läuft, ${prog[s.id]|0} %`:s.st==='conflict'?'Zwei Fassungen, bitte wählen':`Aktuell, ${s.when}`;
+function toast(t){$('toast').textContent=t;$('toast').classList.add('on');clearTimeout(tick);tick=setTimeout(()=>$('toast').classList.remove('on'),2600)}
+// Home: every sync is a rock layer. A conflict is a fault, a running sync flows.
+let H=0,W=0;
+function home(){
+ const w=wait().length,r=runs().length;
+ $('head').innerHTML=`<div class="row"><b>Syncline</b><span class="soft">Entwurf</span><span class="sp"></span><button class="ib" data-tab="settings" aria-label="Einstellungen">${ic('gear')}</button></div><h1>${r?'Wird gerade gesichert':w?(w===1?'Ein Ordner braucht dich':w+' Ordner brauchen dich'):'Alles ist sicher'}</h1><p>${w&&!r?'Nichts ist verloren. Die anderen sind aktuell.':r?'Du kannst die App schließen.':S.length+' Ordner, zuletzt gerade eben geprüft'}</p>`;
+ const g=S.map((s,i)=>`<path id="f${i}" fill="${s.c}"/><path id="g${i}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 22" opacity="0"/>`).join('');
+ $('strata').innerHTML=`<svg class="s" aria-hidden="true">${g}</svg>`+S.map((s,i)=>`<button class="lay" id="l${i}" data-open="${s.id}" style="color:#0e2238"><span class="blobless">${ic(s.st==='conflict'?'warn':s.dir)}</span><span class="txt"><b>${s.n}</b><span id="t${i}">${status(s)}</span></span></button>`).join('');
+ size();draw(performance.now());
+}
+function size(){const b=$('strata').getBoundingClientRect();W=$('strata').clientWidth;H=$('strata').clientHeight;const h=(H-96-34)/S.length;S.forEach((s,i)=>{const e=$('l'+i);if(e){e.style.top=34+i*h+8+'px';e.style.height=h-6+'px'}})}
+function curve(i,t){const h=(H-96-34)/S.length,y0=34+i*h,a=[];const s=S[i],amp=s&&s.st==='run'?6:2.2;
+ for(let x=0;x<=W+8;x+=8){const u=x/W,tr=Math.exp(-((u-.8)**2)/.035)*Math.min(30,h*.34);let y=y0-10+tr+Math.sin(u*7+t/1400+i*1.3)*amp;if(s&&s.st==='conflict'&&u>.62)y-=34;a.push([x,y])}return a}
+const line=a=>'M'+a.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join('L');
+function draw(t){if(calm)t=0;if(tab==='home'&&W&&$('f0'))S.forEach((s,i)=>{const d=line(curve(i,t)),f=$('f'+i),g=$('g'+i);if(!f)return;f.setAttribute('d',d+`L${W+8},${H+300}L0,${H+300}Z`);if(s.st==='run'){g.setAttribute('d',line(curve(i,t).map(p=>[p[0],p[1]+13])));g.setAttribute('opacity','.95');g.setAttribute('stroke-dashoffset',(s.dir==='down'?1:-1)*t/14)}})}
+let last=0;function loop(t){if(t-last>30&&(open===null)){draw(t);last=t}requestAnimationFrame(loop)}
+function nav(){$('nav').innerHTML=`<div>${[['home','Ordner','home'],['history','Verlauf','clock'],['storage','Speicher','cloud']].map(([k,l,n])=>`<button data-tab="${k}" aria-current="${tab===k}">${ic(n)}${l}</button>`).join('')}</div><button data-go="new" aria-label="Neuer Sync">${ic('plus')}</button>`}
+const head=(t)=>`<h2 class="lh">${t}</h2>`,item=(c,n,b,p,x='',cl='',tail='')=>`<button class="item ${cl}" ${x}><span class="blob" style="background:${c}">${ic(n)}</span><span class="sp"><b>${b}</b><span class="soft">${p}</span></span>${tail}</button>`;
+const sw=(k,b,p,on)=>`<button class="item" role="switch" aria-checked="${on}" data-sw><span class="sp"><b>${b}</b><span class="soft">${p}</span></span><span class="sw"></span></button>`;
+const pages={
+history:()=>head('Verlauf')+`<p class="soft" style="margin:0 2px 10px">Heute</p>`+LOG.map(l=>item(l[0],l[1],l[2],l[3],`data-toast="${l[4]}"`)).join('')+`<p class="soft" style="margin:18px 2px 10px">Gestern</p>`+item('#ffd79a','ok','Musik','12 geladen, 1 gelöscht um 3:02','data-toast="Die gelöschte Datei liegt noch 30 Tage im Sicherungsordner"')+item('#ffb3a6','warn','Dokumente','Kein Netz um 18:30, nachgeholt um 18:41','data-toast="Wurde von allein nachgeholt"'),
+storage:()=>head('Speicher')+item('#8fc6ff','cloud','Meine Nextcloud','Verbunden, 212 GB frei','data-toast="Angemeldet mit App-Passwort"')+`<h3 style="margin:22px 2px 12px">Hinzufügen</h3>`+[['Nextcloud','Im Browser anmelden'],['WebDAV','Adresse und Zugangsdaten'],['SFTP','Server im Netz oder zu Hause'],['SMB','Windows-Freigabe, NAS'],['S3','Amazon und kompatible'],['rclone.conf importieren','Vorhandene Einrichtung übernehmen']].map(a=>item('#c4e1ff',a[0]==='SMB'?'disk':'cloud',a[0],a[1],`data-toast="${a[0]}: Einrichtung kommt im nächsten Entwurf"`)).join('')+['Google Drive','OneDrive','Dropbox'].map(a=>item('var(--line)','cloud',a,'Noch nicht unterstützt',`aria-disabled="true" data-toast="${a} braucht eine Browser-Anmeldung und kommt später"`,'off')).join(''),
+settings:()=>head('Einstellungen')+item('#ffb347','shield','Selbsttest','Prüft alles auf diesem Handy, von allein','data-go="test"')+sw('w','Nur im WLAN','Gilt für neue Syncs',true)+sw('l','Farben vom Hintergrundbild','Statt der Syncline-Farben',false)+sw('v','Vibration','Kurz spürbar, wenn etwas fertig ist',true)+sw('b','Gelöschtes 30 Tage aufheben','Im Sicherungsordner auf beiden Seiten',true)+item('#c4e1ff','disk','Einstellungen sichern','Import und Export','data-toast="Export kommt im nächsten Entwurf"')+item('#c4e1ff','eye','Protokoll','Alles, was die App getan hat','data-tab="history"')};
+const LOG=[['#5b9ade','ok','Notizen','2 geändert um 9:28','Einkauf.md, Ideen.md'],['#8fc6ff','ok','Kamera','6 Fotos hochgeladen um 9:26','6 Fotos, 24 MB in 8 Sekunden'],['#ffb347','warn','Dokumente','1 Konflikt um 9:18','Beide Fassungen sind noch da']];
+function show(k){tab=k;$('home').hidden=k!=='home';$('page').hidden=k==='home';if(k==='home')home();else{$('page').innerHTML=pages[k]();$('page').scrollTop=0}nav()}
+function sheet(html,from){const d=$('detail'),was=d.hidden;d.hidden=false;d.innerHTML=html;d.scrollTop=0;if(was&&!calm){const a=$('app').getBoundingClientRect(),r=from?from.getBoundingClientRect():{top:a.bottom-90,bottom:a.bottom-20,left:a.right-90,right:a.right-20};d.animate([{clipPath:`inset(${Math.max(0,r.top-a.top)}px ${Math.max(0,a.right-r.right)}px ${Math.max(0,a.bottom-r.bottom)}px ${Math.max(0,r.left-a.left)}px round 30px)`},{clipPath:'inset(0 0 0 0 round 0)'}],{duration:480,easing:'cubic-bezier(.2,.9,.2,1)'})}}
+function close(){open=null;const d=$('detail');const end=()=>{d.hidden=true;d.innerHTML='';show(tab)};if(calm)return end();d.animate([{transform:'none',opacity:1},{transform:'translateY(60px)',opacity:0}],{duration:220,easing:'ease-in'}).onfinish=end}
+const back=`<button class="ib" data-back aria-label="Zurück">${ic('back')}</button>`;
+function flow(s){const on=s.st==='run',L=[];if(s.dir!=='down')L.push(['M118,52 H242',1,s.dir==='both'?-14:0]);if(s.dir!=='up')L.push(['M242,52 H118',1,s.dir==='both'?14:0]);
+return `<svg class="flow" viewBox="0 0 360 104" role="img" aria-label="${dirT[s.dir]}"><rect x="34" y="6" width="56" height="92" rx="14" fill="#0e2238"/><rect x="41" y="14" width="42" height="76" rx="8" fill="#fff" opacity=".9"/><path d="M272,82 h50 a20,20 0 0 0 3,-40 a30,30 0 0 0 -57,-5 a23,23 0 0 0 4,45z" fill="#0e2238"/>${L.map(l=>`<path d="${l[0]}" transform="translate(0,${l[2]})" stroke="#0e2238" stroke-width="7" stroke-linecap="round" stroke-dasharray="${on?'1 18':'none'}" fill="none">${on&&!calm?'<animate attributeName="stroke-dashoffset" from="19" to="0" dur=".5s" repeatCount="indefinite"/>':''}</path><path d="${l[0].startsWith('M118')?'M231,41l12,11l-12,11':'M129,41l-12,11l12,11'}" transform="translate(0,${l[2]})" stroke="#0e2238" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`).join('')}</svg>`}
+function detail(id,from,adv){const s=S.find(x=>x.id===id);open=id;const run=s.st==='run';
+sheet(`<div class="top" style="background:${s.c}"><div class="row">${back}<span class="sp"></span></div><h2>${s.n}</h2><p id="dst">${status(s)}</p>${flow(s)}${s.st==='conflict'?`<button class="big" data-go="conflict">Fassung wählen</button>`:`<button class="big" data-run="${id}" ${run?'aria-busy="true"':''}>${run?'Läuft':ic('play')+'Jetzt synchronisieren'}</button>`}</div>
+<div class="body"><div class="card"><div class="kv"><b>Handy</b><span>${s.loc}</span></div><div class="kv"><b>Nextcloud</b><span>${s.rem}</span></div><div class="kv"><b>Umfang</b><span>${s.files}</span></div><div class="kv"><b>Wann</b><span>${s.plan}</span></div><div class="kv"><b>Nächster Lauf</b><span>${s.next}</span></div></div>
+<button class="item" style="margin:0" data-dry="${id}"><span class="blob" style="background:#c4e1ff">${ic('eye')}</span><span class="sp"><b>Vorschau</b><span class="soft">Zeigt, was passieren würde. Ändert nichts</span></span></button><div id="dry"></div>
+<details class="card" ${adv?'open':''}><summary><h3>Erweitert</h3>${ic('chev')}</summary><div class="kv"><b>Filter</b><span>Ohne .tmp und versteckte Dateien</span></div><div class="kv"><b>Löschgrenze</b><span>Stopp ab 10 %</span></div><div class="kv"><b>Bei Konflikt</b><span>${s.dir==='both'?'Beide behalten und fragen':'Quelle gewinnt'}</span></div><div class="kv"><b>Sicherungsordner</b><span>30 Tage</span></div><div class="kv"><b>Danach starten</b><span>Nichts</span></div>${s.dir==='both'?'<button class="big alt" style="margin-top:10px" data-toast="Neu abgleichen führt beide Seiten zusammen und löscht nichts">Neu abgleichen</button>':''}</details>
+<details class="card" id="tech" ${adv?'open':''}><summary><h3>Alle Details</h3>${ic('chev')}</summary><p class="soft">Genau das führt die App aus. Zugangsdaten sind geschwärzt.</p><pre>rclone ${s.dir==='both'?`bisync "${s.loc}" "nextcloud:${s.rem}"\n  --resilient --recover --max-lock 2m\n  --max-delete 10\n  --conflict-loser num\n  --backup-dir1 … --backup-dir2 …`:s.dir==='up'?`copy "${s.loc}" "nextcloud:${s.rem}"\n  --backup-dir …`:`sync "nextcloud:${s.rem}" "${s.loc}"\n  --max-delete … --backup-dir …`}\n  --use-json-log</pre><pre>Letzter Lauf   Exit 0, 3,1 s
+Geprüft        ${s.files.split(' ')[0]}
+Übertragen     2
+Gelöscht       0
+Netz           WLAN
+Gestartet von  ${s.id===0?'Neues Foto':'Zeitplan'}</pre><button class="big alt" style="margin-top:12px" data-copy>Alles kopieren</button></details></div>`,from)}
+function run(id){const s=S.find(x=>x.id===id);if(!s||s.st!=='ok')return;s.st='run';prog[id]=0;if(open===id)detail(id);else if(tab==='home')home();
+const t=setInterval(()=>{prog[id]=Math.min(100,prog[id]+3+Math.random()*5);const i=S.indexOf(s);if($('t'+i))$('t'+i).textContent=status(s);if(open===id&&$('dst'))$('dst').textContent=status(s);if(prog[id]>=100){clearInterval(t);s.st='ok';s.when='gerade eben';LOG.unshift([s.c,'ok',s.n,'Fertig, gerade eben','Alles aktuell']);if(open===id)detail(id);else if(tab==='home'&&open===null)home();toast(s.n+' ist aktuell');navigator.vibrate?.(20)}},150)}
+function conflict(from){open=1;if(!wait().length){toast('Gerade gibt es keinen Konflikt');open=null;return}sheet(`<div class="top" style="background:#ffb347"><div class="row">${back}</div><h2>Zwei Fassungen</h2><p>Reiseplan.md wurde auf dem Handy und in der Nextcloud geändert. Welche soll bleiben?</p></div><div class="body"><div class="two" style="margin:0"><div class="card"><div class="ph">Zug um <mark>9:12</mark><br>Hotel am Hafen<br>Museum am Samstag</div><h3>Handy</h3><p class="soft">Heute, 9:14</p></div><div class="card"><div class="ph">Zug um <mark>10:42</mark><br>Hotel am Hafen<br><mark>Boot am Sonntag</mark></div><h3>Nextcloud</h3><p class="soft">Heute, 8:51</p></div></div><button class="big go" data-solve="Handy">Handy behalten</button><button class="big go" data-solve="Nextcloud">Nextcloud behalten</button><button class="big alt" data-solve="beide">Beide behalten</button><p class="soft">Die andere Fassung liegt noch 30 Tage im Sicherungsordner.</p></div>`,from)}
+const F=[['Downloads','214 Dateien'],['Aufnahmen','38 Dateien'],['Bücher','96 Dateien']],D=[['up','Hochladen','Das Handy wird gesichert'],['down','Herunterladen','Die Cloud kommt aufs Handy'],['both','Beidseitig','Beide Seiten bleiben gleich']],T=[['Bei neuen Dateien','Kurz nach jeder Änderung'],['Alle 30 Minuten','Im WLAN'],['Täglich um 3:00','Beim Laden']];
+function neu(){open=-1;const pk=(k,i,b,p,n)=>item(['#8fc6ff','#ffd79a','#ffb347'][i%3],n,b,p,`aria-pressed="${N[k]===i}" data-pick="${k},${i}"`,'pick');
+const q=[()=>head('Welcher Ordner?')+F.map((f,i)=>pk('f',i,f[0],f[1],'disk')).join('')+item('#c4e1ff','plus','Anderer Ordner','Auf dem Handy suchen','data-toast="Ordnerauswahl kommt im nächsten Entwurf"'),()=>head('Wohin?')+D.map((d,i)=>pk('d',i,d[1],d[2],d[0])).join('')+(N.d===2?'':sw('x','Löschen übernehmen','Aus heißt: Es wird nie etwas gelöscht',false)),()=>head('Wann?')+T.map((d,i)=>pk('t',i,d[0],d[1],'clock')).join(''),()=>head('Das würde passieren')+`<div class="card"><p style="font-size:52px;font-weight:800;line-height:1;letter-spacing:-.03em">${F[N.f][1].split(' ')[0]}</p><p>Dateien werden kopiert</p><div class="kv" style="margin-top:14px"><b>Gelöscht</b><span>0</span></div><div class="kv" style="border-top:1px solid var(--line)"><b>Überschrieben</b><span>0</span></div><div class="kv"><b>Größe</b><span>1,4 GB</span></div></div><p class="soft" style="margin:14px 4px">Vor dem ersten Lauf siehst du immer diese Vorschau.</p>`][step]();
+const ready=step===3||N['fdt'[step]]!==undefined;const h=`<div style="padding:18px 20px"><div class="row">${back}<span class="sp"></span><span class="dots" role="img" aria-label="Schritt ${step+1} von 4">${[0,1,2,3].map(i=>`<i class="${i===step?'on':''}"></i>`).join('')}</span></div>${q}<button class="big go" style="margin-top:16px;${ready?'':'opacity:.45'}" ${ready?'data-next':'aria-disabled="true"'}>${step===3?'Los geht’s':'Weiter'}</button></div>`;
+if($('detail').hidden)sheet(h);else $('detail').innerHTML=h}
+function test(){open=-2;const A=['Dateien schreiben und lesen','Änderungszeiten','Hoch, runter, beidseitig','Löschschutz','Konflikt','Abbruch und Fortsetzen','Lauf im Hintergrund'];sheet(`<div class="top" style="background:#ffb347"><div class="row">${back}</div><h2>Selbsttest</h2><p id="ts">Läuft in einem Wegwerf-Ordner. Deine Dateien bleiben unberührt.</p></div><div class="body"><div class="card">${A.map((a,i)=>`<div class="kv"><b>${a}</b><span id="a${i}">wartet</span></div>`).join('')}</div></div>`);let i=0;const t=setInterval(()=>{if(open!==-2)return clearInterval(t);if(!$('a'+i)){clearInterval(t);$('ts').textContent='Alles bestanden. Mehr musst du nicht prüfen.';return}$('a'+i).innerHTML=ic('ok');i++},calm?50:550)}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+if('back'in d){if(open===-1&&step>0){step--;return neu()}return close()}
+if(d.tab)return show(d.tab);if(d.open)return detail(+d.open,b);
+if(d.run)return run(+d.run);
+if(d.dry){const s=S.find(x=>x.id==d.dry);$('dry').innerHTML=`<div class="card"><h3>Das würde passieren</h3><div class="kv"><b>Kopiert</b><span>2 Dateien, 1,4 MB</span></div><div class="kv"><b>Gelöscht</b><span>0</span></div><div class="kv"><b>Überschrieben</b><span>1, alte Fassung wird aufgehoben</span></div></div>`;return}
+if(d.solve){const s=S[1];s.st='ok';s.when='gerade eben';LOG.unshift(['#ffb347','ok','Dokumente','Konflikt gelöst, '+(d.solve==='beide'?'beide behalten':d.solve+' behalten'),'Reiseplan.md']);close();return toast('Gelöst. Alles ist sicher')}
+if(d.pick){const[k,i]=d.pick.split(',');N[k]=+i;return neu()}
+if('next'in d){if(step<3){step++;return neu()}const id=S.length,di=D[N.d][0];S.push({id,n:F[N.f][0],dir:di,c:['#ffd79a','#5b9ade','#8fc6ff'][id%3],st:'ok',when:'gerade eben',plan:T[N.t][0],loc:F[N.f][0],rem:F[N.f][0],files:F[N.f][1],next:T[N.t][0]});tab='home';close();return setTimeout(()=>run(id),calm?50:500)}
+if('sw'in d){b.setAttribute('aria-checked',b.getAttribute('aria-checked')!=='true');return}
+if('copy'in d){const t=[...document.querySelectorAll('#tech pre')].map(p=>p.textContent).join('\n\n');navigator.clipboard.writeText(t).then(()=>toast('Kopiert'),()=>toast('Kopieren hat nicht geklappt'));return}
+if(d.toast)return toast(d.toast);
+const g=d.go;if(!g)return;if(b.closest('#side')){$('detail').hidden=true;open=null}
+if(g==='new'){if(S.length>5)return toast('Im Entwurf passen sechs Ordner');step=0;N={};neu()}else if(g==='conflict')conflict();else if(g==='test')test();else if(g==='run'){show('home');run(0)}else if(g==='storage')show('storage');else if(g==='details'){detail(2,null,true);$('tech').scrollIntoView()}});
+const ro=new ResizeObserver(()=>{if(tab==='home'){size();draw(last)}});ro.observe($('strata'));
+show('home');requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

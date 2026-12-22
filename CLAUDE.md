@@ -14,8 +14,8 @@ It is a fork of Round Sync, being rebuilt from scratch next to the old code. Rea
 
 ## Code
 - New code is Kotlin. Do not add Java, `AsyncTask`, `LocalBroadcastManager`, `onBackPressed` overrides
-  or `findViewById`. Old code only gets fixes for dangerous bugs; everything else
-  goes into the new modules (`docs/PLAN.md`, section 4).
+  or `findViewById`. Old code is not fixed any more; work goes
+  into the new modules (`docs/PLAN.md`, section 4).
 - Package `io.github.chandrilan.syncline`, sub-packages lowercase. `io.github.x0b.safdav` keeps its name.
 - Every `Rclone` call site you add goes through one abstraction, not `new Rclone(...)`.
 - User-facing text: `res/values` (English) and `res/values-de` (German). Remove strings you stop using.
