@@ -163,4 +163,21 @@ class RunReaderTest {
         assertEquals(Problem.ChangedMeanwhile, problem("Got fatal error on delete: --max-delete threshold reached", "failed to delete 1 files"))
         assertEquals(Problem.Other("something new"), problem("something new", "and more"))
     }
+
+    @Test
+    fun `knows the ways in which a connection ends`() {
+        for (end in listOf(
+            "http: server closed idle connection", "read tcp 1.2.3.4:5->1.2.3.4:6: read: software caused connection abort",
+            "write tcp 1.2.3.4:5->1.2.3.4:6: write: connection timed out", "http2: client connection lost", "read: connection reset by peer",
+        )) {
+            assertEquals(Problem.Network, problem("read metadata failed: Propfind \"https://x/\": $end"), end)
+        }
+    }
+
+    /** A rejected login stops every task on the storage, a folder without permission only its own. */
+    @Test
+    fun `a forbidden folder is not a wrong login`() {
+        assertEquals(Problem.PermissionDenied, problem("Failed to copy: 403 Forbidden"))
+        assertEquals(Problem.LoginRejected, problem("operation error S3: HeadBucket, 403 Forbidden, api error InvalidAccessKeyId"))
+    }
 }

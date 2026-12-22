@@ -147,19 +147,24 @@ internal class RunReader(private val task: SyncTask, private val dryRun: Boolean
         fun any(vararg parts: String) = errors.any { text -> parts.any { text.contains(it, ignoreCase = true) } }
         return when {
             any("429 Too Many Requests") -> Problem.TooManyRequests
-            any("401 Unauthorized", "Username or password was incorrect", "403 Forbidden", "unable to authenticate") -> Problem.LoginRejected
+            any("401 Unauthorized", "Username or password was incorrect", "unable to authenticate", "InvalidAccessKeyId", "SignatureDoesNotMatch") -> Problem.LoginRejected
             any("no space left on device") -> Problem.LocalStorageFull
             any("507 Insufficient Storage", "InsufficientStorage", "quota exceeded") -> Problem.RemoteStorageFull
             any("--max-delete threshold reached", "source file is being updated") -> Problem.ChangedMeanwhile
             any("chtimes", "failed to set modification time") -> Problem.ChangeTimeRejected
-            any("permission denied") -> Problem.PermissionDenied
+            // Not a wrong login: Nextcloud answers like this when a shared folder is read-only.
+            any("permission denied", "403 Forbidden") -> Problem.PermissionDenied
             any(*NETWORK) -> Problem.Network
             else -> Problem.Other(errors.firstOrNull().orEmpty())
         }
     }
 
-    /** Whether bisync gave up its last common state. */
-    fun baselineLost() = errors.any { "Must run --resync" in it || "cannot find prior Path1 or Path2 listings" in it }
+    /**
+     * Whether bisync found no last common state and therefore did not start. "Must run --resync" does not mean
+     * that: bisync says so after any error in the middle of a run, and [SyncState.recover] then goes back to the
+     * state from before that run.
+     */
+    fun baselineLost() = errors.any { "cannot find prior Path1 or Path2 listings" in it }
 
     private companion object {
         const val LOCAL_FILE = "*local.Object"
@@ -172,6 +177,9 @@ internal class RunReader(private val task: SyncTask, private val dryRun: Boolean
         val EMPTY = Regex("""Empty current Path([12]) listing""")
         val NETWORK = arrayOf(
             "connection refused", "connection reset", "use of closed network connection", "no such host", "i/o timeout", "network is unreachable", "no route to host",
+            // Android ends connections like this when it changes between Wi-Fi and mobile data.
+            "software caused connection abort", "connection timed out", "network is down", "host is down",
+            "server closed idle connection", "client connection lost", "client connection force closed", "transport connection broken",
             "broken pipe", "unexpected EOF", ": EOF", "TLS handshake timeout", "deadline exceeded", "dial tcp",
             "502 Bad Gateway", "503 Service Unavailable", "504 Gateway",
         )

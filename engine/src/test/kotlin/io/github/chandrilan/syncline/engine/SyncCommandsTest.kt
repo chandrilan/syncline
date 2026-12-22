@@ -77,24 +77,24 @@ class SyncCommandsTest {
     fun `a backup folder inside the synced folder is left out, one next to it is not mentioned`() {
         val nested = SyncMode.TwoWay(local.resolve(".old"), RemoteFolder("cloud", "Docs/a [1]/old"))
         assertEquals(
-            listOf("- *.syncline-part", "- /.old/**", "- /a \\[1\\]/old/**"),
+            listOf("- *.syncline-part", "- .syncline-backup/**", "- /.old/**", "- /a \\[1\\]/old/**"),
             twoWay(SyncTask(local, remote, nested)).filters(),
         )
         // "Docs2" starts with "Docs" but lies next to it.
         val beside = SyncMode.Upload(delete = true, backup = RemoteFolder("cloud", "Docs2"))
-        assertEquals(listOf("- *.syncline-part"), oneWay(beside).filters())
+        assertEquals(listOf("- *.syncline-part", "- .syncline-backup/**"), oneWay(beside).filters())
         // Every folder lies inside the whole remote, but another remote is somewhere else.
         val root = SyncTask(local, RemoteFolder("cloud", ""), beside)
-        assertEquals("- /Docs2/**", SyncCommands.oneWay(root, "r", false, 0).arguments.filters()[1])
+        assertEquals("- /Docs2/**", SyncCommands.oneWay(root, "r", false, 0).arguments.filters()[2])
         val foreign = root.copy(mode = SyncMode.Upload(delete = true, backup = RemoteFolder("nas", "Docs2")))
-        assertEquals(1, SyncCommands.oneWay(foreign, "r", false, 0).arguments.filters().size)
+        assertEquals(2, SyncCommands.oneWay(foreign, "r", false, 0).arguments.filters().size)
     }
 
     @Test
     fun `own filters come first, those of the user keep their order`() {
         val filters = listOf(Filter(true, "*.jpg"), Filter(false, "*"))
         val task = SyncTask(local, remote, SyncMode.Upload(delete = false), filters)
-        assertEquals(listOf("- *.syncline-part", "+ *.jpg", "- *"), SyncCommands.oneWay(task, "r", false, 0).arguments.filters())
+        assertEquals(listOf("- *.syncline-part", "- .syncline-backup/**", "+ *.jpg", "- *"), SyncCommands.oneWay(task, "r", false, 0).arguments.filters())
     }
 
     @Test

@@ -91,6 +91,7 @@ internal object SyncCommands {
         option("--low-level-retries", "3")
         option("--partial-suffix", PARTIAL_SUFFIX)
         option("--filter", "- *$PARTIAL_SUFFIX")
+        option("--filter", "- $BACKUP_FOLDER/**")
         for (folder in nestedBackups(task)) option("--filter", "- /${escapeGlob(folder)}/**")
         for (filter in task.filters) option("--filter", (if (filter.include) "+ " else "- ") + filter.pattern)
     }

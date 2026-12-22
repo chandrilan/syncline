@@ -25,6 +25,12 @@ public data class RemoteFolder(val remote: String, val path: String) {
     val address: String get() = "$remote:$path"
 }
 
+/**
+ * Name of the folder that keeps what runs delete or overwrite. No task ever syncs a folder of this name, or the
+ * backups of one task would travel with another task, or to another phone.
+ */
+public const val BACKUP_FOLDER: String = ".syncline-backup"
+
 /** The direction, and whether files may be deleted or overwritten without a copy. */
 public sealed interface SyncMode {
     /** Whether files can disappear on the target. */

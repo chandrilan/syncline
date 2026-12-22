@@ -124,6 +124,18 @@ class SyncEngineTest {
         assertTrue("--resync" in rclone.commands.last())
     }
 
+    /** bisync asks for a new merge after any error in the middle, but the state from before the run still exists. */
+    @Test
+    fun `a run that breaks off in the middle failed and was not refused`() = runTest {
+        useBaseline()
+        val log = listOf(error("copy call failed: 404 Not Found"), error("Bisync aborted. Must run --resync to recover."))
+        val rclone = FakeRclone(Answer(code = 7, log = log), Answer())
+        val engine = engine(rclone)
+        assertEquals(Problem.Other("copy call failed: 404 Not Found"), (engine.sync(twoWay) as SyncOutcome.Failed).problem)
+        assertTrue(engine.sync(twoWay) is SyncOutcome.Done)
+        assertFalse("--resync" in rclone.commands.last())
+    }
+
     @Test
     fun `a run that may still be busy is not disturbed`() = runTest {
         useBaseline()
