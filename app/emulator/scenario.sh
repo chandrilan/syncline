@@ -139,13 +139,21 @@ expected=$((18 + 2 * files))
 [ "$count" -eq "$expected" ] || fail "$count files instead of $expected"
 say "PASSED: a killed run was made up for after a restart"
 
+# $1 enable or disable. Flight mode too, as some images have more than Wi-Fi and mobile data.
 network() {
+  if [ "$1" = disable ]; then flight=enable; else flight=disable; fi
   "$adb" shell svc wifi "$1"
   "$adb" shell svc data "$1"
+  "$adb" shell cmd connectivity airplane-mode $flight
+  if [ "$1" = disable ]; then
+    sleep 5
+    "$adb" shell dumpsys connectivity | grep -m1 "Active default network"
+    "$adb" shell dumpsys connectivity | grep -qm1 "Active default network: none" || fail "the phone is not offline"
+  fi
 }
 
 say "A run that loses the network is stopped and continued"
-make_files stop 500
+make_files stop 900
 "$adb" push "$work/stop/." $folder > /dev/null
 run=$(app --es cmd run --el id "$task")
 await "^$run Manual Running null [0-9]+ [1-9][0-9]+$" 180 2
@@ -201,7 +209,6 @@ fi
 
 say "Without network the run waits"
 network disable
-sleep 5
 echo "offline" > "$work/offline.txt"
 "$adb" push "$work/offline.txt" $folder > /dev/null
 run=$(app --es cmd run --el id "$task")
