@@ -56,6 +56,10 @@ testing {
                         dependsOn(":rclone:host")
                         environment("SYNCLINE_RCLONE", rootDir.resolve("rclone/build/host/rclone").path)
                     }
+                    // Read here, or the configuration cache would keep the values of an earlier build.
+                    for (name in listOf("RCLONE", "RCLONE_CONF", "SEED", "RANDOM_CASES", "MANY_FILES").map { "SYNCLINE_$it" }) {
+                        providers.environmentVariable(name).orNull?.let { environment(name, it) }
+                    }
                     // The servers are not an input Gradle could compare.
                     outputs.upToDateWhen { false }
                     outputs.doNotCacheIf("depends on servers") { true }
