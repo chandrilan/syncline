@@ -25,15 +25,18 @@ Syncline is **not a file manager**. Browsing and previewing files is left to oth
 
 ## Build
 
-You need JDK 17, the Android SDK, the NDK from `gradle.properties` and Go (rclone is built from source).
+You need JDK 17 or newer and the Android SDK.
 
 ```sh
-./gradlew assembleDebug                                   # full debug build
-./gradlew lintDebug testDebugUnitTest -x :rclone:buildAll # lint and JVM tests, no rclone build
+./gradlew assembleDebug    # debug build of the new app
+./gradlew lintDebug test   # lint and JVM tests
 ```
 
+The new app is being built in `app/` and `engine/` and cannot sync yet. The released app is in `legacy/`, a
+separate Gradle build that also needs Go and the NDK from `legacy/gradle.properties`.
+
 Release builds are made by CI from a `vX.Y.Z` tag, see [CONTRIBUTING.md](CONTRIBUTING.md).
-Android versions: minSdk 23, targetSdk 35, moving to 37. The plan is in [docs/PLAN.md](docs/PLAN.md),
+Android versions: 0.1.0 has minSdk 23 and targetSdk 35, the new app has minSdk 33 and targetSdk 37. The plan is in [docs/PLAN.md](docs/PLAN.md),
 the per-release Android checklist in [docs/ANDROID-API-MATRIX.md](docs/ANDROID-API-MATRIX.md).
 
 ## Origin and credits

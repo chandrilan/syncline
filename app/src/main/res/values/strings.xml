@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Syncline</string>
+    <string name="under_construction">The new Syncline is being built here. It cannot sync yet.</string>
+</resources>

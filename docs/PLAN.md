@@ -8,12 +8,12 @@ Stand: 22.12.2026 · veröffentlicht: 0.1.0
 
 ## 1. Wo stehen wir?
 
-**1 von 6 Etappen geschafft.** Als Nächstes: der neue Motor. Der klickbare Entwurf der Oberfläche läuft parallel.
+**1 von 6 Etappen geschafft.** Gerade in Arbeit: der neue Motor. Der klickbare Entwurf der Oberfläche läuft parallel.
 
 | | Etappe | Was du danach hast | Version | Arbeit | Erledigt |
 |:-:|---|---|---|---|---|
 | ✅ | **1. Fundament** | Eigene, schlanke App, die sich installieren lässt | 0.1.0 | 🟦🟦🟦 | 4 von 4 |
-| 👉 | **2. Neuer Motor** | Bewiesen: Der Sync verliert nichts | intern | 🟦🟦🟦 | 0 von 6 |
+| 🔨 | **2. Neuer Motor** | Bewiesen: Der Sync verliert nichts | intern | 🟦🟦🟦 | 0 von 6 |
 | ⬜ | **3. Neuer Android-Teil** | Läuft pünktlich im Hintergrund, übersteht Abbruch und Neustart | intern | 🟦🟦🟦 | 0 von 7 |
 | ⬜ | **4. Neue Oberfläche** | Eine richtig schicke, einfache App, in der alles bedienbar ist. Der alte Code ist weg | 0.5 | 🟦🟦🟦 | 0 von 11 |
 | ⬜ | **5. Probebetrieb** | 🏁 **Daily Driver** | 0.9 | 🟦🟦 + 2 Wochen | 0 von 4 |
@@ -35,13 +35,13 @@ Stand: 22.12.2026 · veröffentlicht: 0.1.0
 | ✅ | Beidseitiger Sync (Bisync) als erste, unbewiesene Fassung | 🟦🟦🟦 |
 | ✅ | Automatischer Bau und Release | 🟦🟦 |
 
-### 👉 Etappe 2: Neuer Motor
+### 🔨 Etappe 2: Neuer Motor
 
 Reines Kotlin ohne Android. Läuft und testet sich auf jedem Rechner.
 
 | | Aufgabe | Was es bedeutet | Arbeit |
 |:-:|---|---|---|
-| ⬜ | Neues Projektgerüst | Aktuelle Bauwerkzeuge, Module `engine` und neue `app` neben dem alten Code | 🟦🟦 |
+| 🔨 | Neues Projektgerüst | Aktuelle Bauwerkzeuge, Module `engine` und neue `app` neben dem alten Code | 🟦🟦 |
 | ⬜ | Bau-Skript für rclone neu | Kurz, reproduzierbar, bricht bei falscher Go-Version ab (Abschnitt 5) | 🟦 |
 | ⬜ | Eine einzige rclone-Schnittstelle | Baut Befehle, startet und stoppt rclone, liest dessen Meldungen | 🟦🟦 |
 | ⬜ | Regeln: Darf dieser Lauf starten, darf er löschen? | Für alle Betriebsarten, nicht nur für Bisync | 🟦🟦 |
@@ -129,6 +129,7 @@ Du benutzt die App einfach. Prüfen und Protokollieren macht sie selbst.
 app/      Android. Oberfläche (Compose), Datenbank (Room), Hintergrundarbeit, Benachrichtigungen
 engine/   Reines Kotlin. Modell, Regeln, rclone-Befehle, Meldungen lesen, Ablauf. Kein Android
 rclone/   Bau-Skript für das rclone-Programm
+legacy/   Die alte App als eigener Gradle-Bau. Nur zum Nachschlagen, fällt in Etappe 4 weg
 ```
 
 - **Neubau neben Altbau.** Die neue App entsteht als eigenes Modul. Die alte bleibt baubar und dient als Nachschlagewerk. Umgeschaltet wird einmal, in Etappe 4. So bauen wir keine Brücken, die später weggeworfen werden.

@@ -14,8 +14,9 @@ It is a fork of Round Sync, being rebuilt from scratch next to the old code. Rea
 
 ## Code
 - New code is Kotlin. Do not add Java, `AsyncTask`, `LocalBroadcastManager`, `onBackPressed` overrides
-  or `findViewById`. Old code is not fixed any more; work goes
-  into the new modules (`docs/PLAN.md`, section 4).
+  or `findViewById`. Work goes into the new modules `engine` (pure Kotlin, no Android) and
+  `app` (`docs/PLAN.md`, section 4). The old app in `legacy/` is a separate Gradle build. It is not fixed any more
+  and only serves for reference.
 - Package `io.github.chandrilan.syncline`, sub-packages lowercase. `io.github.x0b.safdav` keeps its name.
 - Every `Rclone` call site you add goes through one abstraction, not `new Rclone(...)`.
 - User-facing text: `res/values` (English) and `res/values-de` (German). Remove strings you stop using.
@@ -23,13 +24,13 @@ It is a fork of Round Sync, being rebuilt from scratch next to the old code. Rea
 
 ## Check before every commit
 ```sh
-./gradlew lintDebug testDebugUnitTest -x :rclone:buildAll
+./gradlew lintDebug test
 ```
 Lint must report 0 errors. Do not add a lint baseline. A full `./gradlew assembleDebug` needs Go and the NDK.
 
 ## Repository hygiene
 - Commit messages in English, imperative, reason in the body. Push to `main` directly.
-- Version: `versionName` in `app/build.gradle` is the single source. Release = tag `v<versionName>`,
+- Version: `versionName` in `legacy/app/build.gradle` is the single source until stage 4 switches to `app/build.gradle.kts`. Release = tag `v<versionName>`,
   notes from `CHANGELOG.md`. Add a changelog line for every user-visible change.
 - Do not commit keystores, passwords or `local.properties`.
 - Keep `NOTICE` and `LICENSES/` intact. Do not name Nextcloud or rclone in the product name.

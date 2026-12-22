@@ -11,9 +11,11 @@ surprises. A file browser is out of scope.
 ## Build and check
 
 ```sh
-./gradlew lintDebug testDebugUnitTest -x :rclone:buildAll   # about a minute, no rclone build
-./gradlew assembleDebug                                     # needs Go and the NDK
+./gradlew lintDebug test     # about a minute
+./gradlew assembleDebug
 ```
+
+The old app in `legacy/` is a separate Gradle build, kept for reference until the new one replaces it.
 
 A change is ready when lint reports no errors and the unit tests pass. CI runs the same commands.
 
@@ -33,7 +35,7 @@ A change is ready when lint reports no errors and the unit tests pass. CI runs t
 
 ## Releases
 
-Maintainers only: set `versionName` in `app/build.gradle`, add a `## <version>` section to
+Maintainers only: set `versionName` in `legacy/app/build.gradle` (the old app, until the new one replaces it), add a `## <version>` section to
 `CHANGELOG.md`, then push the tag `v<version>`. CI builds, signs and creates a draft release.
 The signing key lives in the repository secrets `KEYSTORE_BASE64` (the keystore file, base64) and
 `KEYSTORE_PASSWORD`. The key alias is `roundsync`; the key was created for the Round Sync fork and is

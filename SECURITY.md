@@ -26,4 +26,4 @@ platform vulnerabilities are not supported.
 ## Known limits
 
 - The rclone configuration is stored in app-private storage without additional encryption.
-- The bundled rclone binary is built from source in CI from the version pinned in `gradle.properties`.
+- The bundled rclone binary is built from source in CI from the version pinned in `legacy/gradle.properties`.
