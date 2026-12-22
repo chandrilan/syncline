@@ -8,7 +8,7 @@ Stand: 22.12.2026 · veröffentlicht: 0.1.0
 
 ## 1. Wo stehen wir?
 
-**2 von 6 Etappen geschafft.** Als Nächstes: der neue Android-Teil. Die neue Oberfläche entsteht parallel.
+**2 von 6 Etappen geschafft.** Als Nächstes: der neue Android-Teil. Die neue Oberfläche und die Werkzeuge für den Probebetrieb entstehen parallel.
 
 | | Etappe | Was du danach hast | Version | Arbeit | Erledigt |
 |:-:|---|---|---|---|---|
@@ -16,7 +16,7 @@ Stand: 22.12.2026 · veröffentlicht: 0.1.0
 | ✅ | **2. Neuer Motor** | Bewiesen: Der Sync verliert nichts | intern | 🟦🟦🟦 | 6 von 6 |
 | 🔨 | **3. Neuer Android-Teil** | Läuft pünktlich im Hintergrund, übersteht Abbruch und Neustart | intern | 🟦🟦🟦 | 3 von 7 |
 | 🔨 | **4. Neue Oberfläche** | Eine richtig schicke, einfache App, in der alles bedienbar ist. Der alte Code ist weg | 0.5 | 🟦🟦🟦 | 5 von 11 |
-| ⬜ | **5. Probebetrieb** | 🏁 **Daily Driver** | 0.9 | 🟦🟦 + 2 Wochen | 0 von 4 |
+| 🔨 | **5. Probebetrieb** | 🏁 **Daily Driver** | 0.9 | 🟦🟦 + 2 Wochen | 0 von 4 |
 | ⬜ | **6. Feinschliff** | Fertige App, auch für andere | 1.0 | 🟦🟦 | 0 von 6 |
 
 ✅ fertig und geprüft · 🔨 in Arbeit · 👉 als Nächstes · ⬜ offen.
@@ -98,14 +98,14 @@ Reines Kotlin ohne Android. Läuft und testet sich auf jedem Rechner.
 
 **Fertig, wenn:** Keine alte Datei ist übrig, du richtest ohne Anleitung einen Sync ein, jede Funktion des Motors ist in der Oberfläche erreichbar, und du findest sie schick.
 
-### ⬜ Etappe 5: Probebetrieb (0.9) 🏁
+### 🔨 Etappe 5: Probebetrieb (0.9) 🏁
 
 Du benutzt die App einfach. Prüfen und Protokollieren macht sie selbst.
 
 | | Aufgabe | Was es bedeutet | Wer | Arbeit |
 |:-:|---|---|---|---|
 | ⬜ | Selbsttest in der App | Ein Knopf testet auf deinem Handy mit einem Wegwerf-Ordner alles: Änderungszeiten, SD-Karte, Löschen, Konflikt, Abbruch, Hintergrundlauf. Am Ende steht ein Bericht | Claude | 🟦🟦 |
-| ⬜ | Selbstüberwachung | Die App vergleicht regelmäßig beide Seiten und meldet verpasste Läufe mit Grund, etwa die Akku-Optimierung | Claude | 🟦🟦 |
+| 🔨 | Selbstüberwachung | Die App vergleicht regelmäßig beide Seiten und meldet verpasste Läufe mit Grund, etwa die Akku-Optimierung. Verglichen werden einmal am Tag nach einem Lauf Namen, Größen und Änderungszeiten, nicht der Inhalt. Zu spät heißt: mehr als eine Stunde. Gebaut und auf dem Rechner getestet. Es fehlt der Versuch auf einem Handy | Claude | 🟦🟦 |
 | ⬜ | Zwei Wochen mit einer Kopie deiner Daten | Einmal auf den Selbsttest tippen, dann normal benutzen | **Du** | rund 5 Minuten |
 | ⬜ | Gefundene Fehler beheben | Jeder bekommt einen automatischen Test | Claude | offen |
 

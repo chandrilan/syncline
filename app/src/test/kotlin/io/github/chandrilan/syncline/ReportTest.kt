@@ -1,6 +1,9 @@
 package io.github.chandrilan.syncline
 
+import io.github.chandrilan.syncline.data.Cause
 import io.github.chandrilan.syncline.data.Direction
+import io.github.chandrilan.syncline.data.EventEntity
+import io.github.chandrilan.syncline.data.EventKind
 import io.github.chandrilan.syncline.data.RunEntity
 import io.github.chandrilan.syncline.data.RunState
 import io.github.chandrilan.syncline.data.TaskEntity
@@ -25,12 +28,12 @@ class ReportTest {
         ),
     )
 
-    private fun report(task: TaskEntity, files: List<String>, log: List<RunLogs.Line>, message: String? = null, command: String? = null) = Report(
+    private fun report(task: TaskEntity, files: List<String>, log: List<RunLogs.Line>, message: String? = null, command: String? = null, events: List<EventEntity> = emptyList()) = Report(
         facts = listOf("App" to "0.5.0"), storages = listOf(storage),
         tasks = listOf(
             Report.Task(
                 task, emptyList(), command, "Usable, 4 files",
-                listOf(Report.Run(RunEntity(1, 1, Trigger.Manual, state = RunState.Failed, startedAt = 0, message = message), files, log)),
+                listOf(Report.Run(RunEntity(1, 1, Trigger.Manual, state = RunState.Failed, startedAt = 0, message = message), files, log)), events,
             ),
         ),
         now = Instant.ofEpochSecond(1_797_928_080), zone = ZoneOffset.UTC,
@@ -60,6 +63,14 @@ class ReportTest {
         for (useful in listOf("connection refused", "401 Unauthorized", "Failed to copy", "rclone bisync", "vendor nextcloud", "TwoWay", ".pdf", "folder-3/file-3.pdf: Failed")) {
             assertTrue(useful in text, "$useful in\n$text")
         }
+    }
+
+    @Test
+    fun `reliability is told without names`() {
+        val event = EventEntity(taskId = 1, kind = EventKind.Comparison, at = 0, files = 9, differing = 1, paths = "Lohn/Januar.pdf")
+        val text = report(task, emptyList(), emptyList(), events = listOf(event, EventEntity(taskId = 1, kind = EventKind.Start, at = 0, dueAt = 0, cause = Cause.Battery)))
+        assertTrue("0 of 1 starts in time, 1 comparisons" in text && "1 of 9 files differ" in text && "Battery" in text, text)
+        assertFalse("Lohn" in text || "Januar" in text, text)
     }
 
     @Test

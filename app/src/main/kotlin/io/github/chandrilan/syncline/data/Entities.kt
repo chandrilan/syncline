@@ -151,4 +151,63 @@ enum class Reason {
     NeedsPreview,
     Network, LoginRejected, TooManyRequests, LocalStorageFull, RemoteStorageFull, PermissionDenied,
     ChangeTimeRejected, ChangedMeanwhile, RcloneNotStarted, Other,
+
+    /** The run went well, but a comparison still found files that differ, [RunEntity.reasonTotal] of them. */
+    SidesDiffer,
 }
+
+enum class EventKind {
+    /** A schedule started a run. */
+    Start,
+
+    /** A run by itself had to wait unusually long after it was started. */
+    Wait,
+
+    /** Both sides were compared after a run. */
+    Comparison,
+
+    /** A run still waits after days, and the user was told. */
+    Stuck,
+}
+
+/** Why something started late. Android does not say, so it is what the state of the phone suggests. */
+enum class Cause {
+    PhoneOff,
+
+    /** The user ended the app in the settings of Android, which also ends everything it planned. */
+    ForceStopped,
+
+    /** Android restricts the app to save power. */
+    Battery,
+    PowerSaving,
+
+    /** The task only runs on Wi-Fi or while charging. */
+    Conditions,
+    Unknown,
+}
+
+/** What the app noted about its own reliability. */
+@Entity(
+    tableName = "event",
+    foreignKeys = [ForeignKey(TaskEntity::class, ["id"], ["taskId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("taskId"), Index("at")],
+)
+data class EventEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val taskId: Long,
+    val kind: EventKind,
+    val at: Long,
+    /** When it should have happened. */
+    val dueAt: Long? = null,
+    /** Null if it was in time. */
+    val cause: Cause? = null,
+    /** Further times of the schedule that passed until then. */
+    val skipped: Int = 0,
+    /** For [EventKind.Comparison]: how many files there are, and how many of them differ. */
+    val files: Int = 0,
+    val differing: Int = 0,
+    /** Some of the files that differ, one per line. */
+    val paths: String = "",
+    /** Whether the user got a notification. */
+    val told: Boolean = false,
+)

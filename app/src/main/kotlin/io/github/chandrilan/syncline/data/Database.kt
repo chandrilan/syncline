@@ -10,7 +10,10 @@ import androidx.room3.Query
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import androidx.room3.Update
+import androidx.room3.migration.Migration
+import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.AndroidSQLiteDriver
+import androidx.sqlite.execSQL
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -133,23 +136,59 @@ interface RunDao {
     suspend fun prune(taskId: Long, keep: Int)
 }
 
+@Dao
+interface EventDao {
+    @Insert
+    suspend fun add(event: EventEntity): Long
+
+    @Query("SELECT * FROM event ORDER BY id DESC")
+    fun observe(): Flow<List<EventEntity>>
+
+    @Query("SELECT * FROM event WHERE taskId = :taskId ORDER BY id")
+    suspend fun of(taskId: Long): List<EventEntity>
+
+    @Query("SELECT * FROM event WHERE taskId = :taskId AND kind = :kind ORDER BY id DESC LIMIT 1")
+    suspend fun latest(taskId: Long, kind: EventKind): EventEntity?
+
+    /** When the user was last told about something of this [kind]. */
+    @Query("SELECT MAX(at) FROM event WHERE taskId = :taskId AND kind = :kind AND told")
+    suspend fun lastTold(taskId: Long, kind: EventKind): Long?
+
+    @Query("DELETE FROM event WHERE at < :before")
+    suspend fun prune(before: Long)
+}
+
 /** When a task last succeeded. */
 data class LastSuccess(val taskId: Long, val at: Long?)
 
 /** The only truth about tasks, their state and their progress. */
-@Database(entities = [TaskEntity::class, ScheduleEntity::class, RunEntity::class, ChangeEntity::class], version = 1)
+@Database(entities = [TaskEntity::class, ScheduleEntity::class, RunEntity::class, ChangeEntity::class, EventEntity::class], version = 2)
 abstract class SyncDatabase : RoomDatabase() {
     abstract fun tasks(): TaskDao
     abstract fun schedules(): ScheduleDao
     abstract fun runs(): RunDao
+    abstract fun events(): EventDao
 
     companion object {
+        /** Adds the notes about reliability. */
+        private val FROM_1_TO_2 = object : Migration(1, 2) {
+            override suspend fun migrate(connection: SQLiteConnection) {
+                connection.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `event` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `taskId` INTEGER NOT NULL, `kind` TEXT NOT NULL, " +
+                        "`at` INTEGER NOT NULL, `dueAt` INTEGER, `cause` TEXT, `skipped` INTEGER NOT NULL, `files` INTEGER NOT NULL, `differing` INTEGER NOT NULL, " +
+                        "`paths` TEXT NOT NULL, `told` INTEGER NOT NULL, FOREIGN KEY(`taskId`) REFERENCES `task`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+                )
+                connection.execSQL("CREATE INDEX IF NOT EXISTS `index_event_taskId` ON `event` (`taskId`)")
+                connection.execSQL("CREATE INDEX IF NOT EXISTS `index_event_at` ON `event` (`at`)")
+            }
+        }
+
         /** @param name of the database file, or null to keep it in memory for a test */
         fun open(context: Context, name: String? = "syncline.db"): SyncDatabase {
             val builder =
                 if (name == null) Room.inMemoryDatabaseBuilder<SyncDatabase>(context)
                 else Room.databaseBuilder<SyncDatabase>(context, name)
-            return builder.setDriver(AndroidSQLiteDriver()).build()
+            return builder.setDriver(AndroidSQLiteDriver()).addMigrations(FROM_1_TO_2).build()
         }
     }
 }

@@ -79,6 +79,7 @@ import io.github.chandrilan.syncline.rclone.RunLogs
 import io.github.chandrilan.syncline.state.Fix
 import io.github.chandrilan.syncline.state.Folder
 import io.github.chandrilan.syncline.state.FolderStatus
+import io.github.chandrilan.syncline.state.Reliability
 import io.github.chandrilan.syncline.state.Start
 import io.github.chandrilan.syncline.state.StorageForm
 import io.github.chandrilan.syncline.state.TaskDraft
@@ -102,6 +103,7 @@ import io.github.chandrilan.syncline.ui.home.HomeScreen
 import io.github.chandrilan.syncline.ui.more.AboutScreen
 import io.github.chandrilan.syncline.ui.more.PasswordDialog
 import io.github.chandrilan.syncline.ui.more.Permission
+import io.github.chandrilan.syncline.ui.more.ReliabilityScreen
 import io.github.chandrilan.syncline.ui.more.ReportScreen
 import io.github.chandrilan.syncline.ui.more.SettingsAction
 import io.github.chandrilan.syncline.ui.more.SettingsScreen
@@ -252,6 +254,7 @@ private class Pages(
                 entry<Screen.Storage> { StorageDetails(it.name) }
                 entry<Screen.Settings> { SettingsPage() }
                 entry<Screen.About> { AboutPage() }
+                entry<Screen.Reliability> { ReliabilityPage() }
                 entry<Screen.Report> { ReportPage(it.task) }
                 entry<Screen.Welcome> {
                     WelcomeScreen(allowed, allow) {
@@ -670,6 +673,7 @@ private class Pages(
             settings, allowed, version(), app.settings::update, allow,
             onAction = {
                 when (it) {
+                    SettingsAction.Reliability -> go.open(Screen.Reliability)
                     SettingsAction.Export -> exporting = true
                     SettingsAction.Import -> importing = true
                     SettingsAction.Report -> go.open(Screen.Report())
@@ -680,6 +684,14 @@ private class Pages(
         )
         if (importing) Import { importing = false }
         if (exporting) Export { exporting = false }
+    }
+
+    @Composable
+    private fun ReliabilityPage() {
+        val reliability by remember { app.database.events().observe().map { Reliability.of(it, System.currentTimeMillis()) } }.collectAsStateWithLifecycle(null)
+        ReliabilityScreen(
+            reliability, folders.map { it.task }, Permission.Battery !in allowed, allow, { go.open(Screen.Folder(it)) }, go::back,
+        )
     }
 
     @Composable

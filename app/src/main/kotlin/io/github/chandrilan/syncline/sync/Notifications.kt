@@ -109,6 +109,12 @@ class Notifications(private val context: Context, private val tellSuccess: () ->
         }
     }
 
+    /** A schedule started late or a run waits for days. Quiet, because nothing is broken. */
+    fun note(task: TaskEntity, title: String, text: String) = manager.notify(
+        NOTES + task.id.toInt(),
+        builder(DONE, task.id).setContentTitle(title).setContentText(text).setStyle(Notification.BigTextStyle().bigText(text)).setAutoCancel(true).build(),
+    )
+
     private fun builder(channel: String, task: Long?) = Notification.Builder(context, channel)
         .setSmallIcon(R.drawable.ic_notification)
         .setContentIntent(
@@ -140,12 +146,16 @@ class Notifications(private val context: Context, private val tellSuccess: () ->
         Reason.ChangedMeanwhile -> R.string.reason_changed_meanwhile
         Reason.RcloneNotStarted -> R.string.reason_rclone_not_started
         Reason.Other -> R.string.reason_other
+        Reason.SidesDiffer -> R.string.reason_sides_differ
     }
 
     companion object {
         const val PROGRESS = "progress"
         const val DONE = "done"
         const val PROBLEMS = "problems"
+
+        /** Above the ids of tasks. */
+        private const val NOTES = 1_000_000
 
         /** Below the ids of tasks, which start at 1. Every run has its own, several may be at work. */
         fun progressId(run: Long): Int = -run.toInt() - 1

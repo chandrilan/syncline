@@ -28,6 +28,7 @@ fun fixes(reason: Reason, direction: Direction): List<Fix> {
         Reason.FolderEmpty -> if (twoWay) listOf(Fix.BringBack, Fix.Retry) else listOf(Fix.Retry, Fix.AllowDeletes, Fix.Edit)
         Reason.EverythingChanged -> listOf(Fix.LookAtFiles, Fix.GoOn, Fix.Edit)
         Reason.BaselineUnusable -> listOf(Fix.MergeAgain, Fix.Report)
+        Reason.SidesDiffer -> listOfNotNull(Fix.MergeAgain.takeIf { twoWay }, Fix.Retry, Fix.Log, Fix.Report)
         Reason.LoginRejected -> listOf(Fix.Login, Fix.Retry)
         Reason.NoStorageAccess -> listOf(Fix.AllowAccess)
         Reason.FolderMissing, Reason.FolderUnreadable -> listOf(Fix.Retry, Fix.Edit)

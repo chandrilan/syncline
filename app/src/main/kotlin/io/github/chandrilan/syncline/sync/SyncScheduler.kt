@@ -9,9 +9,11 @@ import android.os.PersistableBundle
 import android.provider.MediaStore
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkRequest
 import androidx.work.workDataOf
@@ -42,6 +44,7 @@ class SyncScheduler(
     private val notifications: Notifications,
     /** The text of rclone.conf. */
     private val configuration: () -> String,
+    private val watcher: Watcher,
 ) {
     private val work get() = WorkManager.getInstance(context)
     private val lock = Mutex()
@@ -72,6 +75,7 @@ class SyncScheduler(
 
     /** Carries out a run that Android just started, then plans what follows. */
     suspend fun perform(runId: Long) {
+        database.runs().get(runId)?.let { watcher.performing(it) }
         val result = runner.execute(runId) ?: return
         val retryIn = result.retryIn
         if (retryIn != null) {
@@ -183,8 +187,10 @@ class SyncScheduler(
         plan(schedule, ExistingWorkPolicy.APPEND_OR_REPLACE)
     }
 
-    private suspend fun start(schedule: ScheduleEntity) =
+    private suspend fun start(schedule: ScheduleEntity) {
+        watcher.due(schedule)
         request(schedule.taskId, Trigger.Schedule, wifiOnly = schedule.wifiOnly, chargingOnly = schedule.chargingOnly)
+    }
 
     /** After the clock or the time zone changed. */
     suspend fun planAgain() {
@@ -309,8 +315,14 @@ class SyncScheduler(
         runner.recover()
         for (schedule in database.schedules().all().filter { it.enabled }) {
             val planned = work.getWorkInfosForUniqueWorkFlow(scheduleName(schedule.id)).first().any { !it.state.isFinished }
-            if (!planned) plan(schedule, ExistingWorkPolicy.REPLACE)
+            if (planned) continue
+            // Forgotten together with a start that was due in the meantime.
+            val paused = database.tasks().get(schedule.taskId)?.paused == true
+            if (!paused && ScheduleTimes.isOverdue(schedule, Instant.now())) start(schedule)
+            plan(schedule, ExistingWorkPolicy.REPLACE)
         }
+        val daily = PeriodicWorkRequestBuilder<WatcherWorker>(1, TimeUnit.DAYS).build()
+        work.enqueueUniquePeriodicWork("watcher", ExistingPeriodicWorkPolicy.KEEP, daily).result.get()
         for (task in database.tasks().all().filter { it.watch }) watch(task, ExistingWorkPolicy.KEEP)
     }
 

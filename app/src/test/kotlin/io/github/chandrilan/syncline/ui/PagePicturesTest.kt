@@ -42,6 +42,11 @@ import io.github.chandrilan.syncline.ui.storage.FormScreen
 import io.github.chandrilan.syncline.ui.storage.NextcloudScreen
 import io.github.chandrilan.syncline.ui.storage.StoragePage
 import io.github.chandrilan.syncline.ui.storage.StoragesScreen
+import io.github.chandrilan.syncline.data.Cause
+import io.github.chandrilan.syncline.data.EventEntity
+import io.github.chandrilan.syncline.data.EventKind
+import io.github.chandrilan.syncline.state.Reliability
+import io.github.chandrilan.syncline.ui.more.ReliabilityScreen
 import org.junit.Test
 import java.nio.file.Paths
 import java.time.Instant
@@ -129,10 +134,24 @@ class PagePicturesTest : Pictures() {
         FormScreen(provider, mapOf("host" to "nas.local", "user" to "erika"), Connecting.Failed(Reason.LoginRejected), false, {}, {}, {})
     }
 
-    @Test fun settings() = picture("settings", Look(size = "h1300dp")) { SettingsScreen(Settings(), setOf(Permission.Files), "0.5.0", {}, {}, {}, {}) }
+    @Test fun settings() = picture("settings", Look(size = "h1500dp")) { SettingsScreen(Settings(), setOf(Permission.Files), "0.5.0", {}, {}, {}, {}) }
     @Test fun welcome() = picture("welcome") { WelcomeScreen(setOf(Permission.Files), {}, {}) }
     @Test fun about() = picture("about") { AboutScreen("0.5.0", "rclone v1.76.1", listOf("LICENSE" to "AGPL", "NOTICE" to "…"), {}, {}) }
     @Test fun report() = picture("report") { ReportScreen("Syncline error report\n\nsync-1, TwoWay\n  phone: /storage/emulated/0/folder-1", {}, {}, {}) }
+
+    @Test fun reliability() = picture("reliability", Look(size = "h1300dp")) {
+        val hour = 3_600_000L
+        val events = listOf(
+            EventEntity(1, 2, EventKind.Start, NOW - 200 * hour, NOW - 200 * hour), EventEntity(2, 2, EventKind.Start, NOW - 30 * hour, NOW - 35 * hour, Cause.Battery, skipped = 9),
+            EventEntity(3, 2, EventKind.Start, NOW - 3 * hour, NOW - 3 * hour), EventEntity(4, 1, EventKind.Comparison, NOW - 2 * hour, files = 842),
+            EventEntity(5, 1, EventKind.Wait, NOW - 60 * hour, NOW - 110 * hour, Cause.Conditions),
+        )
+        ReliabilityScreen(Reliability.of(events, NOW), Examples.safe.map { it.task }, true, {}, {}, {})
+    }
+    @Test fun reliabilityDiffering() = picture("reliability-differing") {
+        val events = listOf(EventEntity(1, 2, EventKind.Comparison, NOW - 7_200_000, files = 842, differing = 2, paths = "Reise/Plan.md\nSteuer.pdf"))
+        ReliabilityScreen(Reliability.of(events, NOW), Examples.safe.map { it.task }, false, {}, {}, {})
+    }
 
     @Test fun main() = picture("main") { MainScreen(Tab.Folders, {}, {}) { io.github.chandrilan.syncline.ui.home.HomeScreen(Examples.safe, {}, {}, bottomSpace = it) } }
 }

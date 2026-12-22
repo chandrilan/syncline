@@ -26,7 +26,10 @@ import io.github.chandrilan.syncline.storage.Transfer
 import io.github.chandrilan.syncline.storage.Vault
 import io.github.chandrilan.syncline.sync.Notifications
 import io.github.chandrilan.syncline.sync.SyncRunner
+import io.github.chandrilan.syncline.sync.LateNotes
 import io.github.chandrilan.syncline.sync.SyncScheduler
+import io.github.chandrilan.syncline.sync.Watcher
+import io.github.chandrilan.syncline.sync.phoneState
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,6 +38,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.io.File
@@ -46,8 +50,11 @@ class SynclineApp : Application() {
     val database: SyncDatabase by lazy { SyncDatabase.open(this) }
     val notifications: Notifications by lazy { Notifications(this) { settings.settings.value.tellSuccess } }
     val scheduler: SyncScheduler by lazy {
-        SyncScheduler(this, database, SyncRunner(database, engine, runLogs), notifications, storages::text)
+        SyncScheduler(this, database, SyncRunner(database, engine, runLogs, watcher), notifications, storages::text, watcher)
     }
+
+    /** Notes how reliable the app is. */
+    val watcher: Watcher by lazy { Watcher(database, { phoneState(this) }, { conditions(this).first() }, LateNotes(this, notifications)) }
 
     val runLogs: RunLogs by lazy { RunLogs(File(filesDir, "logs")) }
     private val rclone by lazy { AndroidRclone.create(this, config, mapOf("RCLONE_CONFIG_PASS" to vault.password)) }

@@ -30,6 +30,7 @@ class Reports(private val app: SynclineApp) {
                 command = inspection?.let { "rclone " + it.command.arguments.joinToString(" ", transform = RunLogs::quote) },
                 commonState = inspection?.common?.let { "$it, from ${inspection.from}, ${inspection.files} files" },
                 runs = runs.map { run -> Report.Run(run, database.runs().changes(run.id).map { it.path }, app.runLogs.lines(run.id)) },
+                events = database.events().of(task.id),
             )
         }
         val report = Report(facts(), app.storages.config.value.storages, tasks, now)

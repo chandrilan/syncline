@@ -1,5 +1,7 @@
 package io.github.chandrilan.syncline.report
 
+import io.github.chandrilan.syncline.data.EventEntity
+import io.github.chandrilan.syncline.data.EventKind
 import io.github.chandrilan.syncline.data.RunEntity
 import io.github.chandrilan.syncline.data.ScheduleEntity
 import io.github.chandrilan.syncline.data.ScheduleKind
@@ -24,7 +26,7 @@ class Report(
     private val now: Instant,
     private val zone: ZoneId = ZoneId.systemDefault(),
 ) {
-    class Task(val task: TaskEntity, val schedules: List<ScheduleEntity>, val command: String?, val commonState: String?, val runs: List<Run>)
+    class Task(val task: TaskEntity, val schedules: List<ScheduleEntity>, val command: String?, val commonState: String?, val runs: List<Run>, val events: List<EventEntity> = emptyList())
 
     /** @property files every file that the run touched */
     class Run(val run: RunEntity, val files: List<String>, val log: List<RunLogs.Line>)
@@ -56,6 +58,7 @@ class Report(
         for (item in tasks) {
             path(item.task.localPath, isFolder = true)
             path(item.task.remotePath, isFolder = true)
+            for (event in item.events) event.paths.lines().filter { it.isNotEmpty() }.forEach { path(it) }
             for (run in item.runs) {
                 run.files.forEach { path(it) }
                 run.log.forEach { if (it.file.isNotEmpty()) path(it.file) }
@@ -88,7 +91,19 @@ class Report(
         }
         item.commonState?.let { line("  last common state: $it") }
         item.command?.let { line("  command: " + redactor.text(it)) }
+        val starts = item.events.filter { it.kind == EventKind.Start }
+        line("  reliability: ${starts.count { it.cause == null }} of ${starts.size} starts in time, ${item.events.count { it.kind == EventKind.Comparison }} comparisons")
+        for (event in item.events.filter { it.cause != null || it.differing > 0 || it.kind == EventKind.Stuck }) event(event)
         for (run in item.runs) run(run)
+    }
+
+    private fun event(event: EventEntity) {
+        val more = listOfNotNull(
+            event.dueAt?.let { "due " + time(it) }, event.cause, "${event.skipped} skipped".takeIf { event.skipped > 0 },
+            "${event.differing} of ${event.files} files differ".takeIf { event.kind == EventKind.Comparison },
+        )
+        line("    ${time(event.at)} ${event.kind}, ${more.joinToString(", ")}")
+        for (path in event.paths.lines().filter { it.isNotEmpty() }) line("      " + redactor.path(path))
     }
 
     private fun run(item: Run) {

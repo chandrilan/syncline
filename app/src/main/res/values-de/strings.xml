@@ -511,4 +511,53 @@
     <string name="widget_text">Zeigt auf einen Blick, ob alles sicher ist</string>
     <string name="widget_choose">Was soll das Widget zeigen?</string>
     <string name="widget_all">Alle Ordner</string>
+    <string name="reason_sides_differ">Beide Seiten sind nach dem Sync noch verschieden.</string>
+    <string name="title_sides_differ">Nicht überall gleich</string>
+    <string name="trust">Prüfen</string>
+    <string name="reliability">Zuverlässigkeit</string>
+    <string name="reliability_text">Pünktlich gestartet? Beide Seiten gleich?</string>
+    <string name="reliability_nothing">Noch nichts aufgezeichnet. Es beginnt mit dem nächsten Sync.</string>
+    <string name="reliability_collecting">Bisher alles gut. Tag %1$d von %2$d.</string>
+    <string name="reliability_good">Zwei Wochen ohne verlorene Datei und ohne unerklärte Verspätung.</string>
+    <string name="reliability_unexplained">Deine Dateien sind gleich, aber etwas startete zu spät, und Syncline weiß nicht warum.</string>
+    <string name="reliability_differing">Nach einem Sync waren Dateien verschieden. Sieh dir das an.</string>
+    <string name="reliability_in_time">Pünktlich gestartet</string>
+    <string name="reliability_of">%1$d von %2$d</string>
+    <string name="reliability_comparisons">Vergleiche beider Seiten</string>
+    <string name="reliability_since">Aufgezeichnet seit</string>
+    <string name="reliability_battery">Fehlt: Android kann deine Syncs um Stunden verzögern</string>
+    <string name="reliability_incidents">Auffälliges</string>
+    <string name="reliability_no_incidents">Nichts in den letzten zwei Wochen.</string>
+    <string name="reliability_about">Einmal am Tag vergleicht Syncline nach einem Sync beide Seiten: Namen, Größen und Änderungszeiten. Bis zu einer Stunde später gilt als pünktlich, denn Android bestimmt den Start. Warum etwas zu spät kam, sagt es nicht. Die Gründe sind deshalb das, worauf der Zustand des Handys hindeutet.</string>
+    <string name="event_late">Startete %1$s zu spät.</string>
+    <string name="event_waited">Wartete %1$s.</string>
+    <string name="event_stuck">Wartete schon %1$s.</string>
+    <string name="note_late">%1$s kam %2$s zu spät</string>
+    <string name="note_stuck">%1$s wartet schon %2$s</string>
+    <string name="cause_phone_off">Das Handy war aus.</string>
+    <string name="cause_force_stopped">Die App war in den Android-Einstellungen gestoppt worden.</string>
+    <string name="cause_battery">Wahrscheinlich, weil Android die App zum Stromsparen einschränkt. Erlaube „Akku ohne Beschränkung“.</string>
+    <string name="cause_power_saving">Wahrscheinlich, weil der Stromsparmodus an ist.</string>
+    <string name="cause_conditions">Dieser Ordner läuft nur im WLAN oder beim Laden.</string>
+    <string name="cause_unknown">Der Grund ist nicht bekannt. Vielleicht gab es kein Netz.</string>
+    <plurals name="explain_sides_differ">
+        <item quantity="one">Nach dem Sync war %1$d Datei noch nicht auf beiden Seiten gleich, auch nach einem zweiten Versuch. Gelöscht wurde deshalb nichts. Welche es ist, steht in den Einstellungen unter „Zuverlässigkeit“.</item>
+        <item quantity="other">Nach dem Sync waren %1$d Dateien noch nicht auf beiden Seiten gleich, auch nach einem zweiten Versuch. Gelöscht wurde deshalb nichts. Welche es sind, steht in den Einstellungen unter „Zuverlässigkeit“.</item>
+    </plurals>
+    <plurals name="event_differing">
+        <item quantity="one">%1$d Datei war nicht auf beiden Seiten gleich:</item>
+        <item quantity="other">%1$d Dateien waren nicht auf beiden Seiten gleich:</item>
+    </plurals>
+    <plurals name="event_skipped">
+        <item quantity="one">%1$d weiterer Start fiel aus.</item>
+        <item quantity="other">%1$d weitere Starts fielen aus.</item>
+    </plurals>
+    <plurals name="span_hours">
+        <item quantity="one">%1$d Stunde</item>
+        <item quantity="other">%1$d Stunden</item>
+    </plurals>
+    <plurals name="span_days">
+        <item quantity="one">%1$d Tag</item>
+        <item quantity="other">%1$d Tage</item>
+    </plurals>
 </resources>

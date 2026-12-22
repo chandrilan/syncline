@@ -6,9 +6,11 @@ import io.github.chandrilan.syncline.data.RunState
 import io.github.chandrilan.syncline.data.SyncDatabase
 import io.github.chandrilan.syncline.data.TaskEntity
 import io.github.chandrilan.syncline.data.Trigger
+import io.github.chandrilan.syncline.engine.Comparison
 import io.github.chandrilan.syncline.engine.Problem
 import io.github.chandrilan.syncline.engine.SyncEngine
 import io.github.chandrilan.syncline.engine.SyncOutcome
+import io.github.chandrilan.syncline.engine.SyncReport
 import io.github.chandrilan.syncline.engine.rclone.RcloneStats
 import io.github.chandrilan.syncline.rclone.RunLogs
 import kotlinx.coroutines.CancellationException
@@ -20,6 +22,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -32,6 +35,7 @@ class SyncRunner(
     private val database: SyncDatabase,
     private val engine: SyncEngine,
     private val logs: RunLogs? = null,
+    private val watcher: Watcher? = null,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val running = ConcurrentHashMap.newKeySet<Long>()
@@ -83,10 +87,18 @@ class SyncRunner(
             !run.preview && task.needsPreview() -> Reason.NeedsPreview
             else -> null
         }
-        val outcome = if (refused == null) sync(task, run) else null
+        val began = now()
+        var outcome = if (refused == null) sync(task, run) else null
+        val check = if (outcome is SyncOutcome.Done && !run.preview) compare(task, run, outcome, began) else null
+        if (check != null) outcome = check.outcome
         // What has happened is written down, even if the run is stopped right now.
         return withContext(NonCancellable) {
             var done = if (outcome == null) run.copy(state = RunState.Blocked, finishedAt = now(), reason = refused) else outcome.store(task, run)
+            if (check != null) {
+                watcher?.compared(task, check.comparison)
+                val differing = check.comparison.differing.size
+                if (differing > 0) done = done.copy(state = RunState.Failed, reason = Reason.SidesDiffer, reasonTotal = differing)
+            }
             val retryIn = if (refused == null) Policy.retryIn(done) else null
             if (retryIn != null) done = done.copy(state = RunState.Waiting, finishedAt = null, attempt = Policy.attemptsAfter(done))
             database.runs().update(done)
@@ -104,6 +116,34 @@ class SyncRunner(
             }
         } catch (e: IllegalArgumentException) {
             SyncOutcome.Failed(Problem.Other(e.message ?: "invalid task"))
+        }
+    }
+
+    private class Checked(val outcome: SyncOutcome.Done, val comparison: Comparison)
+
+    /**
+     * Looks once a day whether both sides are really the same after a run. Somebody may have changed files on the
+     * storage in the meantime, so what differs gets a second run, and only what that one leaves behind counts.
+     *
+     * @return null if there was no comparison or no result
+     */
+    private suspend fun compare(task: TaskEntity, run: RunEntity, first: SyncOutcome.Done, began: Long): Checked? {
+        if (watcher?.wantsComparison(task) != true) return null
+        return try {
+            withContext(RunLogs.OfRun(run.id)) {
+                val syncTask = task.toSyncTask()
+                val before = engine.compare(syncTask, Instant.ofEpochMilli(began)) ?: return@withContext null
+                if (before.differing.isEmpty()) return@withContext Checked(first, before)
+                val again = now()
+                // What the user agreed to was meant for the first run.
+                val second = engine.sync(syncTask, task.options().copy(approvedDeletes = null)) as? SyncOutcome.Done ?: return@withContext null
+                val after = engine.compare(syncTask, Instant.ofEpochMilli(again)) ?: return@withContext null
+                val report = SyncReport(first.report.changes + second.report.changes, first.report.conflicts + second.report.conflicts)
+                Checked(SyncOutcome.Done(report), after.copy(differing = after.differing intersect before.differing))
+            }
+        } catch (_: CancellationException) {
+            // The run itself is done, and has to be stored. The next one compares.
+            null
         }
     }
 

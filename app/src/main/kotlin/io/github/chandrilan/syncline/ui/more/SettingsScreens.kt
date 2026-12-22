@@ -60,7 +60,7 @@ private fun name(permission: Permission) = stringResource(
     },
 )
 
-enum class SettingsAction { Export, Import, Report, About }
+enum class SettingsAction { Reliability, Export, Import, Report, About }
 
 @Composable
 fun SettingsScreen(
@@ -92,6 +92,8 @@ fun SettingsScreen(
                 icon(permission), name(permission), stringResource(if (on) R.string.allowed else missing), turn = !on, trailing = if (on) Icons.Check else null,
             ) { onPermission(permission) }
         }
+        Heading(stringResource(R.string.trust))
+        Item(Icons.Clock, stringResource(R.string.reliability), stringResource(R.string.reliability_text)) { onAction(SettingsAction.Reliability) }
         Heading(stringResource(R.string.backup_and_help))
         Item(Icons.Drive, stringResource(R.string.export), stringResource(R.string.export_text)) { onAction(SettingsAction.Export) }
         Item(Icons.Document, stringResource(R.string.import_), stringResource(R.string.import_text)) { onAction(SettingsAction.Import) }

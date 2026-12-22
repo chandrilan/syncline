@@ -512,4 +512,53 @@
     <string name="widget_text">Shows at a glance whether everything is safe</string>
     <string name="widget_choose">What should the widget show?</string>
     <string name="widget_all">All folders</string>
+    <string name="reason_sides_differ">Both sides still differ after the sync.</string>
+    <string name="title_sides_differ">Not the same everywhere</string>
+    <string name="trust">Check</string>
+    <string name="reliability">Reliability</string>
+    <string name="reliability_text">Started in time? Both sides the same?</string>
+    <string name="reliability_nothing">Nothing has been recorded yet. It starts with the next sync.</string>
+    <string name="reliability_collecting">So far so good. Day %1$d of %2$d.</string>
+    <string name="reliability_good">Two weeks without losing a file and without an unexplained late start.</string>
+    <string name="reliability_unexplained">Your files are the same, but something started late and Syncline does not know why.</string>
+    <string name="reliability_differing">Files differed after a sync. Have a look.</string>
+    <string name="reliability_in_time">Started in time</string>
+    <string name="reliability_of">%1$d of %2$d</string>
+    <string name="reliability_comparisons">Comparisons of both sides</string>
+    <string name="reliability_since">Recorded since</string>
+    <string name="reliability_battery">Missing: Android may delay your syncs for hours</string>
+    <string name="reliability_incidents">What stood out</string>
+    <string name="reliability_no_incidents">Nothing in the last two weeks.</string>
+    <string name="reliability_about">Once a day, Syncline compares both sides after a sync: names, sizes and change times. Up to an hour late counts as in time, because Android decides when to start. It does not say why something was late, so the reasons are what the state of the phone suggests.</string>
+    <string name="event_late">Started %1$s late.</string>
+    <string name="event_waited">Waited for %1$s.</string>
+    <string name="event_stuck">Had been waiting for %1$s.</string>
+    <string name="note_late">%1$s was %2$s late</string>
+    <string name="note_stuck">%1$s has been waiting for %2$s</string>
+    <string name="cause_phone_off">The phone was off.</string>
+    <string name="cause_force_stopped">The app had been stopped in the settings of Android.</string>
+    <string name="cause_battery">Probably because Android restricts the app to save power. Allow “Battery without limits”.</string>
+    <string name="cause_power_saving">Probably because power saving is on.</string>
+    <string name="cause_conditions">This folder only syncs on Wi-Fi or while charging.</string>
+    <string name="cause_unknown">The reason is not known. Maybe there was no network.</string>
+    <plurals name="explain_sides_differ">
+        <item quantity="one">After the sync, %1$d file was still not the same on both sides, even after a second try. Nothing was deleted because of it. “Reliability” in the settings names it.</item>
+        <item quantity="other">After the sync, %1$d files were still not the same on both sides, even after a second try. Nothing was deleted because of it. “Reliability” in the settings names them.</item>
+    </plurals>
+    <plurals name="event_differing">
+        <item quantity="one">%1$d file was not the same on both sides:</item>
+        <item quantity="other">%1$d files were not the same on both sides:</item>
+    </plurals>
+    <plurals name="event_skipped">
+        <item quantity="one">%1$d further start was skipped.</item>
+        <item quantity="other">%1$d further starts were skipped.</item>
+    </plurals>
+    <plurals name="span_hours">
+        <item quantity="one">%1$d hour</item>
+        <item quantity="other">%1$d hours</item>
+    </plurals>
+    <plurals name="span_days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
 </resources>

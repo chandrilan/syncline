@@ -102,6 +102,14 @@ class ScheduleWorker(context: Context, parameters: WorkerParameters) : Coroutine
     }
 }
 
+/** Looks after the runs once a day, see [Watcher.lookAround]. That Android starts the app for it already helps. */
+class WatcherWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
+    override suspend fun doWork(): Result {
+        (applicationContext as SynclineApp).watcher.lookAround()
+        return Result.success()
+    }
+}
+
 /** Fires when files changed, then watches again. */
 class WatchWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result {

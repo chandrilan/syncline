@@ -66,6 +66,7 @@ Status: ☐ offen, ◐ Test vorhanden, ☑ belegt.
 | Kachel startet eine Oberfläche | ○ `…/versions/14/behavior-changes-14` | `startActivityAndCollapse(Intent)` wirft ab targetSdk 34, erlaubt ist `PendingIntent` | Ja: Die Kachel startet Syncs über `RetryActivity`, weil Android eine Übertragung nur einer sichtbaren App erlaubt | Lint, Versuch auf einem Handy | ☐ |
 | Dateien an andere Apps geben | ✔ `…/18/blog-beta1` | Freigaben ausdrücklich setzen | Ja: Fassungen eines Konflikts und Fehlerbericht. Beide setzen `FLAG_GRANT_READ_URI_PERMISSION`, der `FileProvider` ist nicht exportiert | Versuch auf einem Handy | ☐ |
 | Ausnahme von der Akku-Beschränkung | ○ `…/training/monitoring-device-state/doze-standby` | Eigene Berechtigung, der Nutzer entscheidet. Google Play lässt sie nur für wenige Zwecke zu | Ja: Ohne sie endet Hintergrundarbeit nach etwa 10 Minuten. Die App fragt beim ersten Start und geht auch ohne | Bewusste Entscheidung, Syncline erscheint nicht bei Google Play | ☑ |
+| Warum die App nicht lief (Android 11 bis 15) | ○ `…/reference/android/app/ApplicationStartInfo` | `getHistoricalProcessStartReasons` mit `wasForceStopped()` ab API 35, davor nur `getHistoricalProcessExitReasons`, das Wegwischen und „Stopp erzwingen“ gleich meldet | Ja: Gründe für Verspätungen. Ein falscher Grund ändert nur einen Text | Lint (`NewApi`), Versuch auf einem Handy | ☐ |
 
 ### Noch aufzunehmen (Seite je Bereich lesen, dann Zeile ergänzen)
 

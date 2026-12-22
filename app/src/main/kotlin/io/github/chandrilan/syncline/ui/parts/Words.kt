@@ -125,6 +125,7 @@ fun reasonTitle(reason: Reason): Int = when (reason) {
     Reason.ChangedMeanwhile -> R.string.title_changed_meanwhile
     Reason.RcloneNotStarted -> R.string.title_rclone_not_started
     Reason.Other -> R.string.title_other
+    Reason.SidesDiffer -> R.string.title_sides_differ
 }
 
 fun directionIcon(direction: Direction): ImageVector = when (direction) {
