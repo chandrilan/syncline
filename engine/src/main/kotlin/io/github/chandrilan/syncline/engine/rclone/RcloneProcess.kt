@@ -17,7 +17,7 @@ import kotlin.time.Duration.Companion.seconds
  * @param tempDir must be writable. Without it Go writes to `/data/local/tmp`, which Android forbids.
  * @param environment further variables, for example a proxy
  * @param stopPatience how long rclone may clean up after a stop request before it is killed
- * @param kill ends the process at once. Replaceable because Android's own version may only ask politely.
+ * @param signals how to reach the process. Android needs its own version.
  */
 public class RcloneProcess(
     private val program: Path,
@@ -25,7 +25,7 @@ public class RcloneProcess(
     private val tempDir: Path,
     private val environment: Map<String, String> = emptyMap(),
     private val stopPatience: Duration = 10.seconds,
-    private val kill: (Process) -> Unit = { it.destroyForcibly() },
+    private val signals: ProcessSignals = JvmProcessSignals,
 ) : RcloneClient {
 
     override suspend fun run(command: RcloneCommand, onMessage: (RcloneMessage) -> Unit): RcloneExit =
@@ -65,10 +65,32 @@ public class RcloneProcess(
     /** Killing rclone leaves locks and half written lists behind, so it first gets the chance to tidy up. */
     private fun stop(process: Process) {
         if (!process.isAlive) return
-        process.destroy()
+        signals.terminate(process)
         if (!process.waitFor(stopPatience.inWholeMilliseconds, TimeUnit.MILLISECONDS)) {
-            kill(process)
+            signals.kill(process)
             process.waitFor()
         }
+    }
+}
+
+public interface ProcessSignals {
+    /**
+     * Sends SIGTERM and nothing else. [Process.destroy] would not do: it also closes the pipes, and rclone then
+     * dies while it writes its next message, instead of removing its lock.
+     */
+    public fun terminate(process: Process)
+
+    /** Sends SIGKILL. */
+    public fun kill(process: Process)
+}
+
+/** Not for Android, which has no [ProcessHandle]. */
+public object JvmProcessSignals : ProcessSignals {
+    override fun terminate(process: Process) {
+        process.toHandle().destroy()
+    }
+
+    override fun kill(process: Process) {
+        process.destroyForcibly()
     }
 }

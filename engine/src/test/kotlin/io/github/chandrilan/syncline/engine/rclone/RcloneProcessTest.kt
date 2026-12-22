@@ -71,7 +71,8 @@ class RcloneProcessTest {
 
     @Test
     fun `cancelling lets rclone tidy up first`() {
-        cancel("trap 'touch $dir/tidy; exit 0' TERM; echo '{}' >&2; while :; do sleep 0.05; done")
+        // It still talks while it does so. Without a listener that would be its end.
+        cancel("trap 'echo {} >&2; echo x; touch $dir/tidy; exit 0' TERM; echo '{}' >&2; while :; do sleep 0.05; done")
         assertEquals(true, dir.resolve("tidy").exists())
     }
 
