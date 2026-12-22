@@ -135,6 +135,11 @@ class RandomTest {
                     cutter.join()
                 }
             }
+            unfinished(before)
+        }
+
+        /** After a run that did not finish. */
+        private fun unfinished(before: Set<String>) {
             assertNothingLost(before)
             val local = world.files(Local)
             val remote = world.files(Remote)
@@ -146,7 +151,7 @@ class RandomTest {
             return outcome as SyncOutcome.Done
         }
 
-        private fun completed() {
+        private fun completed(attempt: Int = 1) {
             val local = world.files(Local).filterKeys(world::isComplete)
             val remote = world.files(Remote).filterKeys(world::isComplete)
             val before = world.allContents(listOf(local, remote))
@@ -157,6 +162,14 @@ class RandomTest {
                 assertTrue(reason is BlockReason.TooManyDeletes || reason is BlockReason.EverythingChanged) { "$reason\n" + explain() }
                 steps += "approve $reason"
                 outcome = world.sync(task, SyncOptions(approvedDeletes = outcome.report.count(Change.Kind.Deleted)))
+            }
+            if (outcome is SyncOutcome.Failed && attempt < 3) {
+                // When several files move into a new folder at once, Nextcloud sometimes answers 500 although it moved
+                // the file, and leaves a lock behind. The run after the lock has expired has to cope.
+                steps += "failed: ${outcome.problem}"
+                unfinished(before)
+                Thread.sleep(31_000)
+                return completed(attempt + 1)
             }
             val report = done(outcome).report
             assertNothingLost(before)

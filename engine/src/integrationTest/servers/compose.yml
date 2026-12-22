@@ -7,6 +7,8 @@ services:
     ports: ['127.0.0.1:8080:80']
     environment:
       POSTGRES_HOST: db
+      # Recommended by Nextcloud, which otherwise keeps its file locks in the database.
+      REDIS_HOST: redis
       POSTGRES_DB: nextcloud
       POSTGRES_USER: nextcloud
       POSTGRES_PASSWORD: nextcloud
@@ -15,6 +17,10 @@ services:
       NEXTCLOUD_TRUSTED_DOMAINS: 127.0.0.1 localhost
     depends_on:
       db: { condition: service_healthy }
+      redis: { condition: service_started }
+
+  redis:
+    image: ${OFFICIAL_IMAGES:-docker.io/library}/redis:8-alpine
 
   db:
     image: ${OFFICIAL_IMAGES:-docker.io/library}/postgres:18-alpine

@@ -25,6 +25,8 @@ done
 password=$(occ user:auth-tokens:add --no-interaction --name tests tester | tail -1)
 # The tests also log in wrongly, which would soon lock out all of them.
 occ config:system:set auth.bruteforce.protection.enabled --value=false --type=boolean > /dev/null
+# Nextcloud can leave a lock behind when it fails. The tests cannot wait an hour for it to expire.
+occ config:system:set filelocking.ttl --value=30 --type=integer > /dev/null
 # The example files of a new account only cost time.
 occ config:system:set skeletondirectory --value= > /dev/null
 

@@ -204,10 +204,23 @@ Nextcloud 35.0.4 im Container, rclone 1.76.1. Alles hier hat einen automatischen
 | Einseitige Läufe, die löschen dürfen, kennen keine Löschgrenze in Prozent | Vor jedem solchen Lauf plant ein Probelauf die Löschungen. Erlaubt ist danach höchstens die geplante Zahl |
 | Nach etwa zehn falschen Anmeldungen sperrt Nextcloud die Adresse für eine halbe Stunde, auch mit richtigem Passwort | Eigene Meldung. **Etappe 3:** nach abgelehnter Anmeldung nicht von allein wiederholen |
 
+**Laufzeit mit 10.000 kleinen Dateien** (Testrechner der CI, Nextcloud auf demselben Rechner; ein Handy im WLAN braucht länger)
+
+| Lauf | Dauer |
+|---|---|
+| Beidseitig, erster Lauf, lädt alles hoch | 17,6 Minuten |
+| Beidseitig, nichts geändert | 3 Sekunden |
+| Beidseitig, 100 Änderungen | 22 Sekunden |
+| Hochladen, nichts geändert | 6 Sekunden |
+| Herunterladen, nichts geändert | 6 Sekunden |
+
+Beim ersten Lauf bremst die Nextcloud: rund 9 Dateien pro Sekunde.
+
 **Bekannte Grenzen**
 
 - Nextcloud speichert Änderungszeiten auf die Sekunde genau. Wird eine Datei in derselben Sekunde noch einmal geändert und bleibt gleich groß, fällt das nicht auf.
 - Lokaler und entfernter Pfad dürfen bei beidseitigen Syncs zusammen höchstens rund 235 Bytes lang sein. Sonst lehnt der Motor mit verständlichem Grund ab.
+- Verschiebt der Motor mehrere alte Fassungen gleichzeitig in den Sicherungsordner, scheitert das selten an einem Fehler in Nextclouds Versionsverwaltung. Verloren geht nichts, aber die Datei kann bis zu einer Stunde gesperrt bleiben. Danach bringt der nächste Lauf es in Ordnung.
 - Dateinamen mit zerlegten Umlauten (macOS-Schreibweise) kommen richtig an, stehen im Bericht aber teils als „neu“ statt „geändert“.
 
 Dazu im alten Code gefunden: Zeitpläne vergleichen nur die Minute (ein Plan für 23:15 kann um 14:15 starten), und einseitige Läufe können sich überlappen. **Diese Fehler werden im alten Code nicht mehr behoben.** Jeder wird zu einem Test, den der Neubau bestehen muss (S2, S7, S10 und Tests für Zeitplan und Doppelstart).
