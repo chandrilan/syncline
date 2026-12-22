@@ -47,7 +47,8 @@ from it) are accepted under that file's license. See [NOTICE](NOTICE).
 
 ## Commits and pull requests
 
-- Commit messages in English, imperative, with the reason in the body.
+- Subject in English, imperative, at most 72 characters, without a prefix or full stop. The reason goes in the body.
+- One topic per commit, together with its test, texts and docs. A fix comes with a test that fails without it.
 - One topic per pull request. Add a line to `CHANGELOG.md` for user-visible changes.
 - Do not rewrite published history.
 
