@@ -5,7 +5,13 @@ set -eu
 rclone=$(realpath "$1")
 conf=$(realpath -m "$2")
 cd "$(dirname "$0")"
-docker compose up -d --quiet-pull
+# Every source of the official images limits downloads per address, and CI shares its addresses with others.
+for OFFICIAL_IMAGES in docker.io/library public.ecr.aws/docker/library mirror.gcr.io/library none; do
+  if [ $OFFICIAL_IMAGES = none ]; then echo "The images could not be loaded"; exit 1; fi
+  export OFFICIAL_IMAGES
+  docker compose pull --quiet --policy missing && break
+done
+docker compose up -d
 
 occ() { docker compose exec -T -u www-data nextcloud php occ "$@"; }
 echo "Waiting for Nextcloud"
