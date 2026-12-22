@@ -75,6 +75,8 @@ Then update both secrets. If you pick another alias, change `KEY_ALIAS` in `rele
 `.github/workflows/fdroid.yml` builds a small F-Droid repository from the latest release and publishes it
 on GitHub Pages (`https://chandrilan.github.io/syncline/repo`). It runs whenever a release is published, or by hand.
 It only contains the arm64-v8a APK of the latest release plus the texts and images from `fastlane/`.
+The workflow also publishes the install page (template `fdroid/index.html`) and `qr.png`, which the README shows.
+The page repeats the pre-release warning; remove it there and in the README once it no longer applies.
 
 One-time setup (the repository key is the one that already signs the index of the old server repo):
 

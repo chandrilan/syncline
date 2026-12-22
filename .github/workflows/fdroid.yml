@@ -61,6 +61,8 @@ jobs:
               cp -r "${d}images/." "data/repo/$APP_ID/$locale/"
             fi
           done
+      - name: Install qrencode
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qrencode
       - name: Build the index
         run: |
           docker build -t fdroid-tools fdroid
@@ -69,14 +71,13 @@ jobs:
           FINGERPRINT="$(docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD/data":/data --entrypoint sh fdroid-tools -c \
             'keytool -list -v -keystore keystore.p12 -storepass "$(sed -n "s/^keystorepass: *//p" config.yml | tr -d "\"")" 2>/dev/null' \
             | sed -n 's/.*SHA256: *//p' | head -1 | tr -d ':')"
+          if [ -z "$FINGERPRINT" ]; then echo "Could not read the repository key fingerprint." >&2; exit 1; fi
           mkdir -p site
           cp -r data/repo site/repo
-          cat > site/index.html <<HTML
-          <!doctype html><meta charset="utf-8"><title>Syncline F-Droid repository</title>
-          <h1>Syncline F-Droid repository</h1>
-          <p>Add this address in F-Droid under Settings, Repositories:</p>
-          <p><code>${REPO_URL}?fingerprint=${FINGERPRINT}</code></p>
-          HTML
+          sed -e "s|@REPO_URL@|${REPO_URL}|g" -e "s|@REPO_PATH@|${REPO_URL#https://}|g" \
+              -e "s|@FINGERPRINT@|${FINGERPRINT}|g" -e "s|@REPOSITORY@|${GITHUB_REPOSITORY}|g" \
+              fdroid/index.html > site/index.html
+          qrencode -s 8 -m 4 -o site/qr.png "${REPO_URL}?fingerprint=${FINGERPRINT}"
           {
             echo "### F-Droid repository"
             echo
