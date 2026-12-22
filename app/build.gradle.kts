@@ -80,6 +80,7 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.activity.compose)
     implementation(libs.room.runtime)
+    implementation(libs.work.runtime)
     ksp(libs.room.compiler)
 
     testImplementation(libs.junit.jupiter)

@@ -1,4 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="under_construction">Hier entsteht das neue Syncline. Es kann noch nicht synchronisieren.</string>
+    <string name="syncing">Wird synchronisiert</string>
+    <string name="retry">Wiederholen</string>
+    <string name="channel_progress">Laufende Syncs</string>
+    <string name="channel_done">Fertige Syncs</string>
+    <string name="channel_problems">Probleme</string>
+    <string name="sync_problem">%1$s: Sync fehlgeschlagen</string>
+    <string name="sync_done">%1$s: synchronisiert</string>
+    <string name="sync_counts">Neu: %1$d · Geändert: %2$d · Gelöscht: %3$d</string>
+    <string name="reason_already_running">Ein anderer Sync nutzt diesen Ordner.</string>
+    <string name="reason_locked">Ein früherer Sync wurde unterbrochen. Gleich geht es weiter.</string>
+    <string name="reason_no_storage_access">Erlaube den Zugriff auf alle Dateien.</string>
+    <string name="reason_folder_missing">Ein Ordner fehlt.</string>
+    <string name="reason_not_a_folder">Der gewählte Pfad ist kein Ordner.</string>
+    <string name="reason_folder_unreadable">Der Ordner kann nicht gelesen werden.</string>
+    <string name="reason_folder_read_only">In den Ordner kann nicht geschrieben werden.</string>
+    <string name="reason_folder_empty">Eine Seite ist leer. Nichts wurde gelöscht.</string>
+    <string name="reason_too_many_deletes">Zu viele Dateien würden gelöscht. Nichts wurde geändert.</string>
+    <string name="reason_everything_changed">Jede Datei würde sich ändern. Nichts wurde geändert.</string>
+    <string name="reason_baseline_unusable">Beide Seiten müssen neu abgeglichen werden.</string>
+    <string name="reason_folders_overlap">Die Ordner überschneiden sich.</string>
+    <string name="reason_paths_too_long">Die Ordnerpfade sind zu lang.</string>
+    <string name="reason_needs_preview">Sieh dir vor dem ersten Sync den Probelauf an.</string>
+    <string name="reason_network">Der Server ist nicht erreichbar.</string>
+    <string name="reason_login_rejected">Der Server hat die Anmeldung abgelehnt. Bis du handelst, läuft nichts mehr von allein.</string>
+    <string name="reason_too_many_requests">Der Server verlangt eine Pause.</string>
+    <string name="reason_local_storage_full">Das Handy ist voll.</string>
+    <string name="reason_remote_storage_full">Der Speicher auf dem Server ist voll.</string>
+    <string name="reason_permission_denied">Der Zugriff wurde verweigert.</string>
+    <string name="reason_change_time_rejected">Der Speicher übernimmt keine Änderungszeiten, Änderungen könnten übersehen werden.</string>
+    <string name="reason_changed_meanwhile">Dateien haben sich während des Syncs geändert.</string>
+    <string name="reason_rclone_not_started">Das Sync-Programm ließ sich nicht starten.</string>
+    <string name="reason_other">Der Sync wurde nicht fertig.</string>
 </resources>

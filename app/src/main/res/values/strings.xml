@@ -2,4 +2,36 @@
 <resources>
     <string name="app_name" translatable="false">Syncline</string>
     <string name="under_construction">The new Syncline is being built here. It cannot sync yet.</string>
+    <string name="syncing">Syncing</string>
+    <string name="retry">Retry</string>
+    <string name="channel_progress">Running syncs</string>
+    <string name="channel_done">Finished syncs</string>
+    <string name="channel_problems">Problems</string>
+    <string name="sync_problem">%1$s: sync failed</string>
+    <string name="sync_done">%1$s: synced</string>
+    <string name="sync_counts">New: %1$d · Changed: %2$d · Deleted: %3$d</string>
+    <string name="reason_already_running">Another sync uses this folder.</string>
+    <string name="reason_locked">An earlier sync was cut off. It goes on in a moment.</string>
+    <string name="reason_no_storage_access">Allow access to all files.</string>
+    <string name="reason_folder_missing">A folder is missing.</string>
+    <string name="reason_not_a_folder">The chosen path is not a folder.</string>
+    <string name="reason_folder_unreadable">The folder cannot be read.</string>
+    <string name="reason_folder_read_only">The folder cannot be written.</string>
+    <string name="reason_folder_empty">One side is empty. Nothing was deleted.</string>
+    <string name="reason_too_many_deletes">Too many files would be deleted. Nothing was changed.</string>
+    <string name="reason_everything_changed">Every file would change. Nothing was changed.</string>
+    <string name="reason_baseline_unusable">Both sides have to be compared again.</string>
+    <string name="reason_folders_overlap">The folders overlap.</string>
+    <string name="reason_paths_too_long">The folder paths are too long.</string>
+    <string name="reason_needs_preview">Look at the preview before the first sync.</string>
+    <string name="reason_network">The server cannot be reached.</string>
+    <string name="reason_login_rejected">The server rejected the login. No further automatic syncs until you act.</string>
+    <string name="reason_too_many_requests">The server asks to wait.</string>
+    <string name="reason_local_storage_full">The phone is full.</string>
+    <string name="reason_remote_storage_full">The storage on the server is full.</string>
+    <string name="reason_permission_denied">Access was denied.</string>
+    <string name="reason_change_time_rejected">The storage does not keep file dates, so changes could be missed.</string>
+    <string name="reason_changed_meanwhile">Files changed during the sync.</string>
+    <string name="reason_rclone_not_started">The sync program did not start.</string>
+    <string name="reason_other">The sync did not finish.</string>
 </resources>
