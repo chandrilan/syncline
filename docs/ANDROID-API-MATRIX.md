@@ -1,6 +1,6 @@
 # Android-Schnittstellen: vollständig statt geraten
 
-Stand: 17.12.2026. Ergänzt `docs/PLAN.md`. Ziel: Für jede neue Android-Version lässt sich **belegen**, dass die App alle relevanten Änderungen und Schnittstellen berücksichtigt, nicht nur die, die uns zufällig auffallen.
+Stand: 22.12.2026. Ergänzt `docs/PLAN.md`. Ziel: Für jede neue Android-Version lässt sich **belegen**, dass die App alle relevanten Änderungen und Schnittstellen berücksichtigt, nicht nur die, die uns zufällig auffallen.
 
 ## 1. Prinzip
 
@@ -36,21 +36,21 @@ Status: ☐ offen, ◐ Test vorhanden, ☑ belegt.
 
 | Bereich | Quelle | Was gilt | Betrifft uns | Nachweis | Status |
 |---|---|---|---|---|---|
-| Foreground-Service-Typen | ✔ `developer.android.com/develop/background-work/services/fgs/service-types` | Typ pro Dienst und passende `FOREGROUND_SERVICE_*`-Berechtigung | Ja: mehrere `dataSync`-Dienste im Manifest | Lint, Manifest-Test | ☐ |
-| `dataSync`-Zeitlimit | ✔ `…/services/fgs/timeout` | 6 Stunden pro 24 Stunden, danach `Service.onTimeout()`, `stopSelf()` binnen Sekunden; neuer Start nur nach Nutzer-Interaktion | Ja: lange Syncs | Emulator: `adb shell device_config put activity_manager data_sync_fgs_timeout_duration <ms>` und prüfen, dass der Lauf sauber endet und fortsetzt | ☐ |
-| Alternativen zu `dataSync` | ✔ `…/background-tasks/data-transfer-options` (in der Doku verlinkt) | Nutzerinitiierte Datenübertragung statt Foreground-Service | Ja: manuelle Läufe | Emulator-Test manueller Lauf über 6 Stunden simuliert | ☐ |
-| App-Speicherlimits (Android 17) | ✔ `…/versions/17/behavior-changes-all` | Limit nach Geräte-RAM, Prozesse über dem Limit werden beendet; `adb shell am memory-limiter` zum Testen | Ja: rclone läuft als Kindprozess | Emulator: `am memory-limiter manual` mit kleinem Limit, Lauf muss Fehler melden statt zu hängen | ☐ |
+| Foreground-Service-Typen | ✔ `developer.android.com/develop/background-work/services/fgs/service-types` | Typ pro Dienst und passende `FOREGROUND_SERVICE_*`-Berechtigung | Ja: der Dienst von WorkManager, Typ `dataSync` | `StartTest` und `scenario.sh` starten ihn auf Android 13 bis 17, Lint | ◐ |
+| `dataSync`-Zeitlimit | ✔ `…/services/fgs/timeout` | 6 Stunden pro 24 Stunden, danach `Service.onTimeout()`, `stopSelf()` binnen Sekunden; neuer Start nur nach Nutzer-Interaktion | Ja: lange Syncs | `scenario.sh` setzt das Limit auf 20 Sekunden und verlangt die Meldung `FGS (dataSync) timed out`. Auf Android 17 belegt ([CI-Lauf 51127709191](https://github.com/chandrilan/syncline/actions/runs/51127709191)): Der Lauf wurde gestoppt und danach zu Ende geführt | ☑ |
+| Alternativen zu `dataSync` | ✔ `…/background-tasks/data-transfer-options` (in der Doku verlinkt) | Nutzerinitiierte Datenübertragung statt Foreground-Service | Ja: von Hand gestartete Läufe, ab Android 14 (`SyncJobService`). Geplante Läufe nicht, weil Android die Übertragung nur einer sichtbaren App erlaubt | `BackgroundTest.aRunStartedByHandWorks` prüft, dass dieser Weg benutzt wird. Ein Lauf über 6 Stunden ist nicht getestet | ◐ |
+| App-Speicherlimits (Android 17) | ✔ `…/versions/17/behavior-changes-all` | Limit nach Geräte-RAM, Prozesse über dem Limit werden beendet; `adb shell am memory-limiter` zum Testen | Ja: Das Limit gilt für App-Prozesse. rclone hat als Kindprozess kein eigenes (`am memory-limiter` kennt es nicht) | `scenario.sh` begrenzt die App und verlangt, dass sie wirklich beendet wird und der Lauf danach fertig wird. Gemessen: rclone braucht mit 10.000 Dateien höchstens rund 120 MB | ◐ |
 | Weiche Speichergrenzen für Dienste ohne Oberfläche (Android 18) | ✔ `…/versions/18/blog-beta1` | Auch für `dataSync`; Empfehlung eigener Prozess `:bg` und `stopSelf()` | Ja | Emulator mit 18-Beta-Image | ☐ |
-| WorkManager, JobScheduler, Alarme | ○ `…/develop/background-work/background-tasks` | Constraints, Standby-Buckets, exakte Alarme | Ja | Test-Treiber, `adb shell cmd jobscheduler run`, `dumpsys deviceidle` | ☐ |
+| WorkManager, JobScheduler, Alarme | ○ `…/develop/background-work/background-tasks` | Constraints, Standby-Buckets, exakte Alarme | Ja: alles Geplante läuft über WorkManager, exakte Alarme gibt es nicht | `BackgroundTest` (Uhrzeit, neue Dateien, Uhr umgestellt), `scenario.sh` (Neustart, Netz, WLAN, Laden). Offen: die Stromsparklasse nach einem Neustart auf den `ps16k`-Images | ◐ |
 
 ### Netzwerk und Sicherheit
 
 | Bereich | Quelle | Was gilt | Betrifft uns | Nachweis | Status |
 |---|---|---|---|---|---|
 | Loopback zwischen Profilen | ✔ `…/17/behavior-changes-all` | Nur profilübergreifender Loopback ist blockiert, Loopback im selben Profil nicht | Nein (Daemon läuft im selben Profil), aber im Spike bestätigen | Emulator-Test mit Arbeitsprofil | ☐ |
-| `ACCESS_LOCAL_NETWORK` (targetSdk 37) | ✔ `…/17/behavior-changes-17` | Laufzeitberechtigung für LAN-Zugriff. Die Seite sagt nichts zu Loopback und zu LAN-WebDAV. | Vielleicht: Nextcloud im LAN | **Messen**: Emulator API 37 mit Nextcloud-Container im Netz des Emulators, einmal mit und einmal ohne Berechtigung | ☐ |
+| `ACCESS_LOCAL_NETWORK` (targetSdk 37) | ✔ `…/17/behavior-changes-17` | Laufzeitberechtigung für LAN-Zugriff. Die Seite sagt nichts zu Loopback und zu LAN-WebDAV. | Ja: Nextcloud im Heimnetz. Loopback braucht die Berechtigung nicht, `scenario.sh` läuft darüber | `scenario.sh` greift auf Android 17 einmal ohne und einmal mit Berechtigung auf `10.0.2.2` zu und schreibt das Ergebnis ins Log | ◐ |
 | Certificate Transparency | ✔ `…/17/summary` | Für Android-eigene TLS-Verbindungen standardmäßig an | Gering: rclone nutzt Go-TLS | Test der App-eigenen HTTPS-Aufrufe (falls vorhanden) | ☐ |
-| Native Bibliotheken schreibgeschützt | ✔ `…/17/behavior-changes-17` | Gilt für `System.load()` | Nein (rclone wird per Prozess gestartet), bestätigen | Emulator API 37: Start des rclone-Binarys aus `nativeLibraryDir` | ☐ |
+| Native Bibliotheken schreibgeschützt | ✔ `…/17/behavior-changes-17` | Gilt für `System.load()` | Nein: rclone wird als Programm gestartet | `RcloneTest` startet es auf Android 17 aus `nativeLibraryDir` | ☑ |
 | Statische `final`-Felder unveränderbar | ✔ `…/17/behavior-changes-17` | Reflektiver Zugriff wirft | Möglich in Abhängigkeiten | Compat-Lauf (Abschnitt 5) | ☐ |
 | Implizite URI-Freigaben | ✔ `…/17/behavior-changes-all`, ✔ `…/18/blog-beta1` | Android 18 ändert das Verhalten; Freigaben explizit setzen | Ja: Log-Export, Teilen | `StrictMode.VmPolicy.Builder#detectImplicitUriPermissionGrant()` im Debug-Build | ☐ |
 | Keystore-Schlüssel pro App begrenzt | ✔ `…/17/behavior-changes-all` | 50.000 bzw. 200.000 Schlüssel | Vermutlich nein | grep nach `KeyStore` | ☐ |

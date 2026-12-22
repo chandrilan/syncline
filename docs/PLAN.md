@@ -66,7 +66,7 @@ Reines Kotlin ohne Android. Läuft und testet sich auf jedem Rechner.
 
 **Nachweis (22.12.2026)**
 
-- Android 13 und 17, [CI-Lauf 51127709191](https://github.com/chandrilan/syncline/actions/runs/51127709191): Ein geplanter Lauf wird hart beendet, das Gerät neu gestartet, danach sind beide Seiten gleich. Ebenso nach Netzverlust, ohne Netz und bei „nur WLAN“, auf 17 auch nach Zeitlimit und Speichergrenze.
+- Android 13 und 17, [CI-Lauf 51127709191](https://github.com/chandrilan/syncline/actions/runs/51127709191): Ein geplanter Lauf wird hart beendet, das Gerät neu gestartet, danach sind beide Seiten gleich. Ebenso nach Netzverlust, ohne Netz und bei „nur WLAN“, auf 17 auch nach dem Zeitlimit.
 - Android 13 bis 17, [Nachtlauf 51107821014](https://github.com/chandrilan/syncline/actions/runs/51107821014): derselbe Abbruch mit 10.000 Dateien bestanden. rclone brauchte höchstens rund 120 MB, Android stoppte den Auftrag bis zu zweimal.
 
 **Fertig, wenn:** Ein geplanter Lauf wird im Emulator mitten drin beendet, das Gerät neu gestartet, und danach sind beide Seiten gleich.
@@ -208,6 +208,11 @@ Nextcloud 35.0.4 im Container, rclone 1.76.1. Alles hier hat einen automatischen
 | Bisync lässt nach dem Stoppsignal laufende Übertragungen bis zu 30 Sekunden zu Ende laufen und räumt erst dann auf (im Android-Emulator gefunden) | Die App wartet 45 Sekunden statt 10, bevor sie hart beendet. Sonst wäre ein gestoppter Lauf mit großen Dateien 2 Minuten gesperrt |
 | Android verbietet Vordergrunddienste aus dem Hintergrund, ohne einen Fehler zu melden. WorkManager hält den Lauf dann trotzdem für geschützt und stoppt ihn nicht mehr, wenn WLAN oder Netz wegfallen (im Android-Emulator gefunden) | Die App fordert den Dienst nur an, wenn sie sichtbar ist oder von der Akku-Optimierung ausgenommen. Mit Dienst überwacht sie „nur WLAN“ und „nur beim Laden“ selbst. Ohne Dienst läuft ein Sync in Stücken von etwa 10 Minuten. **Etappe 4:** Beim Einrichten um die Akku-Ausnahme bitten, sonst wird eine einzelne Datei, die länger als 10 Minuten braucht, nie fertig |
 | Kann rclone einen Zielordner kurz nicht auflisten, hält es dessen Dateien für fehlend und überschreibt sie ohne Sicherungskopie. Vom Zufallstest gefunden | Fehler in rclone. Unser Bau ändert die Stelle (`rclone/build.gradle.kts`) und bricht ab, wenn sie in einer neuen Version anders aussieht. Gemeldet als [rclone/rclone#10704](https://github.com/rclone/rclone/issues/10704). Ist er dort behoben, fällt unsere Änderung weg |
+| Nach jedem Fehler mitten im Lauf verlangt Bisync einen neuen Abgleich (vom Zufallstest gefunden) | Das ist nicht nötig, der Motor hat den Stand von vor dem Lauf. Er meldet solche Läufe jetzt als gescheitert statt als abgelehnt, und der nächste Lauf macht weiter |
+| Beim Wechsel zwischen WLAN und Mobilfunk enden Verbindungen mit eigenen Meldungen. Unbekannte Meldungen galten nicht als Netzfehler | Liste ergänzt. Dazu wiederholt die App geplante Läufe auch nach unbekannten Fehlern zweimal |
+| „403 Forbidden“ heißt bei Nextcloud meist: dieser Ordner ist schreibgeschützt | Gilt nicht mehr als abgelehnte Anmeldung. Sonst hielte eine einzige Freigabe alle Syncs dieses Servers an |
+| Bei SMB und S3 besteht die oberste Ebene aus Freigaben oder Buckets | Der Sicherungsordner liegt dort in der Freigabe. Kein Sync nimmt Ordner namens `.syncline-backup` mit |
+| Android begrenzt den Speicher von Apps, nicht den von rclone. Der erste Test dazu setzte die Grenze gar nicht und bewies nichts | Der Test begrenzt jetzt die App und schlägt fehl, wenn die Grenze nicht wirkt |
 | Ohne Netz versucht rclone es über vier Minuten weiter | Weniger Wiederholungen, Ende nach rund einer Minute. Der nächste Lauf holt alles nach |
 | Beim ersten beidseitigen Lauf wird bei gleichem Namen die ältere Fassung überschrieben | Sicherungsordner sind für beidseitige Syncs Pflicht |
 | Einseitige Läufe, die löschen dürfen, kennen keine Löschgrenze in Prozent | Vor jedem solchen Lauf plant ein Probelauf die Löschungen. Erlaubt ist danach höchstens die geplante Zahl |
