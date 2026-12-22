@@ -112,7 +112,7 @@ Du benutzt die App einfach. Prüfen und Protokollieren macht sie selbst.
 | ⬜ | `docs/ANDROID-API-MATRIX.md` vollständig, Android 18 berücksichtigt | 🟦🟦 |
 | ⬜ | Sicherheitsdurchsicht | 🟦 |
 | ⬜ | Tempo und Akku mit deiner echten Ordnergröße messen und verbessern | 🟦🟦 |
-| ⬜ | Kurzanleitung und F-Droid-Seite, Deutsch und Englisch | 🟦 |
+| 🔨 | Kurzanleitung und F-Droid-Seite, Deutsch und Englisch | 🟦 |
 | ⬜ | Keine bekannten Datenverlust-Fehler offen, Tag `v1.0.0` | 🟦 |
 
 ## 3. Was die App kann, und was nicht
