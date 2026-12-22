@@ -111,11 +111,15 @@ memory=$("$adb" shell 'grep -E "VmHWM|VmRSS" /proc/$(pidof librclone.so)/status'
 echo "MEASURED rclone memory during the run: $memory"
 
 say "Kill and restart"
+# Android runs the jobs of an app more rarely the less it is used, so this belongs to every result.
+bucket() { "$adb" shell am get-standby-bucket $pkg | tr -d '\r'; }
+echo "MEASURED standby bucket before the restart: $(bucket)"
 "$adb" shell run-as $pkg sh -c "'kill -9 \$(pidof librclone.so) \$(pidof $pkg)'" || true
 "$adb" reboot
 sleep 5
 "$here/wait.sh"
 connect
+echo "MEASURED standby bucket after the restart: $(bucket)"
 if same; then fail "nothing was left to do, the run was not cut off in the middle"; fi
 
 say "Waiting for the app to finish the run by itself"
@@ -124,7 +128,9 @@ started=$(date +%s)
 end=$((started + 900 + files))
 peak=0
 until same; do
-  if [ "$(date +%s)" -gt $end ]; then fail "still not equal: $(tail -20 "$work/check.log")"; fi
+  if [ "$(date +%s)" -gt $end ]; then "$adb" shell dumpsys jobscheduler | grep -A40 -E "JOB (@[^@]*@)?#u0a.*$pkg" | head -80
+    echo "standby bucket: $(bucket), latest run: $(app --es cmd latest --el id "$task")"
+    fail "still not equal: $(tail -20 "$work/check.log")"; fi
   # The highest memory that the running rclone has used so far, in KB.
   now=$("$adb" shell 'grep VmHWM /proc/$(pidof librclone.so)/status' 2> /dev/null | awk '{ print $2 }')
   if [ "${now:-0}" -gt "$peak" ]; then peak=$now; fi
