@@ -24,6 +24,13 @@ public class Storages(private val rclone: RcloneClient) {
     /** Everything rclone can connect to. */
     public suspend fun providers(): List<Provider> = Provider.parse(rclone.run(RcloneCommand(listOf("config", "providers"))).output.joinToString("\n"))
 
+    /** For example "rclone v1.76.1", or null if rclone does not start. */
+    public suspend fun version(): String? = try {
+        rclone.run(RcloneCommand(listOf("version"))).output.firstOrNull()
+    } catch (_: IOException) {
+        null
+    }
+
     /** The names of the folders in [folder], sorted. Also the test whether a login works. */
     public suspend fun folders(folder: RemoteFolder): Answer<List<String>> =
         ask(folder, "lsjson", "--dirs-only", "--no-modtime", "--no-mimetype") { text ->
