@@ -2,6 +2,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 // Pure Kotlin. No Android dependency may ever appear here.
 plugins {
+    `java-test-fixtures`
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlin.serialization)
 }
@@ -26,11 +27,16 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
 }
 
+tasks.withType<Test>().configureEach {
+    testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+}
+
 testing {
     suites {
         named<JvmTestSuite>("test") {
             useJUnitJupiter(libs.versions.junit)
             dependencies {
+                implementation(testFixtures(project()))
                 implementation(libs.kotlinx.coroutines.test)
             }
         }

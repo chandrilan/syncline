@@ -8,29 +8,40 @@ public data class SyncTask(
     val remote: RemoteFolder,
     val mode: SyncMode,
     val filters: List<Filter> = emptyList(),
-    val backup: BackupFolders? = null,
-)
+) {
+    init {
+        require(local.isAbsolute && local == local.normalize()) { "local folder must be a plain absolute path" }
+    }
+}
 
-/** A folder on a configured rclone remote, for example `cloud:Photos`. */
+/** A folder on a configured rclone remote, for example `cloud:Photos`. The empty path is the whole remote. */
 public data class RemoteFolder(val remote: String, val path: String) {
     init {
         require(remote.isNotEmpty() && ':' !in remote && !remote.startsWith("-")) { "invalid remote name" }
+        require(path == path.trim('/')) { "remote path must not start or end with a slash" }
     }
 
     /** The way rclone writes it. */
     val address: String get() = "$remote:$path"
 }
 
-/** The direction, and for one-way runs whether files may be deleted on the target. */
+/** The direction, and whether files may be deleted or overwritten without a copy. */
 public sealed interface SyncMode {
-    /** Local to remote. */
-    public data class Upload(val delete: Boolean) : SyncMode
+    /** Local to remote. [backup] receives deleted and overwritten remote files. */
+    public data class Upload(val delete: Boolean, val backup: RemoteFolder? = null) : SyncMode
 
-    /** Remote to local. */
-    public data class Download(val delete: Boolean) : SyncMode
+    /** Remote to local. [backup] receives deleted and overwritten local files. */
+    public data class Download(val delete: Boolean, val backup: Path? = null) : SyncMode
 
-    /** Both directions (rclone bisync). */
-    public data class TwoWay(val conflicts: ConflictRule = ConflictRule.KeepBoth) : SyncMode
+    /**
+     * Both directions (rclone bisync). The backup folders are not optional: the first run merges two
+     * folders that never met, and where both have a file the older version is replaced.
+     */
+    public data class TwoWay(
+        val localBackup: Path,
+        val remoteBackup: RemoteFolder,
+        val conflicts: ConflictRule = ConflictRule.KeepBoth,
+    ) : SyncMode
 }
 
 /**
@@ -46,5 +57,9 @@ public data class Filter(val include: Boolean, val pattern: String) {
     }
 }
 
-/** Where deleted and overwritten files go. Each folder must lie outside the synced folder. */
-public data class BackupFolders(val local: Path, val remote: RemoteFolder)
+/** One of the two folders of a task. */
+public enum class Side {
+    Local, Remote;
+
+    public val other: Side get() = if (this == Local) Remote else Local
+}

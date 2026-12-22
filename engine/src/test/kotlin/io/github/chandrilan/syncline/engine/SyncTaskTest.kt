@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test
 import kotlin.io.path.Path
 
 class SyncTaskTest {
-    private val task = SyncTask(Path("/data/docs"), RemoteFolder("cloud", "Docs"), SyncMode.TwoWay())
+    private val task = SyncTask(Path("/data/docs"), RemoteFolder("cloud", "Docs"), SyncMode.Download(delete = true))
 
     @Test
     fun `tasks with different content are not equal`() {
@@ -28,6 +28,16 @@ class SyncTaskTest {
         for (name in listOf("", "-v", "cloud:x", ":local")) {
             assertThrows(IllegalArgumentException::class.java) { RemoteFolder(name, "x") }
         }
+    }
+
+    @Test
+    fun `folders are written in one way only`() {
+        // Two spellings of one folder would get two baselines.
+        assertThrows(IllegalArgumentException::class.java) { RemoteFolder("cloud", "/Docs") }
+        assertThrows(IllegalArgumentException::class.java) { RemoteFolder("cloud", "Docs/") }
+        assertThrows(IllegalArgumentException::class.java) { task.copy(local = Path("docs")) }
+        assertThrows(IllegalArgumentException::class.java) { task.copy(local = Path("/data/../docs")) }
+        assertEquals(task, task.copy(local = Path("/data/docs/")))
     }
 
     @Test
