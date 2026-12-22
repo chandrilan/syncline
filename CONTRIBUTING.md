@@ -27,6 +27,11 @@ A change is ready when lint reports no errors and the unit tests pass. CI runs t
 - No telemetry, no analytics, no network access except to the storage the user configured.
 - Keep user-facing text in `res/values` (English) and `res/values-de` (German).
 
+## License
+
+Contributions to new code are accepted under AGPL-3.0-or-later. Changes to inherited code (`legacy/`, or code ported
+from it) are accepted under that file's license. See [NOTICE](NOTICE).
+
 ## Commits and pull requests
 
 - Commit messages in English, imperative, with the reason in the body.

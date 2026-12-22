@@ -14,4 +14,4 @@ The focus is Nextcloud and WebDAV. Other storage that rclone supports works as w
 • No account, no ads, no analytics, no crash reporting
 • Talks only to the storage you configure
 
-Syncline is free software (GPL-3.0). It is a fork of Round Sync, which descends from RCX and rcloneExplorer. rclone is a trademark of its owner; Syncline is not an official rclone product.
+Syncline is free software (AGPL-3.0, inherited parts GPL-3.0). It is a fork of Round Sync, which descends from RCX and rcloneExplorer. rclone is a trademark of its owner; Syncline is not an official rclone product.

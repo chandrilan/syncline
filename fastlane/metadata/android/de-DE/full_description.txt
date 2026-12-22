@@ -14,4 +14,4 @@ Der Schwerpunkt liegt auf Nextcloud und WebDAV. Anderer Speicher, den rclone unt
 • Kein Konto, keine Werbung, keine Analyse, keine Absturzberichte
 • Verbindet sich nur mit dem Speicher, den du einrichtest
 
-Syncline ist freie Software (GPL-3.0), ein Fork von Round Sync, das von RCX und rcloneExplorer abstammt. rclone ist eine Marke ihres Inhabers; Syncline ist kein offizielles rclone-Produkt.
+Syncline ist freie Software (AGPL-3.0, geerbte Teile GPL-3.0), ein Fork von Round Sync, das von RCX und rcloneExplorer abstammt. rclone ist eine Marke ihres Inhabers; Syncline ist kein offizielles rclone-Produkt.

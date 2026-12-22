@@ -58,6 +58,6 @@ If you want a file explorer for rclone remotes, use Round Sync. Syncline only sy
 
 ## License
 
-GPL-3.0-or-later, see [LICENSE](LICENSE). The notices of all earlier projects are kept in
-[NOTICE](NOTICE) and [LICENSES/](LICENSES/). rclone is a trademark of its owner.
-Syncline is not an official rclone product.
+New code is [AGPL-3.0-or-later](LICENSE). Code inherited from earlier projects, including the released app in
+`legacy/`, stays [GPL-3.0-or-later](LICENSES/GPL-3.0.txt) or MIT. Details are in [NOTICE](NOTICE); the older notices
+are kept in [LICENSES/](LICENSES/). rclone is a trademark of its owner. Syncline is not an official rclone product.

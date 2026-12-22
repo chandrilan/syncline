@@ -35,6 +35,7 @@ Lint must report 0 errors. Do not add a lint baseline. A full `./gradlew assembl
 - Version: `versionName` in `legacy/app/build.gradle` is the single source until stage 4 switches to `app/build.gradle.kts`. Release = tag `v<versionName>`,
   notes from `CHANGELOG.md`. Add a changelog line for every user-visible change.
 - Do not commit keystores, passwords or `local.properties`.
+- License: new code is AGPL-3.0-or-later. Code taken over from `legacy/` or upstream keeps its license (see `NOTICE`); say so in the file.
 - Keep `NOTICE` and `LICENSES/` intact. Do not name Nextcloud or rclone in the product name.
 - Docs: `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md` are English;
   `docs/PLAN.md`, `ROADMAP.md`, `docs/ANDROID-API-MATRIX.md` are German.

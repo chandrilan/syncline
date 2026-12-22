@@ -4,6 +4,10 @@ Versioning: `MAJOR.MINOR.PATCH`. While the major version is 0, anything may chan
 A release is the git tag `v<version>`; its notes are the matching section below.
 New features raise MINOR, fixes only raise PATCH.
 
+## Unreleased
+
+- The code of the rewritten app is licensed under AGPL-3.0-or-later. Inherited code, including 0.1.x, stays GPL-3.0-or-later or MIT.
+
 ## 0.1.0
 
 First release of Syncline, a fork of Round Sync that aims at reliable two-way sync
