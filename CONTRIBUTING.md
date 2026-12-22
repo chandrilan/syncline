@@ -27,6 +27,19 @@ A change is ready when lint reports no errors and the unit tests pass. CI runs t
 - No telemetry, no analytics, no network access except to the storage the user configured.
 - Keep user-facing text in `res/values` (English) and `res/values-de` (German).
 
+## Integration tests
+
+They run the engine with a real rclone against Nextcloud, SFTP, SMB and S3 in containers. CI does this on every push.
+Locally they need Docker and Go:
+
+```sh
+./gradlew :rclone:host
+engine/src/integrationTest/servers/start.sh rclone/build/host/rclone /tmp/syncline-test.conf
+SYNCLINE_RCLONE_CONF=/tmp/syncline-test.conf ./gradlew :engine:integrationTest
+```
+
+`SYNCLINE_SEED=<seed>` repeats a failed case of the random test, `SYNCLINE_MANY_FILES=10000` measures run times.
+
 ## License
 
 Contributions to new code are accepted under AGPL-3.0-or-later. Changes to inherited code (`legacy/`, or code ported

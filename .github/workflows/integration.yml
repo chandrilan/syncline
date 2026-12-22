@@ -1,0 +1,78 @@
+# The engine with a real rclone against real servers: Nextcloud, SFTP, SMB and S3 in containers.
+name: Integration tests
+
+on:
+  workflow_call:
+    inputs:
+      random-cases:
+        description: How many random cases to run
+        type: number
+        default: 8
+      many-files:
+        description: Also measure the run time with this many files. 0 skips it.
+        type: number
+        default: 0
+      newest-rclone:
+        description: Use the newest rclone release instead of the version in rclone/go.mod
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.tests }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        tests: [BasicSyncTest, InterruptionTest, NamesTest, PreviewTest, RefusalTest, RandomTest]
+        include:
+          - tests: ${{ inputs.many-files > 0 && 'ManyFilesTest' || 'BasicSyncTest' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: temurin
+          cache: gradle
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: rclone/go.mod
+          cache-dependency-path: rclone/go.sum
+      - name: Build rclone
+        if: ${{ !inputs.newest-rclone }}
+        run: |
+          ./gradlew :rclone:host
+          echo "SYNCLINE_RCLONE=$PWD/rclone/build/host/rclone" >> "$GITHUB_ENV"
+      - name: Build the newest rclone
+        if: ${{ inputs.newest-rclone }}
+        env:
+          GOBIN: ${{ runner.temp }}
+          GOTOOLCHAIN: auto
+        run: |
+          go install github.com/rclone/rclone@latest
+          echo "SYNCLINE_RCLONE=$GOBIN/rclone" >> "$GITHUB_ENV"
+      - name: Start the servers
+        run: |
+          "$SYNCLINE_RCLONE" version
+          engine/src/integrationTest/servers/start.sh "$SYNCLINE_RCLONE" "$RUNNER_TEMP/rclone.conf"
+      - name: Test
+        env:
+          SYNCLINE_RCLONE_CONF: ${{ runner.temp }}/rclone.conf
+          SYNCLINE_RANDOM_CASES: ${{ inputs.random-cases }}
+          SYNCLINE_MANY_FILES: ${{ inputs.many-files > 0 && inputs.many-files || '' }}
+          TESTS: ${{ matrix.tests }}
+        run: |
+          set -o pipefail
+          ./gradlew :engine:integrationTest --tests "*.$TESTS" | tee "$RUNNER_TEMP/test.log"
+          grep -E "MEASURED|seed .* PASSED" "$RUNNER_TEMP/test.log" >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-${{ matrix.tests }}${{ inputs.newest-rclone && '-newest' || '' }}
+          path: engine/build/reports/
+          retention-days: 14

@@ -1,0 +1,59 @@
+# Servers for the integration tests. start.sh starts them, only on this computer.
+# Images come from the AWS mirror of the official Docker images, because Docker Hub limits downloads.
+name: syncline-test
+
+services:
+  nextcloud:
+    image: public.ecr.aws/docker/library/nextcloud:35.0.4-apache
+    ports: ['127.0.0.1:8080:80']
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: nextcloud
+      POSTGRES_USER: nextcloud
+      POSTGRES_PASSWORD: nextcloud
+      NEXTCLOUD_ADMIN_USER: tester
+      NEXTCLOUD_ADMIN_PASSWORD: Only-For-Tests-1
+      NEXTCLOUD_TRUSTED_DOMAINS: 127.0.0.1 localhost
+    depends_on:
+      db: { condition: service_healthy }
+
+  db:
+    image: public.ecr.aws/docker/library/postgres:18-alpine
+    environment:
+      POSTGRES_DB: nextcloud
+      POSTGRES_USER: nextcloud
+      POSTGRES_PASSWORD: nextcloud
+    # Speed counts here, not the data.
+    command: postgres -c fsync=off -c synchronous_commit=off
+    healthcheck:
+      test: pg_isready -U nextcloud -h 127.0.0.1
+      interval: 1s
+      retries: 60
+
+  s3:
+    image: ghcr.io/versity/versitygw:v1.12.0
+    ports: ['127.0.0.1:9000:7070']
+    environment:
+      ROOT_ACCESS_KEY: tester
+      ROOT_SECRET_KEY: only-for-tests
+    entrypoint: sh -c 'mkdir -p /data/bucket && exec /usr/local/bin/versitygw posix /data'
+
+  sftp:
+    image: ghcr.io/linuxserver/openssh-server:10.3_p1-r2-ls248
+    ports: ['127.0.0.1:2222:2222']
+    environment:
+      USER_NAME: tester
+      USER_PASSWORD: only-for-tests
+      PASSWORD_ACCESS: 'true'
+
+  smb:
+    image: ghcr.io/servercontainers/samba@sha256:38ca14f34f34cb27f6fa8d8d58bedeb709eb50bad8a443dc2cde0537f9f87ffe
+    ports: ['127.0.0.1:4445:445']
+    tmpfs: ['/shares/files:uid=1000,gid=1000,mode=0755']
+    environment:
+      ACCOUNT_tester: only-for-tests
+      UID_tester: 1000
+      SAMBA_VOLUME_CONFIG_files: '[files]; path=/shares/files; valid users = tester; guest ok = no; read only = no; browseable = yes; force user = tester'
+      AVAHI_DISABLE: 1
+      WSDD2_DISABLE: 1
+      NETBIOS_DISABLE: 1
