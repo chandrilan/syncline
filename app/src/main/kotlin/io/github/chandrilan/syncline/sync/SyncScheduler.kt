@@ -15,6 +15,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkRequest
 import androidx.work.workDataOf
+import io.github.chandrilan.syncline.data.Direction
 import io.github.chandrilan.syncline.data.RunEntity
 import io.github.chandrilan.syncline.data.RunState
 import io.github.chandrilan.syncline.data.ScheduleEntity
@@ -246,24 +247,28 @@ class SyncScheduler(
     // Tasks
 
     /** Adds a task with the safety net that it needs. */
-    suspend fun add(task: TaskEntity): Long {
+    suspend fun add(task: TaskEntity, keepBackups: Boolean = true): Long {
         val id = database.tasks().add(task)
-        val safe = Safety.withBackups(task.copy(id = id), key = id.toString(), inShares = Safety.hasShares(configuration(), task.remote))
+        val safe = withBackups(task.copy(id = id), keepBackups)
         database.tasks().update(safe)
         watch(safe)
         return id
     }
 
+    /** Two-way tasks cannot do without. */
+    private fun withBackups(task: TaskEntity, keep: Boolean): TaskEntity =
+        if (!keep && task.direction != Direction.TwoWay) task.copy(localBackup = null, remoteBackup = null)
+        else Safety.withBackups(task, key = task.id.toString(), inShares = Safety.hasShares(configuration(), task.remote))
+
     /** Stores a changed task. Whoever changed what a preview showed has to agree to a new one. */
-    suspend fun update(task: TaskEntity) {
+    suspend fun update(task: TaskEntity, keepBackups: Boolean) {
         val old = requireNotNull(database.tasks().get(task.id)) { "unknown task ${task.id}" }
         require(task.followUp == null || FollowUps.isAllowed(task.id, task.followUp, database.tasks().all())) { "the tasks would never end" }
-        val moved = old.remote != task.remote || old.remotePath != task.remotePath || old.localPath != task.localPath || old.direction != task.direction
         // Backups have to lie on the same storage as the folder.
-        val plain = if (moved) task.copy(localBackup = null, remoteBackup = null) else task
-        val safe = if (moved) Safety.withBackups(plain, key = task.id.toString(), inShares = Safety.hasShares(configuration(), task.remote)) else plain
+        val moved = old.remote != task.remote || old.remotePath != task.remotePath || old.localPath != task.localPath
+        val safe = withBackups(if (moved) task.copy(localBackup = null, remoteBackup = null) else task, keepBackups)
         database.tasks().update(safe)
-        if (safe.watch != old.watch) watch(safe)
+        watch(safe)
     }
 
     /** Merges both sides of a two-way task again with the next run. Deletes nothing, but deleted files come back. */
