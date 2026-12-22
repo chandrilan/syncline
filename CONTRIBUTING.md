@@ -47,15 +47,30 @@ from it) are accepted under that file's license. See [NOTICE](NOTICE).
 
 ## Commits and pull requests
 
-- Subject in English, imperative, at most 72 characters, without a prefix or full stop. The reason goes in the body.
-- One topic per commit, together with its test, texts and docs. A fix comes with a test that fails without it.
+- [Conventional Commits](https://www.conventionalcommits.org): `type(scope): what changes`, in English, imperative, at most
+  72 characters. Types: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `build`, `ci`, `chore`, `revert`.
+  Scopes: `engine`, `app`, `rclone`, `legacy`, or none. The reason goes in the body.
+- One topic per commit, together with its test, texts and docs. A fix of behavior comes with a test that fails without it.
 - One topic per pull request. Add a line to `CHANGELOG.md` for user-visible changes.
 - Do not rewrite published history.
 
 ## Releases
 
-Maintainers only: set `versionName` in `legacy/app/build.gradle` (the old app, until the new one replaces it), add a `## <version>` section to
-`CHANGELOG.md`, then push the tag `v<version>`. CI builds, signs and creates a draft release.
+Versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`. New features raise MINOR, fixes only raise
+PATCH, and from 1.0.0 on a change that forces users to act raises MAJOR. `versionCode` is derived from it.
+
+Maintainers only:
+
+1. CI and the latest nightly run are green for the commit to release.
+2. Set `versionName` in `legacy/app/build.gradle` (the old app, until the new one replaces it).
+3. In `CHANGELOG.md`, rename `Unreleased` to `<version> - <YYYY-MM-DD>` and start a new, empty `Unreleased`. The section
+   becomes the release notes: one or two sentences on what matters most, then the lists. Known problems and what users
+   have to do after the update come first.
+4. Commit both as `chore: release <version>`, then push the tag `v<version>`.
+5. CI builds, signs and creates a draft release. Read it, install the APK once, then publish it. That updates F-Droid.
+
+A published version is never replaced. If it is broken, release the next PATCH.
+
 The signing key lives in the repository secrets `KEYSTORE_BASE64` (the keystore file, base64) and
 `KEYSTORE_PASSWORD`. The key alias is `roundsync`; the key was created for the Round Sync fork and is
 reused on purpose: an Android signing key is not tied to an application id. Without the secrets CI

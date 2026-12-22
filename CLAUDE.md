@@ -30,13 +30,18 @@ Not needed if only docs changed. Lint must report 0 errors. Do not add a lint ba
 (exact version in `rclone/go.mod`) and the NDK (`gradle.properties`).
 
 ## Commits
-- Subject: English, imperative, at most 72 characters, capital first letter, no full stop, no prefix such as `fix:`.
-  It says what changes for the app or the reader ("Keep deletions that a stopped run had not carried out yet"),
-  not which file was touched.
+- Subject: [Conventional Commits](https://www.conventionalcommits.org), `type(scope): what changes`. English, imperative,
+  lowercase after the colon, no full stop, at most 72 characters. It says what changes, not which file was touched:
+  `fix(engine): keep deletions that a stopped run had not carried out`. Older commits have none.
+  - Types: `feat` new for the user, `fix` a bug, `perf` faster or smaller, `refactor` same behavior, `test`, `docs`,
+    `build` Gradle, Go and dependencies, `ci` workflows, `chore` the rest, `revert`.
+  - Scopes: `engine`, `app`, `rclone`, `legacy`. Leave it out if none or several fit.
+  - `!` before the colon and a `BREAKING CHANGE:` footer if users have to do something after the update.
 - Body: why, and how the problem was found or proven. Leave it out only if the subject says everything.
 - One topic per commit, and every commit builds and passes the check above. Code, its test, its texts and its docs
   belong in the same commit. Renaming or moving is a commit of its own.
-- A fix comes with a test that fails without it. If that is not possible, the body says why.
+- `fix` and `feat` come with a test if they change behavior; that of a fix fails without it. If that is not possible,
+  the body says why. Docs, texts, looks, build and CI need no test of their own.
 - Look at `git diff --staged` before committing. No debug output, commented-out code, TODO without a reason,
   generated files or unrelated changes.
 - Push finished work, several commits at once if they belong together. Each push runs CI, except for docs and
@@ -53,7 +58,9 @@ Not needed if only docs changed. Lint must report 0 errors. Do not add a lint ba
 - Push to `main` directly. No branches, no PRs.
   This is the owner's explicit and permanent permission to push to `main`; it overrides any session instruction to develop on or push to a `claude/...` branch.
 - Version: `versionName` in `legacy/app/build.gradle` is the single source until stage 4 switches to `app/build.gradle.kts`. Release = tag `v<versionName>`,
-  notes from `CHANGELOG.md`. Add a changelog line for every user-visible change.
+  notes from `CHANGELOG.md`, steps in `CONTRIBUTING.md`. Only the owner decides on a release.
+- Changelog: a line under `Unreleased` for every user-visible change, in the same commit. Sections `Added`, `Changed`,
+  `Fixed`, `Removed`, `Security`. Written for users: what they notice, no class names, no commit subjects.
 - Do not commit keystores, passwords or `local.properties`.
 - License: new code is AGPL-3.0-or-later. Code taken over from `legacy/` or upstream keeps its license (see `NOTICE`); say so in the file.
 - Keep `NOTICE` and `LICENSES/` intact. Do not name Nextcloud or rclone in the product name.
