@@ -96,8 +96,25 @@ class BackgroundTest {
             // From Android 14 on it is a data transfer and not work of WorkManager.
             val asWork = WorkManager.getInstance(app).getWorkInfosByTagFlow("run-$id").first()
             assertEquals(android.os.Build.VERSION.SDK_INT < 34, asWork.isNotEmpty())
+            assertSuccessIsQuiet()
         }
         assertEquals("first", uploaded.readText())
+    }
+
+    private suspend fun assertSuccessIsQuiet() {
+        val manager = app.getSystemService(NotificationManager::class.java)
+        val told = withTimeoutOrNull(10_000) {
+            var found = manager.activeNotifications.firstOrNull { it.id == taskId.toInt() }
+            while (found == null) {
+                delay(200)
+                found = manager.activeNotifications.firstOrNull { it.id == taskId.toInt() }
+            }
+            found
+        }
+        assertNotNull("no notification about the run", told)
+        val channel = manager.getNotificationChannel(told!!.notification.channelId)
+        assertEquals("done", channel.id)
+        assertEquals(NotificationManager.IMPORTANCE_LOW, channel.importance)
     }
 
     @Test

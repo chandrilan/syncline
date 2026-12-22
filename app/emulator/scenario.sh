@@ -144,6 +144,9 @@ count=$(cloud lsf -R --files-only "nextcloud:$remote" | wc -l)
 expected=$((18 + 2 * files))
 [ "$count" -eq "$expected" ] || fail "$count files instead of $expected"
 say "PASSED: a killed run was made up for after a restart"
+"$adb" shell 'find /sdcard/.syncline-backup -name old-2.bin' | grep -q old-2 || fail "deleted on the server, but no copy kept on the phone"
+cloud lsf -R nextcloud:.syncline-backup | grep -q 'old-1' || fail "deleted on the phone, but no copy kept on the server"
+say "PASSED: what was deleted is in the backup folders"
 
 # $1 enable or disable. Flight mode too, as some images have more than Wi-Fi and mobile data.
 network() {
@@ -159,12 +162,12 @@ network() {
 }
 
 # Plans a run of the schedule kind in a minute, with the app visible, so that it gets a foreground service.
-# $1 whether only Wi-Fi is allowed.
+# $1 whether only Wi-Fi is allowed, $2 whether only while charging.
 plan_visible() {
   "$adb" shell am start -W -n $pkg/io.github.chandrilan.syncline.MainActivity > /dev/null
   now=$("$adb" shell date +%H:%M | tr -d '\r')
   minute=$(echo "$now" | awk -F: '{ print ($1 * 60 + $2 + 1) % 1440 }')
-  app --es cmd daily --el id "$task" --ei minute "$minute" --ez wifi "$1" > /dev/null
+  app --es cmd daily --el id "$task" --ei minute "$minute" --ez wifi "$1" --ez charging "${2:-false}" > /dev/null
   await "Schedule Running null [0-9]+ [1-9][0-9]+$" 180 2
   "$adb" shell input keyevent KEYCODE_HOME
 }
@@ -194,6 +197,21 @@ await "Schedule (Interrupted|Waiting)" 120 3
 await "Schedule Succeeded" 900 15
 same || fail "not equal after the run without Wi-Fi: $(tail -20 "$work/check.log")"
 say "PASSED: Wi-Fi only holds during a run"
+
+say "A run for charging only stops when the charger is pulled"
+make_files charger 900
+"$adb" push "$work/charger/." $folder > /dev/null
+plan_visible false true
+"$adb" shell dumpsys battery unplug
+await "Schedule (Interrupted|Waiting)" 120 3
+"$adb" shell dumpsys battery reset
+# Android reports charging only once the level rises or the battery is full.
+"$adb" shell dumpsys battery set status 5
+"$adb" shell dumpsys battery set level 100
+await "Schedule Succeeded" 900 15
+"$adb" shell dumpsys battery reset
+same || fail "not equal after the run without charger: $(tail -20 "$work/check.log")"
+say "PASSED: charging only holds during a run"
 
 sdk=$("$adb" shell getprop ro.build.version.sdk | tr -d '\r')
 
