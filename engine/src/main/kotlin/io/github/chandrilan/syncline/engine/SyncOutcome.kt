@@ -65,6 +65,9 @@ public sealed interface BlockReason {
 public sealed interface Problem {
     public data object Network : Problem
     public data object LoginRejected : Problem
+
+    /** The server asks to wait. Nextcloud does so after several wrong logins, even if the next one is right. */
+    public data object TooManyRequests : Problem
     public data object LocalStorageFull : Problem
     public data object RemoteStorageFull : Problem
     public data object PermissionDenied : Problem

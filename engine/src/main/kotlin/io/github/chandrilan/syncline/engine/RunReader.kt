@@ -146,6 +146,7 @@ internal class RunReader(private val task: SyncTask, private val dryRun: Boolean
     fun problem(): Problem {
         fun any(vararg parts: String) = errors.any { text -> parts.any { text.contains(it, ignoreCase = true) } }
         return when {
+            any("429 Too Many Requests") -> Problem.TooManyRequests
             any("401 Unauthorized", "Username or password was incorrect", "403 Forbidden", "unable to authenticate") -> Problem.LoginRejected
             any("no space left on device") -> Problem.LocalStorageFull
             any("507 Insufficient Storage", "InsufficientStorage", "quota exceeded") -> Problem.RemoteStorageFull
