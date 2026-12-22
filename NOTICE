@@ -26,3 +26,8 @@ its original package name on purpose.
 rclone (https://rclone.org) is built from source and shipped inside the app.
 rclone is MIT licensed, Copyright (C) 2012 by Nick Craig-Wood. "rclone" is a
 trademark of its owner. Syncline is not an official rclone product.
+
+The font "Google Sans Flex" in app/src/main/res/font is licensed under the SIL Open
+Font License 1.1, Copyright 2015 The Google Sans Flex Authors
+(https://github.com/googlefonts/googlesans-flex). It is reduced to Latin letters and
+one axis. License text: LICENSES/GoogleSansFlex-OFL.txt
