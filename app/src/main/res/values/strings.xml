@@ -11,7 +11,7 @@
     <string name="sync_done">%1$s: synced</string>
     <string name="sync_counts">New: %1$d · Changed: %2$d · Deleted: %3$d</string>
     <string name="reason_already_running">Another sync uses this folder.</string>
-    <string name="reason_locked">An earlier sync was cut off. It goes on in a moment.</string>
+    <string name="reason_locked">An earlier sync still blocks this folder.</string>
     <string name="reason_no_storage_access">Allow access to all files.</string>
     <string name="reason_folder_missing">A folder is missing.</string>
     <string name="reason_not_a_folder">The chosen path is not a folder.</string>

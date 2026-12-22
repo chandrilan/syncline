@@ -33,12 +33,16 @@ class Notifications(private val context: Context) {
         .setOngoing(true)
         .build()
 
-    /** One notification per task, so a success replaces the problem of an earlier run. */
-    fun report(task: TaskEntity, run: RunEntity) {
+    /**
+     * One notification per task, so a success replaces the problem of an earlier run.
+     *
+     * @param news whether a problem is new to the user. An old one is not told again.
+     */
+    fun report(task: TaskEntity, run: RunEntity, news: Boolean) {
         val id = task.id.toInt()
         val reason = run.reason
         when {
-            Policy.isProblem(run) && reason != null -> {
+            Policy.isProblem(run) && reason != null -> if (news) {
                 val builder = builder(PROBLEMS)
                     .setContentTitle(context.getString(R.string.sync_problem, task.name))
                     .setContentText(context.getString(text(reason)))

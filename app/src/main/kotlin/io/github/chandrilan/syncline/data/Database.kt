@@ -70,6 +70,17 @@ interface RunDao {
     @Query("SELECT * FROM run WHERE taskId = :taskId ORDER BY id DESC LIMIT 1")
     suspend fun latest(taskId: Long): RunEntity?
 
+    /** Runs that are not over, or that Android stopped and may start again. */
+    @Query("SELECT * FROM run WHERE taskId = :taskId AND state IN ('Waiting', 'Running', 'Interrupted') ORDER BY id DESC")
+    suspend fun unfinished(taskId: Long): List<RunEntity>
+
+    /** The latest run before [runId] that succeeded or whose problem the user was told. */
+    @Query("SELECT * FROM run WHERE taskId = :taskId AND id < :runId AND NOT preview AND (state = 'Succeeded' OR told) ORDER BY id DESC LIMIT 1")
+    suspend fun lastNews(taskId: Long, runId: Long): RunEntity?
+
+    @Query("UPDATE run SET told = 1 WHERE id = :id")
+    suspend fun setTold(id: Long)
+
     @Query("SELECT * FROM run WHERE taskId = :taskId ORDER BY id DESC")
     fun observe(taskId: Long): Flow<List<RunEntity>>
 

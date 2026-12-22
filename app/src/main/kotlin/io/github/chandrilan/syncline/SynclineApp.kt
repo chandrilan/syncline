@@ -21,7 +21,11 @@ class SynclineApp : Application() {
 
     val database: SyncDatabase by lazy { SyncDatabase.open(this) }
     val notifications: Notifications by lazy { Notifications(this) }
-    val scheduler: SyncScheduler by lazy { SyncScheduler(this, database, SyncRunner(database, engine), notifications) }
+    val scheduler: SyncScheduler by lazy {
+        SyncScheduler(this, database, SyncRunner(database, engine), notifications) { if (config.exists()) config.readText() else "" }
+    }
+
+    private val config by lazy { File(filesDir, "rclone.conf") }
 
     override fun onCreate() {
         super.onCreate()
@@ -32,7 +36,7 @@ class SynclineApp : Application() {
     /** The only one in the app, or it could not prevent two runs on the same folder. */
     val engine: SyncEngine by lazy {
         SyncEngine(
-            rclone = AndroidRclone.create(this, File(filesDir, "rclone.conf")),
+            rclone = AndroidRclone.create(this, config),
             // Not in the cache: without the last common state two-way tasks would have to merge again.
             stateDir = File(filesDir, "sync-state").toPath(),
             hasStorageAccess = { !AndroidPaths.needsAllFilesAccess(it, packageName) || Environment.isExternalStorageManager() },

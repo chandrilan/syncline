@@ -147,6 +147,52 @@ class BackgroundTest {
         assertEquals("a new photo", File(remote, "sync/photo.jpg").readText())
     }
 
+    /** A missing folder is told once and not again with every planned run. */
+    @Test
+    fun aProblemThatStaysIsToldOnce() = runBlocking {
+        addTask()
+        local.deleteRecursively()
+        val told = mutableListOf<Boolean>()
+        repeat(2) {
+            val id = scheduler.request(taskId, Trigger.Schedule)
+            waitFor("expected a problem") { it.id == id && it.reason == Reason.FolderMissing }
+            delay(1_000)
+            told += app.database.runs().get(id)!!.told
+        }
+        assertEquals(listOf(true, false), told)
+    }
+
+    /** The clock is corrected before a start that is overdue came to be, as after a night switched off. */
+    @Test
+    fun aChangeOfTheClockForgetsNoStart() = runBlocking {
+        addTask()
+        val id = scheduler.save(ScheduleEntity(taskId = taskId, kind = ScheduleKind.Interval, intervalMinutes = 600))
+        val schedules = app.database.schedules()
+        schedules.update(schedules.get(id)!!.copy(nextAt = System.currentTimeMillis() - 60_000))
+
+        scheduler.planAgain()
+
+        assertEquals(Trigger.Schedule, waitFor("expected the overdue run") { it.state == RunState.Succeeded }.trigger)
+        assertTrue(schedules.get(id)!!.nextAt!! > System.currentTimeMillis())
+    }
+
+    /** The run for new photos must not wait until the phone is charged at night. */
+    @Test
+    fun aRunThatWaitsForTheChargerHoldsUpNoOther() = runBlocking {
+        addTask()
+        Phone.shell("dumpsys battery unplug")
+        try {
+            val night = scheduler.request(taskId, Trigger.Schedule, chargingOnly = true)
+            delay(1_000)
+            assertEquals(RunState.Waiting, app.database.runs().get(night)!!.state)
+            val photos = scheduler.request(taskId, Trigger.NewFiles)
+            waitFor("expected the run for new files") { it.id == photos && it.state == RunState.Succeeded }
+        } finally {
+            Phone.shell("dumpsys battery reset")
+        }
+        Unit
+    }
+
     @Test
     fun aProblemIsLoudAndRetryWorks() = runBlocking {
         addTask()

@@ -119,6 +119,8 @@ data class RunEntity(
     val updated: Int = 0,
     val deleted: Int = 0,
     val conflicts: Int = 0,
+    /** Whether the user was told about the problem of this run. */
+    val told: Boolean = false,
 )
 
 enum class ChangeKind { Created, Updated, Deleted, Conflict }

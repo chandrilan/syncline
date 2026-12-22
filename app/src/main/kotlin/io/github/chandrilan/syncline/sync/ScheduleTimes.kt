@@ -10,6 +10,10 @@ object ScheduleTimes {
     /** Android does not start anything more often. */
     const val MINIMUM_INTERVAL_MINUTES = 15
 
+    /** Whether the time of [schedule] has passed without a run, for example while the phone was off or asleep. */
+    fun isOverdue(schedule: ScheduleEntity, now: Instant): Boolean =
+        schedule.enabled && schedule.nextAt != null && schedule.nextAt <= now.toEpochMilli()
+
     /**
      * The next time after [now]. An interval keeps its rhythm from [ScheduleEntity.nextAt], so late starts
      * do not add up. A time of day that a clock change skips is moved forward by the skipped time.

@@ -11,6 +11,10 @@ import io.github.chandrilan.syncline.data.Trigger
 import io.github.chandrilan.syncline.sync.Safety
 import io.github.chandrilan.syncline.sync.SyncRunner
 import io.github.chandrilan.syncline.sync.approvalKey
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -97,6 +101,32 @@ class SyncRunnerTest {
         // What was deleted is still there.
         val backups = File(phone.remote, ".syncline-backup").walk().filter { it.isFile }.map { it.name }.toSet()
         assertEquals((0 until 5).map { "file $it" }.toSet(), backups)
+    }
+
+    /** A run that wrongly counts as running would block every start by hand. */
+    @Test
+    fun aRunThatIsStoppedAtAnyMomentIsNotLeftRunning() = runBlocking {
+        approve()
+        for (i in 0 until 25) {
+            File(phone.local, "file 0").writeText("version ${"x".repeat(i)}")
+            val id = database.runs().add(RunEntity(taskId = taskId, trigger = Trigger.Manual, state = RunState.Waiting, startedAt = 0))
+            val job = launch(Dispatchers.Default) { runner.execute(id) }
+            delay(i * 20L)
+            job.cancelAndJoin()
+            assertTrue("after ${i * 20} ms", database.runs().get(id)!!.state != RunState.Running)
+        }
+    }
+
+    /** Android starts work again as soon as its conditions are back, even if rclone is still tidying up. */
+    @Test
+    fun aRunStartedAgainWhileItStopsIsNotLost() = runBlocking {
+        approve()
+        val id = database.runs().add(RunEntity(taskId = taskId, trigger = Trigger.Schedule, state = RunState.Waiting, startedAt = 0))
+        val first = launch(Dispatchers.Default) { runner.execute(id) }
+        while (database.runs().get(id)!!.state == RunState.Waiting) delay(1)
+        first.cancel()
+        runner.execute(id)
+        assertEquals(RunState.Succeeded, database.runs().get(id)!!.state)
     }
 
     @Test

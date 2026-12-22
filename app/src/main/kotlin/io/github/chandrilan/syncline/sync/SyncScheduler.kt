@@ -37,13 +37,15 @@ class SyncScheduler(
     private val database: SyncDatabase,
     private val runner: SyncRunner,
     private val notifications: Notifications,
+    /** The text of rclone.conf. */
+    private val configuration: () -> String,
 ) {
     private val work get() = WorkManager.getInstance(context)
     private val lock = Mutex()
 
     /**
      * Stores a new run and asks Android to carry it out. A run of the task that still waits counts as this
-     * one, so a task that is offline for a week does not pile up runs.
+     * one if it does not wait for more, so a task that is offline for a week does not pile up runs.
      *
      * @return the id of the run
      */
@@ -52,21 +54,14 @@ class SyncScheduler(
     ): Long = lock.withLock {
         runner.recover()
         val task = requireNotNull(database.tasks().get(taskId)) { "unknown task $taskId" }
-        val latest = database.runs().latest(taskId)
-        if (latest != null && latest.preview == preview) {
-            when {
-                latest.state == RunState.Running && trigger == Trigger.Manual -> return@withLock latest.id
-                latest.state != RunState.Waiting -> Unit
-                // The user does not want to wait for whatever the waiting run waits for.
-                trigger == Trigger.Manual -> drop(latest)
-                isPlanned(latest) -> return@withLock latest.id
-                else -> drop(latest)
-            }
-        }
         val run = RunEntity(
             taskId = taskId, trigger = trigger, preview = preview, setup = task.approvalKey().takeIf { preview },
             wifiOnly = wifiOnly, chargingOnly = chargingOnly, state = RunState.Waiting, startedAt = System.currentTimeMillis(),
         )
+        val planned = planned(taskId)
+        val plan = Overlap.of(run, database.runs().unfinished(taskId), planned)
+        for (old in plan.drop) drop(old)
+        plan.use?.let { return@withLock it.id }
         val stored = run.copy(id = database.runs().add(run))
         if (trigger != Trigger.Manual || !transfer(stored)) enqueue(stored, Duration.ZERO)
         stored.id
@@ -76,26 +71,37 @@ class SyncScheduler(
     suspend fun perform(runId: Long) {
         val result = runner.execute(runId) ?: return
         val retryIn = result.retryIn
-        if (retryIn != null) enqueue(result.run, retryIn) else notifications.report(result.task, result.run)
+        if (retryIn != null) {
+            // Not if the user stopped it in the meantime.
+            lock.withLock { if (database.runs().get(runId)?.state == RunState.Waiting) enqueue(result.run, retryIn) }
+            return
+        }
+        val news = Policy.isProblem(result.run) && Policy.isNews(result.run, database.runs().lastNews(result.task.id, runId))
+        if (news) database.runs().setTold(runId)
+        notifications.report(result.task, result.run, news)
     }
 
     /** Stops the running run of the task and forgets the waiting ones. */
-    suspend fun stop(taskId: Long) {
-        work.cancelUniqueWork(taskName(taskId)).result.get()
-        val latest = database.runs().latest(taskId) ?: return
-        jobs()?.cancel(latest.id.toInt())
-        if (latest.state == RunState.Waiting) drop(latest)
+    suspend fun stop(taskId: Long) = lock.withLock {
+        work.cancelAllWorkByTag(taskTag(taskId)).result.get()
+        for (run in database.runs().unfinished(taskId)) {
+            jobs()?.cancel(run.id.toInt())
+            if (run.state == RunState.Waiting) database.runs().update(run.copy(state = RunState.Interrupted, finishedAt = System.currentTimeMillis()))
+        }
     }
 
     private suspend fun drop(run: RunEntity) {
-        work.cancelUniqueWork(taskName(run.taskId)).result.get()
+        work.cancelUniqueWork(runName(run.id)).result.get()
         jobs()?.cancel(run.id.toInt())
         database.runs().update(run.copy(state = RunState.Interrupted, finishedAt = System.currentTimeMillis()))
     }
 
-    private suspend fun isPlanned(run: RunEntity): Boolean =
-        jobs()?.getPendingJob(run.id.toInt()) != null ||
-            work.getWorkInfosByTagFlow(runTag(run.id)).first().any { !it.state.isFinished }
+    /** The runs of the task that Android will start, or start again. */
+    private suspend fun planned(taskId: Long): Set<Long> {
+        val works = work.getWorkInfosByTagFlow(taskTag(taskId)).first().filter { !it.state.isFinished }
+        return works.flatMap { it.tags }.mapNotNull { it.removePrefix(RUN_NAME).toLongOrNull() }.toSet() +
+            jobs()?.allPendingJobs.orEmpty().map { it.id.toLong() }
+    }
 
     private fun enqueue(run: RunEntity, delay: Duration) {
         val constraints = Constraints.Builder()
@@ -105,12 +111,13 @@ class SyncScheduler(
             .build()
         val request = OneTimeWorkRequestBuilder<SyncWorker>()
             .setInputData(workDataOf(SyncWorker.RUN to run.id))
-            .addTag(runTag(run.id))
+            .addTag(runName(run.id))
+            .addTag(taskTag(run.taskId))
             .setConstraints(constraints)
             .setInitialDelay(delay.inWholeMilliseconds, TimeUnit.MILLISECONDS)
             .build()
         // Appended, because the run that asks for its own retry is still at work.
-        work.enqueueUniqueWork(taskName(run.taskId), ExistingWorkPolicy.APPEND_OR_REPLACE, request).result.get()
+        work.enqueueUniqueWork(runName(run.id), ExistingWorkPolicy.APPEND_OR_REPLACE, request).result.get()
     }
 
     /** Their own namespace, or their ids could clash with those of WorkManager. */
@@ -158,14 +165,21 @@ class SyncScheduler(
     suspend fun due(scheduleId: Long) {
         val schedule = database.schedules().get(scheduleId) ?: return
         if (!schedule.enabled) return
-        request(schedule.taskId, Trigger.Schedule, wifiOnly = schedule.wifiOnly, chargingOnly = schedule.chargingOnly)
+        start(schedule)
         // Appended, because the work that calls this has the same name.
         plan(schedule, ExistingWorkPolicy.APPEND_OR_REPLACE)
     }
 
+    private suspend fun start(schedule: ScheduleEntity) =
+        request(schedule.taskId, Trigger.Schedule, wifiOnly = schedule.wifiOnly, chargingOnly = schedule.chargingOnly)
+
     /** After the clock or the time zone changed. */
     suspend fun planAgain() {
-        for (schedule in database.schedules().all()) plan(schedule.copy(nextAt = null), ExistingWorkPolicy.REPLACE)
+        for (schedule in database.schedules().all()) {
+            // Planning anew forgets a start that Android still owes, as after a night switched off.
+            if (ScheduleTimes.isOverdue(schedule, Instant.now())) start(schedule)
+            plan(schedule, ExistingWorkPolicy.REPLACE)
+        }
     }
 
     private suspend fun plan(schedule: ScheduleEntity, policy: ExistingWorkPolicy) {
@@ -210,7 +224,8 @@ class SyncScheduler(
     suspend fun changed(taskId: Long) {
         val task = database.tasks().get(taskId) ?: return
         if (!task.watch) return
-        // Watch again first, so that nothing slips through while this change is handled.
+        // Android watches again once this work has ended. The run lists the folder later than that, so it sees
+        // what appears in between.
         watch(task, ExistingWorkPolicy.APPEND_OR_REPLACE)
         request(taskId, Trigger.NewFiles, wifiOnly = task.watchWifiOnly, chargingOnly = task.watchChargingOnly)
     }
@@ -220,7 +235,7 @@ class SyncScheduler(
     /** Adds a task with the safety net that it needs. */
     suspend fun add(task: TaskEntity): Long {
         val id = database.tasks().add(task)
-        val safe = Safety.withBackups(task.copy(id = id), key = id.toString())
+        val safe = Safety.withBackups(task.copy(id = id), key = id.toString(), inShares = Safety.hasShares(configuration(), task.remote))
         database.tasks().update(safe)
         watch(safe)
         return id
@@ -260,12 +275,15 @@ class SyncScheduler(
         for (task in database.tasks().all().filter { it.watch }) watch(task, ExistingWorkPolicy.KEEP)
     }
 
-    private fun taskName(id: Long) = "task-$id"
-    private fun runTag(id: Long) = "run-$id"
+    private fun taskTag(id: Long) = "task-$id"
+
+    /** Every run on its own, or one that waits for the charger would hold up all that come after it. */
+    private fun runName(id: Long) = "$RUN_NAME$id"
     private fun scheduleName(id: Long) = "schedule-$id"
     private fun watchName(id: Long) = "watch-$id"
 
     private companion object {
+        const val RUN_NAME = "run-"
         const val WATCH_DELAY_SECONDS = 30L
         const val WATCH_MAX_DELAY_MINUTES = 5L
     }

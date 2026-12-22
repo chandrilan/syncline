@@ -4,6 +4,8 @@ import io.github.chandrilan.syncline.data.ScheduleEntity
 import io.github.chandrilan.syncline.data.ScheduleKind
 import io.github.chandrilan.syncline.sync.ScheduleTimes
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.Instant
 import java.time.ZoneId
@@ -50,6 +52,15 @@ class ScheduleTimesTest {
         val late = ScheduleTimes.next(hourly.copy(nextAt = 7 * HOUR + 5), now, berlin)
         assertEquals(Instant.ofEpochMilli(10 * HOUR + 5), late)
         assertEquals(now.plusMillis(HOUR), ScheduleTimes.next(hourly.copy(nextAt = 99 * HOUR), now, berlin))
+    }
+
+    @Test
+    fun aStartThatAndroidStillOwesIsNoticed() {
+        val now = Instant.ofEpochMilli(10 * HOUR)
+        assertTrue(ScheduleTimes.isOverdue(daily(2, 0).copy(nextAt = 9 * HOUR), now))
+        assertFalse(ScheduleTimes.isOverdue(daily(2, 0).copy(nextAt = 11 * HOUR), now))
+        assertFalse(ScheduleTimes.isOverdue(daily(2, 0), now))
+        assertFalse(ScheduleTimes.isOverdue(daily(2, 0).copy(nextAt = 9 * HOUR, enabled = false), now))
     }
 
     private companion object {

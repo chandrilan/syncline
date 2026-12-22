@@ -6,6 +6,7 @@ import io.github.chandrilan.syncline.data.RunState
 import io.github.chandrilan.syncline.data.SyncDatabase
 import io.github.chandrilan.syncline.data.TaskEntity
 import io.github.chandrilan.syncline.data.Trigger
+import io.github.chandrilan.syncline.engine.Problem
 import io.github.chandrilan.syncline.engine.SyncEngine
 import io.github.chandrilan.syncline.engine.SyncOutcome
 import io.github.chandrilan.syncline.engine.rclone.RcloneStats
@@ -13,12 +14,14 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Carries out one stored run: asks the rules, runs the engine and writes state, progress and history to the
@@ -47,51 +50,57 @@ class SyncRunner(
     /** @return null if there is nothing to do, because the run is over or gone */
     suspend fun execute(runId: Long): Result? {
         recover()
-        // Android may start the same work twice in a row, never let both run it.
-        if (!running.add(runId)) return null
+        // Android may start the work again while rclone still tidies up after a stop. Giving up here would lose the run.
+        while (!running.add(runId)) delay(500.milliseconds)
         try {
-            var run = database.runs().get(runId) ?: return null
-            if (run.state != RunState.Waiting && run.state != RunState.Interrupted) return null
-            val task = database.tasks().get(run.taskId) ?: return null
-            run = run.copy(state = RunState.Running, finishedAt = null, reason = null, message = null, bytes = 0, transfers = 0)
-            database.runs().update(run)
-
-            val refused = when {
-                task.loginRejected && run.trigger != Trigger.Manual -> Reason.LoginRejected
-                !run.preview && task.needsPreview() -> Reason.NeedsPreview
-                else -> null
+            return carryOut(runId)
+        } catch (e: CancellationException) {
+            // Whenever it comes: a run that still counts as running would block those started by hand.
+            withContext(NonCancellable) {
+                val run = database.runs().get(runId)
+                if (run?.state == RunState.Running) database.runs().update(run.copy(state = RunState.Interrupted, finishedAt = now()))
             }
-            var done = if (refused != null) {
-                run.copy(state = RunState.Blocked, finishedAt = now(), reason = refused)
-            } else {
-                carryOut(task, run)
-            }
-            val retryIn = if (refused == null) Policy.retryIn(done) else null
-            if (retryIn != null) done = done.copy(state = RunState.Waiting, finishedAt = null, attempt = run.attempt + 1)
-            database.runs().update(done)
-            database.runs().prune(task.id, HISTORY)
-            return Result(task, done, retryIn)
+            throw e
         } finally {
             running.remove(runId)
         }
     }
 
-    private suspend fun carryOut(task: TaskEntity, run: RunEntity): RunEntity {
-        val outcome: SyncOutcome
-        try {
-            outcome = withProgress(run.id) { report ->
-                val syncTask = task.toSyncTask()
-                if (run.preview) engine.preview(syncTask, task.options()) else engine.sync(syncTask, task.options(), report)
-            }
-        } catch (e: CancellationException) {
-            withContext(NonCancellable) {
-                val latest = database.runs().get(run.id)
-                if (latest != null) database.runs().update(latest.copy(state = RunState.Interrupted, finishedAt = now()))
-            }
-            throw e
-        } catch (e: IllegalArgumentException) {
-            return run.copy(state = RunState.Failed, finishedAt = now(), reason = Reason.Other, message = e.message)
+    private suspend fun carryOut(runId: Long): Result? {
+        var run = database.runs().get(runId) ?: return null
+        if (run.state != RunState.Waiting && run.state != RunState.Interrupted) return null
+        val task = database.tasks().get(run.taskId) ?: return null
+        run = run.copy(state = RunState.Running, finishedAt = null, reason = null, message = null, bytes = 0, transfers = 0)
+        database.runs().update(run)
+
+        val refused = when {
+            task.loginRejected && run.trigger != Trigger.Manual -> Reason.LoginRejected
+            !run.preview && task.needsPreview() -> Reason.NeedsPreview
+            else -> null
         }
+        val outcome = if (refused == null) sync(task, run) else null
+        // What has happened is written down, even if the run is stopped right now.
+        return withContext(NonCancellable) {
+            var done = if (outcome == null) run.copy(state = RunState.Blocked, finishedAt = now(), reason = refused) else outcome.store(task, run)
+            val retryIn = if (refused == null) Policy.retryIn(done) else null
+            if (retryIn != null) done = done.copy(state = RunState.Waiting, finishedAt = null, attempt = Policy.attemptsAfter(done))
+            database.runs().update(done)
+            database.runs().prune(task.id, HISTORY)
+            Result(task, done, retryIn)
+        }
+    }
+
+    private suspend fun sync(task: TaskEntity, run: RunEntity): SyncOutcome = withProgress(run.id) { report ->
+        try {
+            val syncTask = task.toSyncTask()
+            if (run.preview) engine.preview(syncTask, task.options()) else engine.sync(syncTask, task.options(), report)
+        } catch (e: IllegalArgumentException) {
+            SyncOutcome.Failed(Problem.Other(e.message ?: "invalid task"))
+        }
+    }
+
+    private suspend fun SyncOutcome.store(task: TaskEntity, run: RunEntity): RunEntity {
+        val outcome = this
         database.runs().addChanges(outcome.changeRows(run.id))
         // Read again for the progress that was stored in between.
         val done = (database.runs().get(run.id) ?: run).finished(outcome, now())

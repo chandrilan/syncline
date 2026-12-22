@@ -10,7 +10,7 @@
     <string name="sync_done">%1$s: synchronisiert</string>
     <string name="sync_counts">Neu: %1$d · Geändert: %2$d · Gelöscht: %3$d</string>
     <string name="reason_already_running">Ein anderer Sync nutzt diesen Ordner.</string>
-    <string name="reason_locked">Ein früherer Sync wurde unterbrochen. Gleich geht es weiter.</string>
+    <string name="reason_locked">Ein früherer Sync blockiert den Ordner noch.</string>
     <string name="reason_no_storage_access">Erlaube den Zugriff auf alle Dateien.</string>
     <string name="reason_folder_missing">Ein Ordner fehlt.</string>
     <string name="reason_not_a_folder">Der gewählte Pfad ist kein Ordner.</string>
