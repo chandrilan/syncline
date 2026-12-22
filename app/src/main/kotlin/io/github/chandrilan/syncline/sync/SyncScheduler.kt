@@ -7,11 +7,13 @@ import android.content.Context
 import android.os.Build
 import android.os.PersistableBundle
 import android.provider.MediaStore
+import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
+import androidx.work.WorkRequest
 import androidx.work.workDataOf
 import io.github.chandrilan.syncline.data.RunEntity
 import io.github.chandrilan.syncline.data.RunState
@@ -122,6 +124,9 @@ class SyncScheduler(
             .addTag(taskTag(run.taskId))
             .setConstraints(constraints)
             .setInitialDelay(delay.inWholeMilliseconds, TimeUnit.MILLISECONDS)
+            // For runs that Android stops. By default the pause doubles every time, up to five hours, so a Wi-Fi that
+            // comes and goes would hold up a run long after it is stable again.
+            .setBackoffCriteria(BackoffPolicy.LINEAR, WorkRequest.MIN_BACKOFF_MILLIS, TimeUnit.MILLISECONDS)
             .build()
         // Appended, because the run that asks for its own retry is still at work.
         work.enqueueUniqueWork(runName(run.id), ExistingWorkPolicy.APPEND_OR_REPLACE, request).result.get()

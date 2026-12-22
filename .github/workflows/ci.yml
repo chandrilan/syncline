@@ -11,7 +11,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # The virtual phones need an hour. A new push waits for them, and of several that wait only the latest runs.
+  cancel-in-progress: false
 
 jobs:
   check:
