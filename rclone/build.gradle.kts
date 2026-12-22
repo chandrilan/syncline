@@ -59,6 +59,12 @@ abstract class BuildRclone @Inject constructor(private val exec: ExecOperations)
      * @return a go.mod that uses the copy
      */
     private fun patchedModule(): File {
+        // "go list" names no folder for a module that was never downloaded.
+        exec.exec {
+            workingDir(moduleDir)
+            environment("GOTOOLCHAIN", "local")
+            commandLine("go", "mod", "download", "github.com/rclone/rclone")
+        }
         val found = ByteArrayOutputStream()
         exec.exec {
             workingDir(moduleDir)
