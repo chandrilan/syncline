@@ -28,7 +28,7 @@ class ReportTest {
         ),
     )
 
-    private fun report(task: TaskEntity, files: List<String>, log: List<RunLogs.Line>, message: String? = null, command: String? = null, events: List<EventEntity> = emptyList()) = Report(
+    private fun report(task: TaskEntity, files: List<String>, log: List<RunLogs.Line>, message: String? = null, command: String? = null, events: List<EventEntity> = emptyList(), selfTest: List<Pair<String, String>> = emptyList()) = Report(
         facts = listOf("App" to "0.5.0"), storages = listOf(storage),
         tasks = listOf(
             Report.Task(
@@ -36,7 +36,7 @@ class ReportTest {
                 listOf(Report.Run(RunEntity(1, 1, Trigger.Manual, state = RunState.Failed, startedAt = 0, message = message), files, log)), events,
             ),
         ),
-        now = Instant.ofEpochSecond(1_797_928_080), zone = ZoneOffset.UTC,
+        now = Instant.ofEpochSecond(1_797_928_080), zone = ZoneOffset.UTC, selfTest = selfTest,
     ).text()
 
     private val task = TaskEntity(1, "Arztbriefe", "/storage/emulated/0/Documents/Krankenkasse", "familie", "Privat/Krankenkasse", Direction.TwoWay, filters = "- Scheidung/**\n- *.tmp")
@@ -71,6 +71,13 @@ class ReportTest {
         val text = report(task, emptyList(), emptyList(), events = listOf(event, EventEntity(taskId = 1, kind = EventKind.Start, at = 0, dueAt = 0, cause = Cause.Battery)))
         assertTrue("0 of 1 starts in time, 1 comparisons" in text && "1 of 9 files differ" in text && "Battery" in text, text)
         assertFalse("Lohn" in text || "Januar" in text, text)
+    }
+
+    @Test
+    fun `the self-test keeps its results but no names`() {
+        val text = report(task, emptyList(), emptyList(), selfTest = listOf("Interruption on volume 1: Failed" to "mkdir: dial tcp wolke.mustermann.example: Geheimnis"))
+        assertTrue("Interruption on volume 1: Failed, mkdir" in text, text)
+        assertFalse("mustermann" in text || "Geheimnis" in text, text)
     }
 
     @Test

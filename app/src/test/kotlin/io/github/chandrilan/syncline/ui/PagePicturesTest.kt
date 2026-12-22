@@ -45,8 +45,13 @@ import io.github.chandrilan.syncline.ui.storage.StoragesScreen
 import io.github.chandrilan.syncline.data.Cause
 import io.github.chandrilan.syncline.data.EventEntity
 import io.github.chandrilan.syncline.data.EventKind
+import io.github.chandrilan.syncline.engine.SelfTest
+import io.github.chandrilan.syncline.engine.SelfTest.Verdict
+import io.github.chandrilan.syncline.selftest.SelfTestReport
 import io.github.chandrilan.syncline.state.Reliability
 import io.github.chandrilan.syncline.ui.more.ReliabilityScreen
+import io.github.chandrilan.syncline.ui.more.SelfTestScreen
+import io.github.chandrilan.syncline.ui.more.TestableStorage
 import org.junit.Test
 import java.nio.file.Paths
 import java.time.Instant
@@ -139,6 +144,21 @@ class PagePicturesTest : Pictures() {
     @Test fun about() = picture("about") { AboutScreen("0.5.0", "rclone v1.76.1", listOf("LICENSE" to "AGPL", "NOTICE" to "…"), {}, {}) }
     @Test fun report() = picture("report") { ReportScreen("Syncline error report\n\nsync-1, TwoWay\n  phone: /storage/emulated/0/folder-1", {}, {}, {}) }
 
+    private val testable = listOf(TestableStorage("cloud", "Meine Nextcloud"))
+    private fun tested(vararg verdicts: Verdict, background: Verdict? = null) = SelfTestReport(
+        NOW - 600_000, "cloud", "", "0123abcd", listOf(SelfTestReport.Volume("/storage/emulated/0", false)),
+        SelfTest.Check.entries.zip(verdicts.toList()) { check, verdict -> SelfTestReport.Result(0, check.name, verdict, "an upload missed a change of the same size".takeIf { verdict == Verdict.Failed }) },
+        done = NOW.takeIf { verdicts.size == SelfTest.Check.entries.size }, background = background?.let { SelfTestReport.Background(NOW, NOW, it) },
+    )
+
+    @Test fun selfTestNew() = picture("self-test-new") { SelfTestScreen(null, testable, true, true, {}, {}, {}, {}, {}) }
+    @Test fun selfTestRunning() = picture("self-test-running") { SelfTestScreen(tested(Verdict.Passed, Verdict.Passed), testable, true, false, {}, {}, {}, {}, {}) }
+    @Test fun selfTestPassed() = picture("self-test-passed", Look(dark = true)) {
+        SelfTestScreen(tested(*Array(7) { Verdict.Passed }, background = Verdict.Passed), testable, true, false, {}, {}, {}, {}, {})
+    }
+    @Test fun selfTestFailed() = picture("self-test-failed", Look(size = "h1100dp")) {
+        SelfTestScreen(tested(Verdict.Passed, Verdict.Passed, Verdict.Failed, *Array(4) { Verdict.Passed }, background = Verdict.Passed), testable, true, false, {}, {}, {}, {}, {})
+    }
     @Test fun reliability() = picture("reliability", Look(size = "h1300dp")) {
         val hour = 3_600_000L
         val events = listOf(
@@ -146,11 +166,11 @@ class PagePicturesTest : Pictures() {
             EventEntity(3, 2, EventKind.Start, NOW - 3 * hour, NOW - 3 * hour), EventEntity(4, 1, EventKind.Comparison, NOW - 2 * hour, files = 842),
             EventEntity(5, 1, EventKind.Wait, NOW - 60 * hour, NOW - 110 * hour, Cause.Conditions),
         )
-        ReliabilityScreen(Reliability.of(events, NOW), Examples.safe.map { it.task }, true, {}, {}, {})
+        ReliabilityScreen(Reliability.of(events, NOW), Examples.safe.map { it.task }, true, {}, {}, {}, {})
     }
     @Test fun reliabilityDiffering() = picture("reliability-differing") {
         val events = listOf(EventEntity(1, 2, EventKind.Comparison, NOW - 7_200_000, files = 842, differing = 2, paths = "Reise/Plan.md\nSteuer.pdf"))
-        ReliabilityScreen(Reliability.of(events, NOW), Examples.safe.map { it.task }, false, {}, {}, {})
+        ReliabilityScreen(Reliability.of(events, NOW), Examples.safe.map { it.task }, false, {}, {}, {}, {})
     }
 
     @Test fun main() = picture("main") { MainScreen(Tab.Folders, {}, {}) { io.github.chandrilan.syncline.ui.home.HomeScreen(Examples.safe, {}, {}, bottomSpace = it) } }

@@ -104,7 +104,7 @@ Du benutzt die App einfach. Prüfen und Protokollieren macht sie selbst.
 
 | | Aufgabe | Was es bedeutet | Wer | Arbeit |
 |:-:|---|---|---|---|
-| ⬜ | Selbsttest in der App | Ein Knopf testet auf deinem Handy mit einem Wegwerf-Ordner alles: Änderungszeiten, SD-Karte, Löschen, Konflikt, Abbruch, Hintergrundlauf. Am Ende steht ein Bericht | Claude | 🟦🟦 |
+| 🔨 | Selbsttest in der App | Ein Knopf testet auf deinem Handy mit einem Wegwerf-Ordner alles: Änderungszeiten, SD-Karte, Löschen, Konflikt, Abbruch, Hintergrundlauf. Am Ende steht ein Bericht. Gebaut, der Ablauf läuft mit echtem rclone und findet absichtlich eingebaute Fehler. Es fehlen die echten Server, das virtuelle und dein Handy | Claude | 🟦🟦 |
 | 🔨 | Selbstüberwachung | Die App vergleicht regelmäßig beide Seiten und meldet verpasste Läufe mit Grund, etwa die Akku-Optimierung. Verglichen werden einmal am Tag nach einem Lauf Namen, Größen und Änderungszeiten, nicht der Inhalt. Zu spät heißt: mehr als eine Stunde. Gebaut und auf dem Rechner getestet. Es fehlt der Versuch auf einem Handy | Claude | 🟦🟦 |
 | ⬜ | Zwei Wochen mit einer Kopie deiner Daten | Einmal auf den Selbsttest tippen, dann normal benutzen | **Du** | rund 5 Minuten |
 | ⬜ | Gefundene Fehler beheben | Jeder bekommt einen automatischen Test | Claude | offen |

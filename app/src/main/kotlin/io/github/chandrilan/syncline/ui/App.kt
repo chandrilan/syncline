@@ -105,8 +105,10 @@ import io.github.chandrilan.syncline.ui.more.PasswordDialog
 import io.github.chandrilan.syncline.ui.more.Permission
 import io.github.chandrilan.syncline.ui.more.ReliabilityScreen
 import io.github.chandrilan.syncline.ui.more.ReportScreen
+import io.github.chandrilan.syncline.ui.more.SelfTestScreen
 import io.github.chandrilan.syncline.ui.more.SettingsAction
 import io.github.chandrilan.syncline.ui.more.SettingsScreen
+import io.github.chandrilan.syncline.ui.more.TestableStorage
 import io.github.chandrilan.syncline.ui.more.WelcomeScreen
 import io.github.chandrilan.syncline.ui.setup.BrowseScreen
 import io.github.chandrilan.syncline.ui.setup.DraftSaver
@@ -254,6 +256,7 @@ private class Pages(
                 entry<Screen.Storage> { StorageDetails(it.name) }
                 entry<Screen.Settings> { SettingsPage() }
                 entry<Screen.About> { AboutPage() }
+                entry<Screen.SelfTest> { SelfTestPage() }
                 entry<Screen.Reliability> { ReliabilityPage() }
                 entry<Screen.Report> { ReportPage(it.task) }
                 entry<Screen.Welcome> {
@@ -673,6 +676,7 @@ private class Pages(
             settings, allowed, version(), app.settings::update, allow,
             onAction = {
                 when (it) {
+                    SettingsAction.SelfTest -> go.open(Screen.SelfTest)
                     SettingsAction.Reliability -> go.open(Screen.Reliability)
                     SettingsAction.Export -> exporting = true
                     SettingsAction.Import -> importing = true
@@ -687,10 +691,23 @@ private class Pages(
     }
 
     @Composable
+    private fun SelfTestPage() {
+        val report by app.selfTests.report.collectAsStateWithLifecycle()
+        val config by app.storages.config.collectAsStateWithLifecycle()
+        val places by produceState(emptyMap<String, String?>(), config) { value = config.storages.associate { it.name to app.selfTests.share(it.name) } }
+        SelfTestScreen(
+            report, config.storages.filter { it.name in places }.map { TestableStorage(it.name, it.title, places[it.name] != null) },
+            Permission.Files in allowed, Permission.Battery !in allowed,
+            onStart = { name -> places[name]?.let { share -> app.background.launch { app.selfTests.start(name, share) } } },
+            onStop = { app.background.launch { app.selfTests.stop() } }, onPermission = allow, onReport = { go.open(Screen.Report()) }, onBack = go::back,
+        )
+    }
+
+    @Composable
     private fun ReliabilityPage() {
         val reliability by remember { app.database.events().observe().map { Reliability.of(it, System.currentTimeMillis()) } }.collectAsStateWithLifecycle(null)
         ReliabilityScreen(
-            reliability, folders.map { it.task }, Permission.Battery !in allowed, allow, { go.open(Screen.Folder(it)) }, go::back,
+            reliability, folders.map { it.task }, Permission.Battery !in allowed, allow, { go.open(Screen.SelfTest) }, { go.open(Screen.Folder(it)) }, go::back,
         )
     }
 

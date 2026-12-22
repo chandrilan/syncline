@@ -21,6 +21,7 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 - Pause a sync, or let one start after another.
 - Live progress in the notification, with a stop button.
 - A widget and a tile for the quick settings.
+- A self-test in the settings. It tries out syncing on your phone and with your storage, using throwaway files only.
 - Syncline checks itself: once a day it compares both sides after a sync, and it tells you when a schedule started late and why.
 
 ### Changed

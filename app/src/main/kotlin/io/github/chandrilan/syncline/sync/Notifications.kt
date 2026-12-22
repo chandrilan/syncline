@@ -115,6 +115,13 @@ class Notifications(private val context: Context, private val tellSuccess: () ->
         builder(DONE, task.id).setContentTitle(title).setContentText(text).setStyle(Notification.BigTextStyle().bigText(text)).setAutoCancel(true).build(),
     )
 
+    /** The self-test is about no task. */
+    fun selfTest(title: String, text: String, ongoing: Boolean): Notification =
+        builder(if (ongoing) PROGRESS else DONE, null).setContentTitle(title).setContentText(text).setOngoing(ongoing).setAutoCancel(!ongoing)
+            .apply { if (ongoing) setProgress(0, 0, true) }.build()
+
+    fun show(id: Int, notification: Notification) = manager.notify(id, notification)
+
     private fun builder(channel: String, task: Long?) = Notification.Builder(context, channel)
         .setSmallIcon(R.drawable.ic_notification)
         .setContentIntent(
@@ -156,6 +163,7 @@ class Notifications(private val context: Context, private val tellSuccess: () ->
 
         /** Above the ids of tasks. */
         private const val NOTES = 1_000_000
+        const val SELF_TEST = 2_000_000
 
         /** Below the ids of tasks, which start at 1. Every run has its own, several may be at work. */
         fun progressId(run: Long): Int = -run.toInt() - 1

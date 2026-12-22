@@ -25,6 +25,8 @@ class Report(
     private val tasks: List<Task>,
     private val now: Instant,
     private val zone: ZoneId = ZoneId.systemDefault(),
+    /** What the latest self-test found: our own words, and a text that is redacted. */
+    private val selfTest: List<Pair<String, String>> = emptyList(),
 ) {
     class Task(val task: TaskEntity, val schedules: List<ScheduleEntity>, val command: String?, val commonState: String?, val runs: List<Run>, val events: List<EventEntity> = emptyList())
 
@@ -42,6 +44,11 @@ class Report(
         for ((name, value) in facts) line("$name: $value")
         storages.forEach(::storage)
         tasks.forEach(::task)
+        if (selfTest.isNotEmpty()) {
+            line()
+            line("Self-test")
+            for ((what, detail) in selfTest) line("  $what" + if (detail.isEmpty()) "" else ", " + redactor.text(detail))
+        }
         return out.toString()
     }
 

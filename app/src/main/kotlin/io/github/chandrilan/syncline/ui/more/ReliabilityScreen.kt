@@ -30,7 +30,7 @@ import io.github.chandrilan.syncline.ui.parts.part
  */
 @Composable
 fun ReliabilityScreen(
-    reliability: Reliability?, tasks: List<TaskEntity>, isRestricted: Boolean, onPermission: (Permission) -> Unit, onFolder: (Long) -> Unit, onBack: () -> Unit,
+    reliability: Reliability?, tasks: List<TaskEntity>, isRestricted: Boolean, onPermission: (Permission) -> Unit, onSelfTest: () -> Unit, onFolder: (Long) -> Unit, onBack: () -> Unit,
 ) {
     val verdict = reliability?.verdict
     val subtitle = when (verdict) {
@@ -50,6 +50,7 @@ fun ReliabilityScreen(
                 Fact(stringResource(R.string.reliability_since), reliability.since?.let { moment(it) } ?: "–")
             }
             if (isRestricted) Item(Icons.Bolt, stringResource(R.string.permission_battery), stringResource(R.string.reliability_battery), turn = true) { onPermission(Permission.Battery) }
+            Item(Icons.Shield, stringResource(R.string.self_test), stringResource(R.string.self_test_text), onClick = onSelfTest)
         }
         part("incidents title") {
             Heading(stringResource(R.string.reliability_incidents))

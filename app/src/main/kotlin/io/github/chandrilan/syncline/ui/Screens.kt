@@ -29,6 +29,7 @@ sealed interface Screen : NavKey {
     @Serializable data class Storage(val name: String) : Screen
     @Serializable data object Settings : Screen
     @Serializable data object About : Screen
+    @Serializable data object SelfTest : Screen
     @Serializable data object Reliability : Screen
     @Serializable data class Report(val task: Long? = null) : Screen
     @Serializable data object Welcome : Screen

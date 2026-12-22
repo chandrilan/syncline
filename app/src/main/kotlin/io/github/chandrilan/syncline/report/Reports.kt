@@ -33,7 +33,7 @@ class Reports(private val app: SynclineApp) {
                 events = database.events().of(task.id),
             )
         }
-        val report = Report(facts(), app.storages.config.value.storages, tasks, now)
+        val report = Report(facts(), app.storages.config.value.storages, tasks, now, selfTest = app.selfTests.report.value?.lines().orEmpty())
         val folder = File(app.cacheDir, "reports").apply { mkdirs() }
         // Only the latest one, they are quickly made again.
         folder.listFiles().orEmpty().forEach { it.delete() }

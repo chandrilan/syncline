@@ -16,6 +16,7 @@ import io.github.chandrilan.syncline.outside.Widget
 import io.github.chandrilan.syncline.rclone.AndroidRclone
 import io.github.chandrilan.syncline.rclone.RunLogs
 import io.github.chandrilan.syncline.report.Reports
+import io.github.chandrilan.syncline.selftest.SelfTests
 import io.github.chandrilan.syncline.state.Overview
 import io.github.chandrilan.syncline.state.SettingsStore
 import io.github.chandrilan.syncline.state.conditions
@@ -55,6 +56,7 @@ class SynclineApp : Application() {
 
     /** Notes how reliable the app is. */
     val watcher: Watcher by lazy { Watcher(database, { phoneState(this) }, { conditions(this).first() }, LateNotes(this, notifications)) }
+    val selfTests: SelfTests by lazy { SelfTests(this, rclone) }
 
     val runLogs: RunLogs by lazy { RunLogs(File(filesDir, "logs")) }
     private val rclone by lazy { AndroidRclone.create(this, config, mapOf("RCLONE_CONFIG_PASS" to vault.password)) }
