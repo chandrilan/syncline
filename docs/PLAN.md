@@ -87,7 +87,7 @@ Reines Kotlin ohne Android. Läuft und testet sich auf jedem Rechner.
 | ⬜ | Konflikte lösen | Beide Fassungen nebeneinander, jede mit einem Tipp zu öffnen, auch in einer anderen App. Du wählst eine oder behältst beide | 🟦🟦 |
 | ⬜ | Fehlerbericht als Datei | Alles zur Fehlersuche in einer Datei, die du vor dem Teilen lesen kannst. Passwörter, Server, Benutzer, Ordner- und Dateinamen sind geschwärzt. Gleiche Namen bekommen denselben Platzhalter, damit man Abläufe nachvollziehen kann. Die App verschickt nie etwas von allein. Tests prüfen, dass nichts durchrutscht | 🟦🟦 |
 | ⬜ | Einstellungen und „Alle Details“ | Probelauf, Neuabgleich, Import und Export. Dazu offen einsehbar: genauer rclone-Befehl, vollständiges Protokoll, letzter gemeinsamer Stand, nächster Start und Grund für jedes Warten. Kopierbar, Zugangsdaten geschwärzt | 🟦🟦 |
-| ⬜ | Umschalten | Neue App ersetzt die alte, alter Code und `safdav` werden gelöscht. Verbindungen bleiben erhalten | 🟦🟦 |
+| ⬜ | Umschalten | Neue App ersetzt die alte, alter Code und `safdav` werden gelöscht. Verbindungen bleiben erhalten. Danach entscheiden, ob der alte Code auch aus der Git-Historie verschwindet | 🟦🟦 |
 
 **Fertig, wenn:** Keine alte Datei ist übrig, du richtest ohne Anleitung einen Sync ein, jede Funktion des Motors ist in der Oberfläche erreichbar, und du findest sie schick.
 
