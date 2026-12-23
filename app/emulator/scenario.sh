@@ -53,6 +53,18 @@ await() {
   done
 }
 
+# Ends the app and rclone like Android does when it needs the memory, and makes sure that they are gone. Up to Android 13
+# "run-as" may not do that, there it takes the root access of the virtual phone.
+kill_app() {
+  pids=$("$adb" shell pidof librclone.so $pkg | tr -d '\r')
+  [ -n "$pids" ] || fail "neither the app nor rclone is running"
+  "$adb" shell run-as $pkg kill -9 $pids 2> /dev/null || "$adb" shell su 0 kill -9 $pids || true
+  sleep 1
+  for pid in $pids; do
+    if "$adb" shell "[ -d /proc/$pid ]"; then fail "process $pid of the app is still there"; fi
+  done
+}
+
 # What Android says about the jobs of the app: what they wait for, how much time they have left.
 why_waiting() {
   "$adb" shell dumpsys jobscheduler $pkg > "$work/jobs.log" || true
@@ -148,7 +160,7 @@ while [ $round -le "${SCENARIO_KILLS:-1}" ]; do
   "$adb" shell input keyevent KEYCODE_HOME
   run=$(app --es cmd run --el id "$task")
   await "^$run Manual Running null [0-9]+ [1-9][0-9]+$" 180 2
-  "$adb" shell run-as $pkg sh -c "'kill -9 \$(pidof librclone.so) \$(pidof $pkg)'" || true
+  kill_app
   started=$(date +%s)
   sleep 3
   if [ -n "${SCENARIO_SHORT:-}" ]; then why_waiting; fi
@@ -194,7 +206,7 @@ say "Kill and restart"
 # Android runs the jobs of an app more rarely the less it is used, so this belongs to every result.
 bucket() { "$adb" shell am get-standby-bucket $pkg | tr -d '\r'; }
 echo "MEASURED standby bucket before the restart: $(bucket)"
-"$adb" shell run-as $pkg sh -c "'kill -9 \$(pidof librclone.so) \$(pidof $pkg)'" || true
+kill_app
 # Like the menu of the phone. "adb reboot" cuts it off instead, see the last step.
 restart
 echo "MEASURED standby bucket after the restart: $(bucket)"
