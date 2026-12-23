@@ -25,6 +25,7 @@ platform vulnerabilities are not supported.
 
 ## Known limits
 
-- The rclone configuration is stored in app-private storage without additional encryption.
+- Version 0.1.x stores the rclone configuration in app-private storage without additional encryption. The rewritten app
+  encrypts it, with a password that is protected by the Android Keystore.
 - The bundled rclone binary is built from source in CI from the version pinned in `rclone/go.mod`
   (for releases of the old app in `legacy/gradle.properties`).

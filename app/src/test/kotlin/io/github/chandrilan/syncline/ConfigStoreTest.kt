@@ -28,12 +28,11 @@ class ConfigStoreTest {
     }
 
     @Test
-    fun `takes over a plain file and encrypts it with the first change`() {
-        File(folder, "rclone.conf").writeText("[nas]\ntype = smb\n")
-        val store = store()
-        store.update { it.with(it["nas"]!!.titled("NAS")) }
-        assertFalse("smb" in File(folder, "rclone.conf").readText())
-        assertEquals("NAS", store().config.value["nas"]!!.title)
+    fun `takes over a plain file and encrypts it at once`() {
+        File(folder, "rclone.conf").writeText("[nas]\ntype = smb\npass = verysecret\n")
+        assertEquals("smb", store().config.value["nas"]!!.type)
+        assertFalse("verysecret" in File(folder, "rclone.conf").readText())
+        assertEquals("verysecret", store().config.value["nas"]!!.options["pass"])
     }
 
     @Test
