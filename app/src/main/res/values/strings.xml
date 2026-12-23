@@ -260,7 +260,7 @@
     <string name="preview_nothing">Both sides are the same already.</string>
     <string name="preview_failed">The preview did not work</string>
     <string name="preview_agree">Agree and start</string>
-    <string name="preview_backups">Old versions are kept in the backup folder.</string>
+    <string name="preview_backups">Old versions are kept in the backup folder for 90 days.</string>
     <string name="preview_no_backups">Overwritten and deleted files are not kept.</string>
     <string name="let_us_go">Start</string>
     <string name="delete_sync">Delete sync</string>
@@ -333,8 +333,8 @@
     <string name="filters_text">“-” leaves out, “+” takes along. The first line that fits counts.</string>
     <string name="filters_wrong">A line starts with “+ ” or “- ”: %1$s</string>
     <string name="keep_backups">Keep deleted and overwritten files</string>
-    <string name="keep_backups_text">In the folder .syncline-backup</string>
-    <string name="keep_backups_two_way">Always on for two-way syncs</string>
+    <string name="keep_backups_text">For 90 days in the folder .syncline-backup</string>
+    <string name="keep_backups_two_way">For 90 days. Always on for two-way syncs</string>
     <string name="follow_up">Start afterwards</string>
     <string name="name">Name</string>
     <string name="next">Next</string>

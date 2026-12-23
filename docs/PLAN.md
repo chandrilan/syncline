@@ -287,6 +287,7 @@ Vollständige Liste mit Nachweisen: [ANDROID-API-MATRIX.md](ANDROID-API-MATRIX.m
 | ✅ | Mindestversion | Android 13 (minSdk 33) |
 | ✅ | Prozessoren | Nur 64 Bit: `arm64-v8a`, dazu `x86_64` für den Emulator |
 | ✅ | Andere Speicher in 1.0 | Formulare für alle mit Zugangsdaten; Browser-Anmeldung ausgegraut |
+| ✅ | Wie lange bleiben Sicherungskopien? | 90 Tage. Danach löscht die App sie nach einem gelungenen Sync. Ordner, die sie nicht selbst angelegt hat, rührt sie nicht an |
 | ✅ | Alte App reparieren? | Nein, sie wird nicht benutzt und ersetzt |
 | ✅ | Tests von Hand | So wenig wie möglich: Selbsttest in der App statt Checkliste |
 

@@ -259,7 +259,7 @@
     <string name="preview_nothing">Beide Seiten sind schon gleich.</string>
     <string name="preview_failed">Die Vorschau hat nicht geklappt</string>
     <string name="preview_agree">Einverstanden, starten</string>
-    <string name="preview_backups">Alte Fassungen werden im Sicherungsordner aufgehoben.</string>
+    <string name="preview_backups">Alte Fassungen werden 90 Tage im Sicherungsordner aufgehoben.</string>
     <string name="preview_no_backups">Überschriebenes und Gelöschtes wird nicht aufgehoben.</string>
     <string name="let_us_go">Los geht’s</string>
     <string name="delete_sync">Sync löschen</string>
@@ -332,8 +332,8 @@
     <string name="filters_text">„-“ lässt aus, „+“ nimmt mit. Die erste passende Zeile gilt.</string>
     <string name="filters_wrong">Eine Zeile beginnt mit „+ “ oder „- “: %1$s</string>
     <string name="keep_backups">Gelöschtes und Überschriebenes aufheben</string>
-    <string name="keep_backups_text">Im Ordner .syncline-backup</string>
-    <string name="keep_backups_two_way">Bei beidseitigen Syncs immer an</string>
+    <string name="keep_backups_text">90 Tage lang im Ordner .syncline-backup</string>
+    <string name="keep_backups_two_way">90 Tage lang. Bei beidseitigen Syncs immer an</string>
     <string name="follow_up">Danach starten</string>
     <string name="name">Name</string>
     <string name="next">Weiter</string>

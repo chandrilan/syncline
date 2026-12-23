@@ -6,6 +6,10 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 
 ## Unreleased
 
+### Changed
+
+- The backup folder no longer grows forever. After a successful sync, Syncline deletes from it what is older than 90 days.
+
 ## 0.5.0 - 2026-12-23
 
 Syncline has been written anew. This is a pre-release: it passes its tests on real servers and virtual phones, but has only

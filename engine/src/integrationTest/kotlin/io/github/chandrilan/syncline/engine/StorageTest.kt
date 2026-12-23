@@ -6,17 +6,20 @@ import io.github.chandrilan.syncline.engine.storage.RcloneConfig
 import io.github.chandrilan.syncline.engine.storage.Storage
 import io.github.chandrilan.syncline.engine.storage.Storages
 import io.github.chandrilan.syncline.engine.storage.Storages.Answer
+import java.nio.file.Path
+import java.nio.file.Paths
+import java.time.LocalDate
+import kotlin.io.path.createDirectories
+import kotlin.io.path.exists
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.name
+import kotlin.io.path.writeText
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import java.nio.file.Path
-import java.nio.file.Paths
-import kotlin.io.path.createDirectories
-import kotlin.io.path.exists
-import kotlin.io.path.writeText
 
 /** Setting up a storage with a real rclone. Needs no server. */
 class StorageTest {
@@ -44,6 +47,20 @@ class StorageTest {
         assertTrue(dir.resolve("files/new/deep").exists())
         assertTrue((storages.space("cloud") as Answer.Ok).value.free!! > 0)
         assertInstanceOf(Answer.Failed::class.java, storages.list(RemoteFolder("cloud", "nothing here")))
+    }
+
+    @Test
+    fun `backups go after 90 days on both sides, and nothing else goes`() = runBlocking {
+        val today = LocalDate.of(2026, 12, 23)
+        val storages = storages("geheim")
+        val names = listOf("2026-09-23_10-00-00", "2026-09-24_10-00-00", "conflict-2026-01-01_10-00-00-123", "2026-01-01", "mine")
+        val (phone, cloud) = listOf(dir.resolve("phone"), dir.resolve("files/b"))
+        for (side in listOf(phone, cloud)) for (name in names) side.resolve("$name/deep").createDirectories().resolve("file").writeText("x")
+        val task = SyncTask(dir.resolve("local"), RemoteFolder("cloud", "data"), SyncMode.TwoWay(phone, RemoteFolder("cloud", "b")))
+        Backups.tidy(task, storages, today)
+        val left = setOf("2026-09-24_10-00-00", "2026-01-01", "mine")
+        for (side in listOf(phone, cloud)) assertEquals(left, side.listDirectoryEntries().map { it.name }.toSet())
+        assertTrue(cloud.resolve("mine/deep/file").exists())
     }
 
     @Test
