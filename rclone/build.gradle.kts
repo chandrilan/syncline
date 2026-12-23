@@ -52,9 +52,14 @@ abstract class BuildRclone @Inject constructor(private val exec: ExecOperations)
     }
 
     /**
-     * rclone 1.76.1 takes the files of a destination folder that it cannot list for missing ones and overwrites
-     * them without a copy in the backup folder. This makes a copy of rclone's source without that error.
-     * Reported as https://github.com/rclone/rclone/issues/10704, remove this once it is fixed there.
+     * Makes a copy of rclone's source without two errors of rclone 1.76.1. Remove each once it is fixed there.
+     *
+     * It takes the files of a destination folder that it cannot list for missing ones and overwrites them without a
+     * copy in the backup folder. Reported as https://github.com/rclone/rclone/issues/10704.
+     *
+     * And it repeats a move on a WebDAV server that answered with an error. Nextcloud sometimes does so although it
+     * moved the file. The second attempt then finds nothing to move, and the new version is not uploaded. A server that
+     * empties the destination first even loses the file.
      *
      * @return a go.mod that uses the copy
      */
@@ -80,12 +85,18 @@ abstract class BuildRclone @Inject constructor(private val exec: ExecOperations)
                 target.outputStream().use { input.copyTo(it) }
             }
         }
-        val march = copy.resolve("fs/march/march.go")
-        var text = march.readText()
+        lateinit var file: File
+        lateinit var text: String
+        fun open(path: String) {
+            file = copy.resolve(path)
+            text = file.readText()
+        }
         fun replace(old: String, new: String) {
-            if (text.split(old).size != 2) throw GradleException("march.go of rclone has changed, check whether the fix is still needed")
+            if (text.split(old).size != 2) throw GradleException("${file.name} of rclone has changed, check whether the fix is still needed")
             text = text.replace(old, new)
         }
+
+        open("fs/march/march.go")
         replace("\t\tdstListCancelled       bool\n", "\t\tdstListCancelled       bool\n\t\tdstListFailed          atomic.Bool\n")
         replace(
             "\t\t\t\tdstListCancelled = true\n\t\t\t}\n",
@@ -98,7 +109,27 @@ abstract class BuildRclone @Inject constructor(private val exec: ExecOperations)
                 "\t\trecurse := m.Callback.SrcOnly(src)\n\t\tif recurse && job.srcDepth > 0 {",
         )
         if ("\t\"sync/atomic\"\n" !in text) replace("\t\"sync\"\n", "\t\"sync\"\n\t\"sync/atomic\"\n")
-        march.writeText(text)
+        file.writeText(text)
+
+        open("backend/webdav/webdav.go")
+        replace(
+            "src.ModTime(ctx).Unix())\n\t}\n\t// Direct the MOVE/COPY to the source server\n" +
+                "\terr = srcFs.pacer.Call(func() (bool, error) {\n" +
+                "\t\tresp, err = srcFs.srv.Call(ctx, &opts)\n\t\treturn srcFs.shouldRetry(ctx, resp, err)\n\t})\n",
+            "src.ModTime(ctx).Unix())\n\t}\n\t// Direct the MOVE/COPY to the source server\n" +
+                "\tfor tries := 1; ; tries++ {\n" +
+                "\t\tretry := false\n" +
+                "\t\terr = srcFs.pacer.CallNoRetry(func() (bool, error) {\n" +
+                "\t\t\tresp, err = srcFs.srv.Call(ctx, &opts)\n\t\t\tretry, err = srcFs.shouldRetry(ctx, resp, err)\n\t\t\treturn retry, err\n\t\t})\n" +
+                "\t\tif err == nil || !retry || tries >= fs.GetConfig(ctx).LowLevelRetries {\n\t\t\tbreak\n\t\t}\n" +
+                "\t\tif method != \"MOVE\" {\n\t\t\tcontinue\n\t\t}\n" +
+                "\t\t// It may have moved in spite of the error. Some servers would now delete it, to make room for a source that is gone.\n" +
+                "\t\tif _, srcErr := srcFs.NewObject(ctx, srcObj.remote); !errors.Is(srcErr, fs.ErrorObjectNotFound) {\n\t\t\tcontinue\n\t\t}\n" +
+                "\t\tmoved, movedErr := f.NewObject(ctx, remote)\n" +
+                "\t\tif movedErr == nil && moved.Size() == src.Size() && moved.ModTime(ctx).Unix() == src.ModTime(ctx).Unix() {\n\t\t\terr = nil\n\t\t}\n" +
+                "\t\tbreak\n\t}\n",
+        )
+        file.writeText(text)
 
         val root = moduleDir.get().asFile
         root.resolve("go.sum").copyTo(temporaryDir.resolve("go.sum"), overwrite = true)

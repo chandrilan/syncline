@@ -5,6 +5,7 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
 /** Passes connections on to a local port until it is told to lose them. */
@@ -25,6 +26,9 @@ class Proxy(private val targetPort: Int) : AutoCloseable {
     @Volatile
     var refused: String? = null
 
+    /** The next move is carried out, but answered with an error. Nextcloud does that sometimes. */
+    val liesAboutMove = AtomicBoolean()
+
     init {
         thread(isDaemon = true) {
             try {
@@ -41,17 +45,25 @@ class Proxy(private val targetPort: Int) : AutoCloseable {
         open += client
         open += target
         if (!connected) return listOf(client, target).forEach { it.close() }
-        pipe(client, target) { data -> refused?.let { it in data.toString(Charsets.ISO_8859_1).substringBefore("\r\n") } != true }
-        pipe(target, client)
+        val lie = AtomicBoolean()
+        pipe(client, target) { data ->
+            val request = data.toString(Charsets.ISO_8859_1).substringBefore("\r\n")
+            if (request.startsWith("MOVE ") && liesAboutMove.compareAndSet(true, false)) lie.set(true)
+            data.takeUnless { refused?.let { it in request } == true }
+        }
+        pipe(target, client) { data ->
+            if (!lie.compareAndSet(true, false)) data
+            else data.toString(Charsets.ISO_8859_1).replaceFirst(Regex("^HTTP/1.1 20\\d [^\r]*"), "HTTP/1.1 500 Internal Server Error").toByteArray(Charsets.ISO_8859_1)
+        }
     }
 
-    private fun pipe(from: Socket, to: Socket, accept: (ByteArray) -> Boolean = { true }) = thread(isDaemon = true) {
+    private fun pipe(from: Socket, to: Socket, change: (ByteArray) -> ByteArray?) = thread(isDaemon = true) {
         try {
             val buffer = ByteArray(64 * 1024)
             while (true) {
                 val size = from.getInputStream().read(buffer)
-                if (size < 0 || !accept(buffer.copyOf(size))) break
-                to.getOutputStream().write(buffer, 0, size)
+                if (size < 0) break
+                to.getOutputStream().write(change(buffer.copyOf(size)) ?: break)
             }
         } catch (_: IOException) {
             // One of the two is gone, so the other one has to go as well.
