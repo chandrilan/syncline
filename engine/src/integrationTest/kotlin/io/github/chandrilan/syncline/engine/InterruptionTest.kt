@@ -8,6 +8,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -166,6 +167,22 @@ class InterruptionTest {
                 world.syncDone(mode)
                 assertEquals("local", world.assertSame()["d/e"])
                 assertTrue("remote" in world.backups())
+            }
+        }
+    }
+
+    /** Found by the preview test: rclone moved the file a second time, failed and left it out. */
+    @Test
+    fun `S9 a move that the server wrongly calls failed is no failure`() {
+        Proxy(8080).use { proxy ->
+            World(url = proxy.nextcloud).use { world ->
+                world.put(Remote, "a" to "old")
+                world.put(Local, "a" to "newer")
+                proxy.liesAboutMove.set(true)
+                world.syncDone(SyncMode.Upload(delete = false, backup = world.twoWay.remoteBackup))
+                assertFalse(proxy.liesAboutMove.get())
+                assertEquals("newer", world.assertSame()["a"])
+                assertTrue("old" in world.backups())
             }
         }
     }
