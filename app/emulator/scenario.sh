@@ -145,6 +145,25 @@ echo "MEASURED finished $(($(date +%s) - started)) s after it was planned for 4 
 same || fail "not equal after the planned run: $(tail -20 "$work/check.log")"
 say "PASSED: a planned run started while nobody looked"
 
+# Some builds of Android lose the job of a planned run. Then only the alarm of the app is left.
+say "Android forgets a planned run"
+make_files forgotten 5
+"$adb" push "$work/forgotten/." $folder > /dev/null
+now=$("$adb" shell date +%H:%M | tr -d '\r')
+minute=$(echo "$now" | awk -F: '{ print ($1 * 60 + $2 + 2) % 1440 }')
+app --es cmd daily --el id "$task" --ei minute "$minute" > /dev/null
+started=$(date +%s)
+"$adb" shell input keyevent KEYCODE_HOME
+kill_app
+"$adb" shell cmd jobscheduler cancel $pkg
+if "$adb" shell dumpsys jobscheduler $pkg | grep -E "^ *JOB .*$pkg"; then fail "Android still knows jobs of the app, so this proves nothing"; fi
+"$adb" logcat -c
+await_files 1200 "Schedule Succeeded"
+"$adb" logcat -d | grep -m1 "Start proc.*GuardReceiver" || fail "something else than the alarm woke the app, so this proves nothing"
+echo "MEASURED finished $(($(date +%s) - started)) s after it was planned for 2 minutes later"
+same || fail "not equal after the forgotten run: $(tail -20 "$work/check.log")"
+say "PASSED: a forgotten run was made up for"
+
 say "The self-test of the app"
 "$adb" shell am start -W -n $pkg/io.github.chandrilan.syncline.MainActivity > /dev/null
 app --es cmd selftest --es remote nextcloud > /dev/null
@@ -246,8 +265,8 @@ stops=$("$adb" logcat -d | grep -c "WM-SystemJobService: onStopJob" || true)
 echo "MEASURED $((files * 2)) files finished in $(($(date +%s) - started)) s after the restart, rclone used up to $peak KB, Android stopped a job $stops times"
 await "Schedule Succeeded" 120
 count=$(cloud lsf -R --files-only "nextcloud:$remote" | wc -l)
-# 20 old, 5 unseen, 300 for each time the app was killed, the new ones from each side, one deleted on each side.
-expected=$((23 + 300 * ${SCENARIO_KILLS:-1} + 2 * files))
+# 20 old, 5 unseen, 5 forgotten, 300 for each time the app was killed, the new ones from each side, one deleted on each side.
+expected=$((28 + 300 * ${SCENARIO_KILLS:-1} + 2 * files))
 [ "$count" -eq "$expected" ] || fail "$count files instead of $expected"
 say "PASSED: a killed run was made up for after a restart"
 "$adb" shell 'find /sdcard/.syncline-backup -name old-2.bin' | grep -q old-2 || fail "deleted on the server, but no copy kept on the phone"
