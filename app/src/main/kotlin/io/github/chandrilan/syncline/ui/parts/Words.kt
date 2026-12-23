@@ -85,11 +85,11 @@ private fun progressText(run: RunEntity, long: Boolean) = when {
     run.totalTransfers == 0L -> stringResource(R.string.status_starting)
     long -> pluralStringResource(R.plurals.status_running_bytes, run.totalTransfers.toInt(), run.transfers, run.totalTransfers, size(run.bytes), size(run.totalBytes))
     run.totalBytes > 0 -> stringResource(R.string.bytes_of, size(run.bytes), size(run.totalBytes))
-    else -> pluralStringResource(R.plurals.status_running, run.totalTransfers.toInt(), run.transfers, run.totalTransfers)
+    else -> filesText(run)
 }
 
-/** Null while rclone still compares both sides. */
-fun progress(run: RunEntity): Float? = if (run.totalBytes <= 0) null else (run.bytes.toFloat() / run.totalBytes).coerceIn(0f, 1f)
+@Composable
+fun filesText(run: RunEntity): String = pluralStringResource(R.plurals.status_running, run.totalTransfers.toInt(), run.transfers, run.totalTransfers)
 
 @StringRes
 fun waitText(reason: WaitReason): Int = when (reason) {

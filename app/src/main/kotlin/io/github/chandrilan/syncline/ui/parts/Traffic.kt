@@ -27,17 +27,17 @@ import androidx.compose.ui.unit.dp
 import io.github.chandrilan.syncline.R
 import io.github.chandrilan.syncline.data.Direction
 import io.github.chandrilan.syncline.engine.Side
-import io.github.chandrilan.syncline.engine.rclone.RcloneStats
+import io.github.chandrilan.syncline.engine.SyncProgress
 import io.github.chandrilan.syncline.ui.theme.LocalMotion
 
 /** Where files go right now. Before the first one is on its way: wherever they may go. */
-fun targets(direction: Direction, live: RcloneStats?): Set<Side> {
+fun targets(direction: Direction, live: SyncProgress?): Set<Side> {
     val usual = when (direction) {
         Direction.Upload -> setOf(Side.Remote)
         Direction.Download -> setOf(Side.Local)
         Direction.TwoWay -> setOf(Side.Local, Side.Remote)
     }
-    return live?.transferring.orEmpty().mapNotNullTo(mutableSetOf()) { it.to }.ifEmpty { usual }
+    return live?.to?.let(::setOf) ?: usual
 }
 
 /** The phone on the left, the cloud on the right and between them what flows. */
@@ -64,8 +64,8 @@ fun Traffic(targets: Set<Side>, color: Color, modifier: Modifier = Modifier) {
 
 /** "about 6 min. left", or null if rclone cannot tell. */
 @Composable
-fun timeLeft(live: RcloneStats?): String? {
-    val seconds = live?.eta?.toLong() ?: return null
+fun timeLeft(live: SyncProgress?): String? {
+    val seconds = live?.secondsLeft?.toLong() ?: return null
     val minutes = ((seconds + 59) / 60).toInt()
     return when {
         seconds < 45 -> stringResource(R.string.left_moment)

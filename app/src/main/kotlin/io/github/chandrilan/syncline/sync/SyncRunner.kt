@@ -10,8 +10,8 @@ import io.github.chandrilan.syncline.engine.Comparison
 import io.github.chandrilan.syncline.engine.Problem
 import io.github.chandrilan.syncline.engine.SyncEngine
 import io.github.chandrilan.syncline.engine.SyncOutcome
+import io.github.chandrilan.syncline.engine.SyncProgress
 import io.github.chandrilan.syncline.engine.SyncReport
-import io.github.chandrilan.syncline.engine.rclone.RcloneStats
 import io.github.chandrilan.syncline.rclone.RunLogs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -46,10 +46,10 @@ class SyncRunner(
     private val recovery = Mutex()
     private var recovered = false
 
-    private val moving = MutableStateFlow<Map<Long, RcloneStats>>(emptyMap())
+    private val moving = MutableStateFlow<Map<Long, SyncProgress>>(emptyMap())
 
     /** What the runs at work are doing right now, by their ids. Too much and too short-lived for the database. */
-    val live: StateFlow<Map<Long, RcloneStats>> get() = moving
+    val live: StateFlow<Map<Long, SyncProgress>> get() = moving
 
     /** @param run the run as it ended up, @param retryIn when to carry it out again */
     data class Result(val task: TaskEntity, val run: RunEntity, val retryIn: Duration?)
@@ -88,7 +88,7 @@ class SyncRunner(
         var run = database.runs().get(runId) ?: return null
         if (run.state != RunState.Waiting && run.state != RunState.Interrupted) return null
         val task = database.tasks().get(run.taskId) ?: return null
-        run = run.copy(state = RunState.Running, finishedAt = null, reason = null, message = null, bytes = 0, transfers = 0)
+        run = run.copy(state = RunState.Running, finishedAt = null, reason = null, message = null, bytes = 0, totalBytes = 0, transfers = 0, totalTransfers = 0)
         database.runs().update(run)
 
         val refused = when {
@@ -173,10 +173,10 @@ class SyncRunner(
     }
 
     /** Runs [block] and stores the progress that it reports from a background thread. */
-    private suspend fun <T> withProgress(runId: Long, block: suspend ((RcloneStats) -> Unit) -> T): T = coroutineScope {
-        val stats = Channel<RcloneStats>(Channel.CONFLATED)
+    private suspend fun <T> withProgress(runId: Long, block: suspend ((SyncProgress) -> Unit) -> T): T = coroutineScope {
+        val stats = Channel<SyncProgress>(Channel.CONFLATED)
         val writer = launch {
-            for (s in stats) database.runs().progress(runId, s.bytes, s.totalBytes, s.transfers, s.totalTransfers)
+            for (s in stats) database.runs().progress(runId, s.bytes, s.totalBytes, s.files, s.totalFiles)
         }
         try {
             block {

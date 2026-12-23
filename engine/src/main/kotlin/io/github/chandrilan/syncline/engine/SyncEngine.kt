@@ -3,7 +3,6 @@ package io.github.chandrilan.syncline.engine
 import io.github.chandrilan.syncline.engine.SyncState.Baseline
 import io.github.chandrilan.syncline.engine.rclone.RcloneClient
 import io.github.chandrilan.syncline.engine.rclone.RcloneCommand
-import io.github.chandrilan.syncline.engine.rclone.RcloneStats
 import java.io.IOException
 import java.nio.file.Path
 import java.time.Clock
@@ -62,7 +61,7 @@ public class SyncEngine(
      * @param onProgress called about once a second from a background thread
      */
     public suspend fun sync(
-        task: SyncTask, options: SyncOptions = SyncOptions(), onProgress: (RcloneStats) -> Unit = {},
+        task: SyncTask, options: SyncOptions = SyncOptions(), onProgress: (SyncProgress) -> Unit = {},
     ): SyncOutcome = exclusively(task) { Run(task, options, onProgress).sync() }
 
     /**
@@ -124,7 +123,7 @@ public class SyncEngine(
         }
     }
 
-    private inner class Run(val task: SyncTask, val options: SyncOptions, val onProgress: (RcloneStats) -> Unit) {
+    private inner class Run(val task: SyncTask, val options: SyncOptions, val onProgress: (SyncProgress) -> Unit) {
         private val state = SyncState(stateDir, task)
         private val target = if (task.mode is SyncMode.Upload) Side.Remote else Side.Local
         private val name = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss").format(clock.instant().atZone(clock.zone))
@@ -186,7 +185,7 @@ public class SyncEngine(
 
         private suspend fun oneWay(maxDeletes: Int): SyncOutcome {
             val reader = RunReader(task, dryRun = false)
-            val exit = run(SyncCommands.oneWay(task, name, dryRun = false, maxDeletes), reader)
+            val exit = run(SyncCommands.oneWay(task, name, dryRun = false, maxDeletes), reader, ProgressMeter(twoWay = false))
             return outcome(exit.ok, reader, reader.report(exit.output))
         }
 
@@ -276,11 +275,12 @@ public class SyncEngine(
             val command = SyncCommands.twoWay(
                 task, state.workDir, name, dryRun, firstRun, maxDeletePercent = options.maxDeletePercent, force = force,
             )
-            return outcome(run(command, reader).ok, reader, reader.report())
+            return outcome(run(command, reader, if (dryRun) null else ProgressMeter(twoWay = true)).ok, reader, reader.report())
         }
 
-        private suspend fun run(command: RcloneCommand, reader: RunReader) = rclone.run(command) { message ->
-            message.stats?.let(onProgress)
+        /** @param meter for a run that transfers files. Trying it out first is no progress. */
+        private suspend fun run(command: RcloneCommand, reader: RunReader, meter: ProgressMeter? = null) = rclone.run(command) { message ->
+            meter?.read(message)?.let(onProgress)
             reader.read(message)
         }
 
