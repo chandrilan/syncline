@@ -1,12 +1,27 @@
 name: Release
 
 # A release is the git tag v<versionName>. The notes come from CHANGELOG.md. It is published at once, on F-Droid too.
-# Started by hand it only builds and keeps the APKs, to try the release build.
+# Either push the tag, or start this by hand with "publish", which sets the tag itself.
+# Started by hand without "publish" it only builds and keeps the APKs, to try the release build.
 on:
   push:
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+'
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish it on GitHub and F-Droid
+        type: boolean
+        default: false
+      commit:
+        description: Full id of the commit on main to build. Empty for the newest.
+        type: string
+        default: ''
+
+# Two at once could publish the same version.
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -16,23 +31,47 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      PUBLISH: ${{ github.ref_type == 'tag' || inputs.publish }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit || github.sha }}
+          fetch-depth: 0
       - name: Read the version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           VERSION="$(sed -n 's/^ *versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)"
           if [ -z "$VERSION" ]; then echo "No versionName in app/build.gradle.kts" >&2; exit 1; fi
-          if [ "$GITHUB_REF_TYPE" = tag ]; then
-            if [ "v${VERSION}" != "${GITHUB_REF_NAME}" ]; then
-              echo "Tag ${GITHUB_REF_NAME} does not match versionName ${VERSION} in app/build.gradle.kts" >&2
-              exit 1
-            fi
+          COMMIT="$(git rev-parse HEAD)"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "v${VERSION}" != "${GITHUB_REF_NAME}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match versionName ${VERSION} in app/build.gradle.kts" >&2
+            exit 1
+          fi
+          if [ "$PUBLISH" = true ]; then
             awk -v v="${VERSION}" '/^## /{p = ($2 == v); next} p' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
             if [ ! -s "$RUNNER_TEMP/notes.md" ]; then
               echo "No section '## ${VERSION}' in CHANGELOG.md" >&2
               exit 1
             fi
+            if [ "$GITHUB_REF_TYPE" != tag ]; then
+              if git rev-parse -q --verify "refs/tags/v${VERSION}" > /dev/null; then
+                echo "v${VERSION} exists already" >&2
+                exit 1
+              fi
+              if ! git merge-base --is-ancestor "$COMMIT" origin/main; then
+                echo "$COMMIT is not on main" >&2
+                exit 1
+              fi
+              GREEN="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$COMMIT&status=success" --jq .total_count)"
+              if [ "$GREEN" = 0 ]; then
+                echo "CI has not passed for $COMMIT" >&2
+                exit 1
+              fi
+            fi
           fi
+          echo "COMMIT=$COMMIT" >> "$GITHUB_ENV"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v5
         with:
@@ -84,17 +123,18 @@ jobs:
             echo "$(basename "$apk"): $("$APKSIGNER" verify --print-certs "$apk" | grep -m1 'SHA-256')" | tee -a "$GITHUB_STEP_SUMMARY"
           done
       - uses: actions/upload-artifact@v4
-        if: github.ref_type != 'tag'
+        if: env.PUBLISH != 'true'
         with:
           name: syncline-release-apks
           path: ${{ runner.temp }}/apks/*.apk
           retention-days: 7
       - name: Publish the release
-        if: env.SIGNED == 'true' && github.ref_type == 'tag'
+        if: env.PUBLISH == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" "$RUNNER_TEMP"/apks/*.apk \
-            --verify-tag --title "Syncline ${VERSION}" --notes-file "$RUNNER_TEMP/notes.md"
+          if [ "$SIGNED" != true ]; then echo "The signing key is missing, nothing is published." >&2; exit 1; fi
+          gh release create "v${VERSION}" "$RUNNER_TEMP"/apks/*.apk \
+            --target "$COMMIT" --title "Syncline ${VERSION}" --notes-file "$RUNNER_TEMP/notes.md"
           # GitHub starts no workflow by itself for a release that a workflow made.
           gh workflow run fdroid.yml --ref main
