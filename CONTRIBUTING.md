@@ -86,6 +86,17 @@ base64 -w0 syncline.keystore   # value for KEYSTORE_BASE64
 
 Then update both secrets. If you pick another alias, change `KEY_ALIAS` in `release.yml`.
 
+## GitHub Actions
+
+Every action in `.github/workflows` is pinned to the full commit hash, with its version as a comment. CI refuses anything
+else. To update one, look up the commit of the new version and change both:
+
+```sh
+git ls-remote --tags https://github.com/actions/checkout 'refs/tags/v4*'
+```
+
+If a tag has a second line ending in `^{}`, that line holds the commit.
+
 ## F-Droid repository
 
 `.github/workflows/fdroid.yml` builds a small F-Droid repository from the latest release and publishes it
