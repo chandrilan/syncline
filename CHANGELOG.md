@@ -6,6 +6,13 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 
 ## Unreleased
 
+## 0.6.0 - 2026-12-23
+
+Syncline can now test itself on your phone, and it watches whether your syncs run in time and really make both sides the same.
+This is still a pre-release. Keep a backup of anything important.
+
+If a sync of 0.5.0 failed because of a file name, start it again after the update. Your syncs and settings stay as they are.
+
 ### Added
 
 - A self-test in the settings. It tries out syncing on your phone and with your storage, using throwaway files only.
