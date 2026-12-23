@@ -3,8 +3,8 @@ name: CI
 on:
   push:
     branches: [main]
-    # Nothing here is built or tested. The old app has its own workflow.
-    paths-ignore: ['**.md', 'docs/**', 'fastlane/**', 'fdroid/**', 'legacy/**']
+    # Nothing here is built or tested.
+    paths-ignore: ['**.md', 'docs/**', 'fastlane/**', 'fdroid/**']
   pull_request:
   workflow_dispatch:
 

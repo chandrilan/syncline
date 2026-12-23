@@ -77,4 +77,3 @@ debug/
 # Signing material
 *.keystore
 app/.config/
-legacy/app/.config/

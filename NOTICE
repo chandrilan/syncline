@@ -5,9 +5,9 @@ Syncline is free software. The code written for Syncline (app/, engine/,
 rclone/ and the root build files) is licensed under the GNU Affero General
 Public License, version 3 or (at your option) any later version. See LICENSE.
 
-Code inherited from earlier projects, which includes everything in legacy/,
-keeps its own license: GPL-3.0-or-later (LICENSES/GPL-3.0.txt) or MIT. This
-also applies to inherited code that is moved or ported into the new modules.
+Code inherited from earlier projects keeps its own license: GPL-3.0-or-later
+(LICENSES/GPL-3.0.txt) or MIT. That is the whole app up to version 0.1.0, which
+is still in the git history, and inherited code that is ported into the modules.
 Section 13 of the GPL-3.0 and of the AGPL-3.0 allows combining the two.
 
 Syncline is a fork. Its history, from oldest to newest:
@@ -19,9 +19,6 @@ Syncline is a fork. Its history, from oldest to newest:
                    https://github.com/x0b/rcx
   Round Sync       Copyright (C) Felix Nüsse and contributors  GPL-3.0-or-later
                    https://github.com/newhinton/Round-Sync
-
-The module `safdav` (package io.github.x0b.safdav) comes from RCX and keeps
-its original package name on purpose.
 
 rclone (https://rclone.org) is built from source and shipped inside the app.
 rclone is MIT licensed, Copyright (C) 2012 by Nick Craig-Wood. "rclone" is a

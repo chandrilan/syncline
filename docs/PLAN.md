@@ -96,7 +96,7 @@ Reines Kotlin ohne Android. Läuft und testet sich auf jedem Rechner.
 | 🔨 | Konflikte lösen | Beide Fassungen nebeneinander, jede mit einem Tipp zu öffnen, auch in einer anderen App. Du wählst eine oder behältst beide. Gebaut, das Lösen ist mit echtem rclone getestet. Es fehlt das Öffnen in anderen Apps auf einem Handy | 🟦🟦 |
 | ✅ | Fehlerbericht als Datei | Alles zur Fehlersuche in einer Datei, die du vor dem Teilen lesen kannst. Passwörter, Server, Benutzer, Ordner- und Dateinamen sind geschwärzt. Gleiche Namen bekommen denselben Platzhalter, damit man Abläufe nachvollziehen kann. Die App verschickt nie etwas von allein. Tests prüfen, dass nichts durchrutscht. Nur Wörter, die rclone selbst benutzt, bleiben stehen, alles andere wird ersetzt | 🟦🟦 |
 | 🔨 | Einstellungen und „Alle Details“ | Probelauf, Neuabgleich, Import und Export. Dazu offen einsehbar: genauer rclone-Befehl, vollständiges Protokoll, letzter gemeinsamer Stand, nächster Start und Grund für jedes Warten. Kopierbar, Zugangsdaten geschwärzt. Gebaut. Es fehlt der Versuch auf einem Handy, vor allem Export und Import | 🟦🟦 |
-| ⬜ | Umschalten | Neue App ersetzt die alte, alter Code und `safdav` werden gelöscht. Verbindungen bleiben erhalten. Danach entscheiden, ob der alte Code auch aus der Git-Historie verschwindet | 🟦🟦 |
+| 🔨 | Umschalten | Neue App ersetzt die alte, alter Code und `safdav` sind gelöscht. Verbindungen bleiben erhalten, auch dafür gibt es Tests. Releases entstehen jetzt aus der neuen App. Es fehlt ein Update über die alte App auf einem Handy. Offen: ob der alte Code auch aus der Git-Historie verschwindet | 🟦🟦 |
 
 **Fertig, wenn:** Keine alte Datei ist übrig, du richtest ohne Anleitung einen Sync ein, jede Funktion des Motors ist in der Oberfläche erreichbar, und du findest sie schick.
 
@@ -138,10 +138,9 @@ Du benutzt die App einfach. Prüfen und Protokollieren macht sie selbst.
 app/      Android. Oberfläche (Compose), Datenbank (Room), Hintergrundarbeit, Benachrichtigungen
 engine/   Reines Kotlin. Modell, Regeln, rclone-Befehle, Meldungen lesen, Ablauf. Kein Android
 rclone/   Bau-Skript für das rclone-Programm
-legacy/   Die alte App als eigener Gradle-Bau. Nur zum Nachschlagen, fällt in Etappe 4 weg
 ```
 
-- **Neubau neben Altbau.** Die neue App entsteht als eigenes Modul. Die alte bleibt baubar und dient als Nachschlagewerk. Umgeschaltet wird einmal, in Etappe 4. So bauen wir keine Brücken, die später weggeworfen werden.
+- **Neubau neben Altbau.** Die neue App entstand als eigenes Modul, die alte blieb zum Nachschlagen baubar. Seit dem 23.12.2026 ist der alte Code gelöscht. Er steht nur noch in der Git-Historie.
 - **Eine Schnittstelle zu rclone:** `RcloneClient` mit echter und Test-Fassung. Ein Lauf ist ein rclone-Prozess. Kein Daemon, kein statischer Zustand.
 - **Entscheidungen sind Daten.** Regeln liefern Werte wie `Blocked(LocalFolderEmpty)`, keine Texte. Erst die Oberfläche macht daraus Deutsch oder Englisch.
 - **Unveränderliches Modell** mit Typen statt Zahlen: `TwoWay`, `Upload(delete = false)` statt `6` und `3`.
