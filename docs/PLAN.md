@@ -1,6 +1,6 @@
 # Plan: Syncline
 
-Stand: 22.12.2026 · veröffentlicht: 0.1.0
+Stand: 23.12.2026 · veröffentlicht: 0.1.0
 
 **Das Ziel:** Ordner auf dem Handy und in der Nextcloud bleiben gleich. Von allein, ohne Datenverlust, und man versteht jederzeit, was passiert ist.
 
@@ -209,6 +209,7 @@ Nextcloud 35.0.4 im Container, rclone 1.76.1. Alles hier hat einen automatischen
 | Bisync lässt nach dem Stoppsignal laufende Übertragungen bis zu 30 Sekunden zu Ende laufen und räumt erst dann auf (im Android-Emulator gefunden) | Die App wartet 45 Sekunden statt 10, bevor sie hart beendet. Sonst wäre ein gestoppter Lauf mit großen Dateien 2 Minuten gesperrt |
 | Android verbietet Vordergrunddienste aus dem Hintergrund, ohne einen Fehler zu melden. WorkManager hält den Lauf dann trotzdem für geschützt und stoppt ihn nicht mehr, wenn WLAN oder Netz wegfallen (im Android-Emulator gefunden) | Die App fordert den Dienst nur an, wenn sie sichtbar ist oder von der Akku-Optimierung ausgenommen. Mit Dienst überwacht sie „nur WLAN“ und „nur beim Laden“ selbst. Ohne Dienst läuft ein Sync in Stücken von etwa 10 Minuten. **Etappe 4:** Beim Einrichten um die Akku-Ausnahme bitten, sonst wird eine einzelne Datei, die länger als 10 Minuten braucht, nie fertig |
 | Ab Android 15 verliert eine App im Hintergrund nach Sekunden das Netz, wenn Android sie nicht selbst für einen Auftrag geweckt hat. WorkManager startet fällige Läufe aber auch dann, wenn die App aus anderem Grund wach ist, und verdoppelt nach jedem Abbruch die Pause | Die Pause wächst nur noch um 10 Sekunden je Abbruch. Der Test weckt die App beim Warten nicht mehr |
+| Beendet Android die App mitten im Lauf, merkt es sich den Lauf zwar, startet ihn auf einem ruhenden Handy aber manchmal nicht (über 15 Minuten, gefunden auf Android 14 und der Beta von 18) | Während eines Laufs stellt sich die App einen Wecker auf 5 Minuten. Ist sie dann nicht mehr da, wacht sie auf und setzt den Lauf fort |
 | Kann rclone einen Zielordner kurz nicht auflisten, hält es dessen Dateien für fehlend und überschreibt sie ohne Sicherungskopie. Vom Zufallstest gefunden | Fehler in rclone. Unser Bau ändert die Stelle (`rclone/build.gradle.kts`) und bricht ab, wenn sie in einer neuen Version anders aussieht. Gemeldet als [rclone/rclone#10704](https://github.com/rclone/rclone/issues/10704). Ist er dort behoben, fällt unsere Änderung weg |
 | Wird ein Lauf mit einem Konflikt freundlich gestoppt, vergisst Bisync manche Löschungen, die noch ausstehen. Der nächste Lauf brachte die gelöschten Dateien zurück (vom Zufallstest gefunden) | Der Motor geht nach jedem unfertigen Lauf auf den Stand davor zurück. Auf Android ist das wichtig, weil Läufe im Hintergrund etwa alle 10 Minuten gestoppt werden |
 | Nach jedem Fehler mitten im Lauf verlangt Bisync einen neuen Abgleich (vom Zufallstest gefunden) | Das ist nicht nötig, der Motor hat den Stand von vor dem Lauf. Er meldet solche Läufe jetzt als gescheitert statt als abgelehnt, und der nächste Lauf macht weiter |
@@ -270,7 +271,7 @@ Vollständige Liste mit Nachweisen: [ANDROID-API-MATRIX.md](ANDROID-API-MATRIX.m
 
 - **Hintergrund-Syncs enden nach 6 Stunden** pro Tag (`dataSync`). Der Lauf muss sauber stoppen und weitermachen.
 - **Speichergrenzen für Hintergrundarbeit** (Android 17 und 18). Mit rclone als Kindprozess messen.
-- **Zugriff auf das Heimnetz** braucht ab Ziel-SDK 37 eine Berechtigung (`ACCESS_LOCAL_NETWORK`). Betrifft eine Nextcloud zu Hause.
+- **Zugriff auf das Heimnetz** braucht ab Ziel-SDK 37 eine Berechtigung (`ACCESS_LOCAL_NETWORK`). Betrifft eine Nextcloud zu Hause. Gemessen: Ohne sie sieht es aus, als wäre der Server aus. **Etappe 4:** danach fragen, bevor so eine Adresse eingerichtet wird, und die Berechtigung als möglichen Grund nennen.
 - **Oberfläche:** randlos, vorhersagende Zurück-Geste, keine Sperre der Ausrichtung auf großen Bildschirmen.
 - **Zugriff auf alle Dateien** bleibt nötig, weil rclone echte Pfade braucht.
 - **Android kann Kindprozesse beenden.** Im Emulator prüfen, dass ein langer Lauf das übersteht.

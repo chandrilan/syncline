@@ -46,13 +46,13 @@ class DatabaseTest {
     }
 
     @Test
-    fun closesRunsThatTheLastProcessLeftOpen() = runBlocking {
+    fun runsThatTheLastProcessLeftOpenWaitAgain() = runBlocking {
         val id = database.tasks().add(task)
         val runId = database.runs().add(run(id))
 
-        database.runs().closeLeftovers(now = 7)
+        database.runs().closeLeftovers()
 
-        assertEquals(RunState.Interrupted, database.runs().get(runId)!!.state)
+        assertEquals(listOf(runId), database.runs().waiting().map { it.id })
     }
 
     @Test

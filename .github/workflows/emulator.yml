@@ -12,6 +12,24 @@ on:
         description: New files per side in the planned run of the scenario
         type: number
         default: 700
+      short:
+        type: boolean
+        default: false
+  # To look into a single phone without the other tests.
+  workflow_dispatch:
+    inputs:
+      images:
+        description: JSON list of system images, without the leading "system-images;"
+        type: string
+        default: '["android-37.2;google_apis_ps16k;x86_64"]'
+      files:
+        description: New files per side in the planned run of the scenario
+        type: number
+        default: 700
+      short:
+        description: Stop after the first steps of the scenario
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -64,6 +82,9 @@ jobs:
       - name: Kill a planned run and restart the phone
         env:
           SCENARIO_FILES: ${{ inputs.files }}
+          SCENARIO_SHORT: ${{ inputs.short && 'yes' || '' }}
+          # Often, as it does not go wrong every time.
+          SCENARIO_KILLS: ${{ inputs.short && 6 || 1 }}
         run: |
           set -o pipefail
           app/emulator/scenario.sh rclone/build/host/rclone "$RUNNER_TEMP/rclone.conf" | tee "$RUNNER_TEMP/scenario.log"

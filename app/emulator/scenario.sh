@@ -53,6 +53,13 @@ await() {
   done
 }
 
+# What Android says about the jobs of the app: what they wait for, how much time they have left.
+why_waiting() {
+  "$adb" shell dumpsys jobscheduler $pkg > "$work/jobs.log" || true
+  echo "-- jobs, $(grep -c "$pkg" "$work/jobs.log") lines name the app"
+  grep -nE -A24 "(JOB|Job|job).*$pkg" "$work/jobs.log" | grep -vE "expirationTime|QuotaTracker" | cut -c1-200 | head -150
+}
+
 # Waits until the run has brought everything to the server. Only looks at the folders: a question to the app
 # wakes it, WorkManager then starts the run on its own, and Android 15 takes the network away from an app that is
 # awake for no reason of Android's. $1 seconds, $2 how the run then looks, see await.
@@ -63,7 +70,7 @@ await_files() {
     there_now=$(cloud lsf --files-only "nextcloud:$remote" | wc -l)
     if [ "$there_now" -ge "$here_now" ]; then break; fi
     if [ "$(date +%s)" -gt $end ]; then
-      "$adb" shell dumpsys jobscheduler | grep -A40 -E "JOB (@[^@]*@)?#u0a.*$pkg" | head -80
+      why_waiting
       fail "only $there_now of $here_now files are on the server"
     fi
     sleep 20
@@ -110,6 +117,27 @@ app --es cmd run --el id "$task" > /dev/null
 await "Manual Succeeded" 180
 same || fail "not equal after the first sync: $(cat "$work/check.log")"
 
+# Android ends apps whenever it needs their memory. No restart of the phone comes to help here.
+say "Android ends the app in the middle of a run"
+round=1
+while [ $round -le "${SCENARIO_KILLS:-1}" ]; do
+  make_files "killed$round" 300
+  "$adb" push "$work/killed$round/." $folder > /dev/null
+  "$adb" shell input keyevent KEYCODE_HOME
+  run=$(app --es cmd run --el id "$task")
+  await "^$run Manual Running null [0-9]+ [1-9][0-9]+$" 180 2
+  "$adb" shell run-as $pkg sh -c "'kill -9 \$(pidof librclone.so) \$(pidof $pkg)'" || true
+  started=$(date +%s)
+  sleep 3
+  if [ -n "${SCENARIO_SHORT:-}" ]; then why_waiting; fi
+  await_files 900 "^$run Manual Succeeded"
+  echo "MEASURED finished $(($(date +%s) - started)) s after the app was killed"
+  same || fail "not equal after the app was killed: $(tail -20 "$work/check.log")"
+  round=$((round + 1))
+done
+say "PASSED: a killed app went on by itself"
+if [ -n "${SCENARIO_SHORT:-}" ]; then exit 0; fi
+
 say "Changes on both sides, then a planned run"
 make_files phone "$files"
 make_files cloud "$files"
@@ -128,10 +156,9 @@ await "Schedule Running null [0-9]+ ([5-9][0-9]|[0-9]{3,})$" 420 2
 memory=$("$adb" shell 'grep -E "VmHWM|VmRSS" /proc/$(pidof librclone.so)/status' | tr -s '\n\t\r ' ' ' || true)
 echo "MEASURED rclone memory during the run: $memory"
 
-# $1 the command on the phone.
 restart() {
   before=$("$adb" shell cat /proc/sys/kernel/random/boot_id)
-  "$adb" shell "$1" || true
+  "$adb" shell svc power reboot || true
   end=$(($(date +%s) + 180))
   while [ "$(timeout 10 "$adb" shell cat /proc/sys/kernel/random/boot_id 2> /dev/null || echo "$before")" = "$before" ]; do
     [ "$(date +%s)" -le $end ] || fail "the phone did not restart"
@@ -147,7 +174,7 @@ bucket() { "$adb" shell am get-standby-bucket $pkg | tr -d '\r'; }
 echo "MEASURED standby bucket before the restart: $(bucket)"
 "$adb" shell run-as $pkg sh -c "'kill -9 \$(pidof librclone.so) \$(pidof $pkg)'" || true
 # Like the menu of the phone. "adb reboot" cuts it off instead, see the last step.
-restart "svc power reboot"
+restart
 echo "MEASURED standby bucket after the restart: $(bucket)"
 if same; then fail "nothing was left to do, the run was not cut off in the middle"; fi
 
@@ -157,7 +184,7 @@ started=$(date +%s)
 end=$((started + 900 + files))
 peak=0
 until same; do
-  if [ "$(date +%s)" -gt $end ]; then "$adb" shell dumpsys jobscheduler | grep -A40 -E "JOB (@[^@]*@)?#u0a.*$pkg" | head -80
+  if [ "$(date +%s)" -gt $end ]; then why_waiting
     echo "standby bucket: $(bucket), latest run: $(app --es cmd latest --el id "$task")"
     fail "still not equal: $(tail -20 "$work/check.log")"; fi
   # The highest memory that the running rclone has used so far, in KB.
@@ -169,8 +196,8 @@ stops=$("$adb" logcat -d | grep -c "WM-SystemJobService: onStopJob" || true)
 echo "MEASURED $((files * 2)) files finished in $(($(date +%s) - started)) s after the restart, rclone used up to $peak KB, Android stopped a job $stops times"
 await "Schedule Succeeded" 120
 count=$(cloud lsf -R --files-only "nextcloud:$remote" | wc -l)
-# 20 old, the new ones from each side, one deleted on each side.
-expected=$((18 + 2 * files))
+# 20 old, 300 for each time the app was killed, the new ones from each side, one deleted on each side.
+expected=$((18 + 300 * ${SCENARIO_KILLS:-1} + 2 * files))
 [ "$count" -eq "$expected" ] || fail "$count files instead of $expected"
 say "PASSED: a killed run was made up for after a restart"
 "$adb" shell 'find /sdcard/.syncline-backup -name old-2.bin' | grep -q old-2 || fail "deleted on the server, but no copy kept on the phone"
@@ -292,14 +319,18 @@ if [ "$sdk" -ge 37 ]; then
   say "The home network with and without permission"
   # 10.0.2.2 is this computer as the emulator sees it, a private address like that of a Nextcloud at home.
   lib="$("$adb" shell pm path $pkg | head -1 | tr -d '\r' | sed 's/^package://; s,/[^/]*$,,')/lib/x86_64/librclone.so"
+  # $1 the address. Any answer of the server, also a refusal, means that it was reached.
   lan() {
-    "$adb" shell run-as $pkg sh -c "'TMPDIR=cache $lib lsd :webdav: --webdav-url http://10.0.2.2:8080/remote.php/dav \
-      --config /dev/null --retries 1 --low-level-retries 1 --contimeout 10s'" 2>&1 | tail -1
+    "$adb" shell run-as $pkg sh -c "'TMPDIR=cache $lib lsd :webdav: --webdav-url http://$1:8080/remote.php/dav \
+      --config /dev/null --retries 1 --low-level-retries 1 --contimeout 10s'" 2>&1 | grep -oE '([45][0-9][0-9] [A-Z][a-z]+|dial tcp.*)' | tail -1 | grep . || echo "no answer"
   }
   for change in revoke grant; do
     "$adb" shell pm $change $pkg android.permission.ACCESS_LOCAL_NETWORK || true
-    echo "MEASURED home network after $change: $(lan)"
+    # Without a job, Android takes the network from an app that is not visible. Revoking also ends the app.
+    "$adb" shell am start -W -n $pkg/io.github.chandrilan.syncline.MainActivity > /dev/null
+    echo "MEASURED after $change: home network: $(lan 10.0.2.2), the phone itself: $(lan 127.0.0.1)"
   done
+  "$adb" shell input keyevent KEYCODE_HOME
 fi
 
 say "Without network the run waits"
@@ -316,10 +347,10 @@ same || fail "not equal after being offline: $(tail -20 "$work/check.log")"
 say "PASSED: a run without network was made up for"
 
 # Android notes only now and then how much an app is used. If the phone loses power before, an app installed that day
-# counts as never used, and its jobs wait until it is opened. Not so if the user has exempted it from battery saving.
-say "The phone loses power"
-echo "MEASURED standby bucket before: $(bucket)"
-restart "reboot"
-echo "MEASURED standby bucket after: $(bucket)"
+# counts as never used, and its jobs wait until it is opened. Seen after "adb reboot" on the images with Google's apps.
+say "An app that counts as never used"
+"$adb" shell am set-standby-bucket $pkg never || true
+echo "MEASURED standby bucket: $(bucket)"
 "$adb" shell cmd deviceidle whitelist +$pkg
+sleep 2
 echo "MEASURED standby bucket with the exemption from battery saving: $(bucket)"
