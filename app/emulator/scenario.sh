@@ -246,8 +246,8 @@ stops=$("$adb" logcat -d | grep -c "WM-SystemJobService: onStopJob" || true)
 echo "MEASURED $((files * 2)) files finished in $(($(date +%s) - started)) s after the restart, rclone used up to $peak KB, Android stopped a job $stops times"
 await "Schedule Succeeded" 120
 count=$(cloud lsf -R --files-only "nextcloud:$remote" | wc -l)
-# 20 old, 300 for each time the app was killed, the new ones from each side, one deleted on each side.
-expected=$((18 + 300 * ${SCENARIO_KILLS:-1} + 2 * files))
+# 20 old, 5 unseen, 300 for each time the app was killed, the new ones from each side, one deleted on each side.
+expected=$((23 + 300 * ${SCENARIO_KILLS:-1} + 2 * files))
 [ "$count" -eq "$expected" ] || fail "$count files instead of $expected"
 say "PASSED: a killed run was made up for after a restart"
 "$adb" shell 'find /sdcard/.syncline-backup -name old-2.bin' | grep -q old-2 || fail "deleted on the server, but no copy kept on the phone"
