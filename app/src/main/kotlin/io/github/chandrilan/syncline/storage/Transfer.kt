@@ -4,6 +4,7 @@ import io.github.chandrilan.syncline.data.SyncDatabase
 import io.github.chandrilan.syncline.engine.storage.ConfigCipher
 import io.github.chandrilan.syncline.engine.storage.Provider
 import io.github.chandrilan.syncline.engine.storage.RcloneConfig
+import io.github.chandrilan.syncline.engine.storage.Storage
 import io.github.chandrilan.syncline.state.Folder
 import io.github.chandrilan.syncline.state.FolderStatus
 import io.github.chandrilan.syncline.state.TaskDraft
@@ -27,7 +28,11 @@ class Transfer(
         return database.tasks().all().map { Export.Task(it.id, TaskDraft.of(Folder(it, schedules[it.id].orEmpty(), FolderStatus.New))) }
     }
 
-    suspend fun export(password: String): ByteArray = Export(storages = store.text(), tasks = drafts()).encrypt(password)
+    suspend fun export(password: String): ByteArray {
+        // From now on another phone may use the same logins. Removing a storage here must not lock it out.
+        store.update { config -> RcloneConfig(config.storages.map(Storage::shared)) }
+        return Export(storages = store.text(), tasks = drafts()).encrypt(password)
+    }
 
     /** Reads an export of the app or an rclone.conf. */
     suspend fun import(bytes: ByteArray, password: String?): Result {

@@ -435,6 +435,8 @@
     <string name="storage_rename">Umbenennen</string>
     <string name="storage_rename_text">Deine Syncs bleiben verbunden</string>
     <string name="storage_remove">Entfernen</string>
+    <string name="storage_remove_nextcloud">Löscht die Zugangsdaten auf dem Handy und das App-Passwort in deiner Nextcloud. Deine Dateien bleiben</string>
+    <string name="storage_password_left">Entfernt. Deine Nextcloud war nicht erreichbar, lösche das App-Passwort dort bitte selbst: Einstellungen, Sicherheit.</string>
     <string name="storage_remove_text">Löscht nur die Zugangsdaten auf dem Handy</string>
     <string name="storage_remove_used">Geht erst, wenn kein Sync ihn mehr benutzt</string>
     <string name="storage_remove_title">%1$s entfernen?</string>

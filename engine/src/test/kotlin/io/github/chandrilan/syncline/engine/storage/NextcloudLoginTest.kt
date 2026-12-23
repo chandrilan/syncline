@@ -4,10 +4,13 @@ import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.IOException
 import java.net.InetSocketAddress
+import java.util.Base64
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -85,6 +88,25 @@ class NextcloudLoginTest {
         } finally {
             other.stop(0)
         }
+    }
+
+    @Test
+    fun `takes back only a password of its own`() = runBlocking {
+        val asked = mutableListOf<String>()
+        var code = 200
+        server.createContext("/ocs/v2.php/core/apppassword") { exchange ->
+            asked += exchange.requestMethod + " " + Base64.getDecoder().decode(exchange.requestHeaders.getFirst("Authorization").removePrefix("Basic ")).decodeToString()
+            exchange.sendResponseHeaders(code, -1)
+            exchange.close()
+        }
+        val own = NextcloudLogin.storage("cloud", NextcloudLogin.Account(url, "me@example.org", "secret", "me"))
+        assertTrue(login.revoke(own))
+        assertEquals(listOf("DELETE me@example.org:secret"), asked)
+        // One that the user typed, or that another phone got with an export, may be in use elsewhere.
+        assertTrue(login.revoke(own.shared()))
+        assertEquals(1, asked.size)
+        code = 500
+        assertFalse(login.revoke(own))
     }
 
     @Test

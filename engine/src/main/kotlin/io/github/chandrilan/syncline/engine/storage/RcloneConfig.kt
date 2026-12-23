@@ -15,6 +15,12 @@ public data class Storage(val name: String, val options: Map<String, String>) {
     /** Whether the phone lost its login, see [forgotten]. */
     val needsLogin: Boolean get() = FORGOTTEN in options
 
+    /** Whether the password was made for this app on this phone alone, so that nothing else breaks when it is taken back. */
+    val hasOwnPassword: Boolean get() = OWN_PASSWORD in options
+
+    /** For a login that another phone now has as well. */
+    public fun shared(): Storage = copy(options = options - OWN_PASSWORD)
+
     /** What is known about a storage without its login. Nothing in it is secret. */
     public fun forgotten(): Storage = Storage(name, options.filterKeys { it == "type" || it == "vendor" || it == TITLE } + (FORGOTTEN to "true"))
 
@@ -24,6 +30,7 @@ public data class Storage(val name: String, val options: Map<String, String>) {
         public const val TITLE: String = "syncline_title"
         /** Kept as an option that rclone ignores, like the title. */
         public const val FORGOTTEN: String = "syncline_forgotten"
+        public const val OWN_PASSWORD: String = "syncline_own_password"
         private val VALID = Regex("""[\p{L}\p{N}_.+@][\p{L}\p{N}_.+@ -]*""")
 
         /** rclone's rule for names. */

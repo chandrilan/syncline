@@ -8,6 +8,7 @@ import io.github.chandrilan.syncline.data.Reason
 import io.github.chandrilan.syncline.data.TaskEntity
 import io.github.chandrilan.syncline.data.Trigger
 import io.github.chandrilan.syncline.engine.Inspection.Common
+import io.github.chandrilan.syncline.engine.storage.NextcloudLogin
 import io.github.chandrilan.syncline.engine.storage.Provider
 import io.github.chandrilan.syncline.engine.storage.Storage
 import io.github.chandrilan.syncline.state.Start
@@ -102,6 +103,15 @@ class SafetyNetTest {
         app.scheduler.perform(run)
         assertEquals(Reason.LoginRejected, app.database.runs().get(run)!!.reason)
         assertFalse(StorageForm.isSameAccount(app.storages.config.value["cloud"]!!, Storage("cloud", mapOf("type" to "webdav"))))
+    }
+
+    @Test
+    fun `a password that another phone may use is not taken back`() = runBlocking {
+        app.storages.update { it.with(NextcloudLogin.storage("mine", NextcloudLogin.Account("https://c.example", "me", "x", "me"))) }
+        assertTrue(app.storages.config.value["mine"]!!.hasOwnPassword)
+        val export = Export.decrypt(app.transfer.export("password"), "password")
+        assertFalse(app.storages.config.value["mine"]!!.hasOwnPassword)
+        assertFalse(Storage.OWN_PASSWORD in export.storages)
     }
 
     @Test

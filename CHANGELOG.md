@@ -11,6 +11,7 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 - A new interface, written from scratch. The start page answers one question: is everything safe? It takes its colors
   from the wallpaper, or the blue of the icon if you prefer.
 - Connect a Nextcloud by logging in with the browser. Syncline gets an app password of its own and never sees yours.
+  When you remove the storage, that app password is deleted in your Nextcloud too.
 - Connect WebDAV, SFTP, SMB and S3 with a form, and everything else that rclone reaches with a login. Those others are untested.
 - Set up a sync in three steps. Before the first run you always see what would happen.
 - Every problem comes with an explanation and a way out.

@@ -78,16 +78,33 @@ class SynclineApp : Application() {
     val settings: SettingsStore by lazy { SettingsStore(this) }
     val overview: Overview by lazy { Overview(database, conditions(this)) }
 
-    private val connector by lazy { Connector(storages, remotes::folders, ::loginChanged) }
+    private val connector by lazy { Connector(storages, remotes::folders) { old, sameAccount ->
+        loginChanged(old.name, sameAccount)
+        // A run that is still going on uses the old password. It would fail, and stop all others.
+        if (!database.runs().isAnyRunning()) nextcloud.revoke(old)
+    } }
+    private val nextcloud by lazy { NextcloudLogin("Syncline (${Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL})") }
     val logins: Logins by lazy {
-        val device = "Syncline (${Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL})"
-        Logins(background, storages, connector, NextcloudLogin(device)) { host ->
+        Logins(background, storages, connector, nextcloud) { host ->
             val usual = getString(R.string.my_nextcloud)
             if (storages.config.value.storages.none { it.title == usual }) usual else getString(R.string.nextcloud_named, host.orEmpty()).trim()
         }
     }
     val transfer: Transfer by lazy { Transfer(storages, database, scheduler, remotes::providers) }
     val reports: Reports by lazy { Reports(this) }
+
+    /**
+     * Removes a storage and the app password that was made for it.
+     *
+     * @return false if the server still accepts that password
+     */
+    suspend fun removeStorage(name: String): Boolean {
+        val storage = storages.config.value[name] ?: return true
+        // Not if a sync was added in the meantime.
+        if (database.tasks().all().any { it.remote == name }) return true
+        storages.update { it.without(name) }
+        return nextcloud.revoke(storage)
+    }
 
     /** Tasks that waited for the new login go on at once. */
     internal suspend fun loginChanged(remote: String, sameAccount: Boolean) {

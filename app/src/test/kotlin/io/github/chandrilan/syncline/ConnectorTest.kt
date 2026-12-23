@@ -22,7 +22,7 @@ class ConnectorTest {
     private val replaced = mutableListOf<Pair<String, Boolean>>()
     private var answer: Storages.Answer<List<String>> = Storages.Answer.Ok(emptyList())
     private val store by lazy { ConfigStore(File(folder, "rclone.conf"), Vault(File(folder, "key")) { SecretKeySpec(ByteArray(32), "AES") }) }
-    private val connector by lazy { Connector(store, { answer }) { name, same -> replaced += name to same } }
+    private val connector by lazy { Connector(store, { answer }) { old, same -> replaced += old.name to same } }
 
     private fun login(password: String, user: String = "me") = Storage("cloud", mapOf("type" to "webdav", "url" to "https://c.example", "user" to user, "pass" to password))
 

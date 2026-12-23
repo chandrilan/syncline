@@ -101,6 +101,7 @@ fun StoragePage(
 ) {
     var renaming by rememberSaveable { mutableStateOf(false) }
     var removing by rememberSaveable { mutableStateOf(false) }
+    val remove = if (storage.hasOwnPassword) R.string.storage_remove_nextcloud else R.string.storage_remove_text
     val rejected = storage.needsLogin || tasks.any { it.loginRejected }
     val subtitle = stringResource(if (rejected) R.string.storage_login_needed else R.string.storage_connected)
     Page(storage.title, onBack, subtitle = subtitle, turn = rejected, head = if (!rejected) null else ({
@@ -132,7 +133,7 @@ fun StoragePage(
             Item(Icons.Shield, stringResource(R.string.fix_login), stringResource(R.string.storage_login_text), onClick = onLogin)
             Item(Icons.Edit, stringResource(R.string.storage_rename), stringResource(R.string.storage_rename_text)) { renaming = true }
             val used = tasks.isNotEmpty()
-            Item(Icons.Delete, stringResource(R.string.storage_remove), stringResource(if (used) R.string.storage_remove_used else R.string.storage_remove_text), enabled = !used) {
+            Item(Icons.Delete, stringResource(R.string.storage_remove), stringResource(if (used) R.string.storage_remove_used else remove), enabled = !used) {
                 removing = true
             }
         }
@@ -141,7 +142,7 @@ fun StoragePage(
     if (removing) AlertDialog(
         onDismissRequest = { removing = false },
         title = { Text(stringResource(R.string.storage_remove_title, storage.title)) },
-        text = { Text(stringResource(R.string.storage_remove_text)) },
+        text = { Text(stringResource(remove)) },
         confirmButton = { TextButton({ removing = false; onRemove() }) { Text(stringResource(R.string.storage_remove)) } },
         dismissButton = { TextButton({ removing = false }) { Text(stringResource(R.string.keep)) } },
     )

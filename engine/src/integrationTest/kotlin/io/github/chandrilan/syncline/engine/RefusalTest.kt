@@ -3,12 +3,17 @@ package io.github.chandrilan.syncline.engine
 import io.github.chandrilan.syncline.engine.Change.Kind.Deleted
 import io.github.chandrilan.syncline.engine.Side.Local
 import io.github.chandrilan.syncline.engine.Side.Remote
+import io.github.chandrilan.syncline.engine.storage.NextcloudLogin
+import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
+import java.net.HttpURLConnection
+import java.net.URI
 import java.time.Instant
+import java.util.Base64
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.deleteRecursively
@@ -176,5 +181,21 @@ class RefusalTest {
                 assertEquals(Problem.LoginRejected, (outcome as? SyncOutcome.Failed)?.problem) { "$mode $outcome\n" + stranger.log() }
             }
         }
+    }
+
+    @Test
+    fun `a real Nextcloud forgets the app password of a removed storage`(): Unit = runBlocking {
+        fun ask(path: String, user: String): Pair<Int, String> {
+            val connection = URI("http://127.0.0.1:8080/ocs/v2.php/$path").toURL().openConnection() as HttpURLConnection
+            connection.setRequestProperty("Authorization", "Basic " + Base64.getEncoder().encodeToString(user.toByteArray()))
+            connection.setRequestProperty("OCS-APIRequest", "true")
+            return connection.responseCode to (if (connection.responseCode == 200) connection.inputStream.readBytes().decodeToString() else "")
+        }
+        val (_, answer) = ask("core/getapppassword", "tester:Only-For-Tests-1")
+        val password = answer.substringAfter("<apppassword>").substringBefore("</apppassword>")
+        val storage = NextcloudLogin.storage("cloud", NextcloudLogin.Account("http://127.0.0.1:8080", "tester", password, "tester"))
+        assertEquals(200, ask("cloud/user", "tester:$password").first)
+        assertTrue(NextcloudLogin("tests").revoke(storage))
+        assertEquals(401, ask("cloud/user", "tester:$password").first)
     }
 }

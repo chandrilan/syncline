@@ -123,5 +123,5 @@ class AppActions(private val context: Context) : Actions {
     private suspend fun change(task: Long, change: (TaskEntity) -> TaskEntity): TaskEntity? =
         database.tasks().get(task)?.let(change)?.also { database.tasks().update(it) }
 
-    private suspend fun tell(text: Int) = withContext(Dispatchers.Main) { Toast.makeText(context, text, Toast.LENGTH_LONG).show() }
+    suspend fun tell(text: Int) = withContext(Dispatchers.Main) { Toast.makeText(context, text, Toast.LENGTH_LONG).show() }
 }

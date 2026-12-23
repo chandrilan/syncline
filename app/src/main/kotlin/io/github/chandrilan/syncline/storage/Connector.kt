@@ -11,11 +11,11 @@ import kotlinx.coroutines.sync.withLock
 /**
  * Tests new logins and stores those that work.
  *
- * @param onReplaced called when a storage got a new login, and whether it still leads to the same files
+ * @param onReplaced called when a storage got a new login, with the old one, and whether it still leads to the same files
  */
 class Connector(
     private val store: ConfigStore, private val list: suspend (RemoteFolder) -> Storages.Answer<List<String>>,
-    private val onReplaced: suspend (name: String, sameAccount: Boolean) -> Unit,
+    private val onReplaced: suspend (old: Storage, sameAccount: Boolean) -> Unit,
 ) {
     private val lock = Mutex()
 
@@ -34,7 +34,7 @@ class Connector(
         }
         if (answer is Storages.Answer.Failed) return answer.problem
         store.update { it.with(tested) }
-        if (old != null) onReplaced(storage.name, sameAccount(old, storage))
+        if (old != null) onReplaced(old, sameAccount(old, storage))
         null
     }
 }

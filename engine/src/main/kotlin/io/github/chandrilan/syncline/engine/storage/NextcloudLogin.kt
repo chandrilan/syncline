@@ -70,15 +70,37 @@ public class NextcloudLogin(private val deviceName: String, private val pause: D
         result.loginName
     }
 
+    /**
+     * Has the Nextcloud forget the app password of [storage], if it is one that [await] got.
+     *
+     * @return false if it is still valid there
+     */
+    public suspend fun revoke(storage: Storage): Boolean = withContext(Dispatchers.IO) {
+        if (!storage.hasOwnPassword) return@withContext true
+        val server = storage.options["url"].orEmpty().substringBefore("/remote.php")
+        try {
+            requireSafe(server)
+            val login = "${storage.options["user"]}:${Obscure.reveal(storage.options["pass"].orEmpty())}"
+            val headers = mapOf("Authorization" to "Basic " + Base64.getEncoder().encodeToString(login.toByteArray()), "OCS-APIRequest" to "true")
+            // 401: somebody was faster.
+            request("$server/ocs/v2.php/core/apppassword", headers, method = "DELETE").code in setOf(200, 401)
+        } catch (_: IOException) {
+            false
+        } catch (_: IllegalArgumentException) {
+            false
+        }
+    }
+
     private class Answer(val code: Int, val text: String)
 
-    private fun request(url: String, headers: Map<String, String> = emptyMap(), body: String? = null): Answer {
+    private fun request(url: String, headers: Map<String, String> = emptyMap(), body: String? = null, method: String = "GET"): Answer {
         val connection = URI(url).toURL().openConnection() as HttpURLConnection
         try {
             connection.connectTimeout = 15_000
             connection.readTimeout = 30_000
             // The address was checked, the one that it points to was not. And a password only goes to its own server.
             connection.instanceFollowRedirects = false
+            connection.requestMethod = method
             connection.setRequestProperty("User-Agent", deviceName)
             headers.forEach(connection::setRequestProperty)
             if (body != null) {
@@ -139,6 +161,7 @@ public class NextcloudLogin(private val deviceName: String, private val pause: D
                 "vendor" to "nextcloud",
                 "user" to account.user,
                 "pass" to Obscure.obscure(account.password),
+                Storage.OWN_PASSWORD to "true",
             ),
         )
     }

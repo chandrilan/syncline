@@ -653,10 +653,7 @@ private class Pages(
             onLogin = { go.open(login(name)) },
             onRename = { title -> app.background.launch { app.storages.update { config -> config[name]?.let { config.with(it.titled(title)) } ?: config } } },
             onRemove = {
-                app.background.launch {
-                    // Not if a sync was added in the meantime.
-                    if (app.database.tasks().all().none { it.remote == name }) app.storages.update { it.without(name) }
-                }
+                app.background.launch { if (!app.removeStorage(name)) actions.tell(R.string.storage_password_left) }
                 go.closeAll()
             },
         )
