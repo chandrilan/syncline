@@ -33,7 +33,7 @@ public class NextcloudLogin(private val deviceName: String, private val pause: D
      * @throws IOException if there is no Nextcloud at this address
      */
     public suspend fun start(address: String): Started = withContext(Dispatchers.IO) {
-        val answer = normalize(address).let { url -> insist(patience) { request("$url/index.php/login/v2", body = "") } }
+        val answer = normalize(address).let { url -> insist(patience) { attempt -> request("$url/index.php/login/v2", body = "", connect = CONNECT[attempt]) } }
         if (answer.code != 200) throw IOException("HTTP ${answer.code}")
         val flow = decode<Flow>(answer.text)
         // The server may use another name than the user typed, but nothing travels unencrypted.
@@ -101,11 +101,11 @@ public class NextcloudLogin(private val deviceName: String, private val pause: D
     private class Answer(val code: Int, val text: String)
 
     private fun request(
-        url: String, headers: Map<String, String> = emptyMap(), body: String? = null, method: String = "GET", timeout: Int = TIMEOUT,
+        url: String, headers: Map<String, String> = emptyMap(), body: String? = null, method: String = "GET", timeout: Int = TIMEOUT, connect: Int = 15_000,
     ): Answer {
         val connection = URI(url).toURL().openConnection() as HttpURLConnection
         try {
-            connection.connectTimeout = minOf(timeout, 15_000)
+            connection.connectTimeout = minOf(timeout, connect)
             connection.readTimeout = timeout
             // A kept connection may be dead after a while in the background, and nobody would notice until the timeout.
             connection.setRequestProperty("Connection", "close")
@@ -137,6 +137,12 @@ public class NextcloudLogin(private val deviceName: String, private val pause: D
     public companion object {
         private const val MAX_ANSWER = 100_000
         private const val TIMEOUT = 30_000
+
+        /**
+         * Android tries one address of a server after the other, and each may take this long. Where IPv6 leads nowhere, all
+         * attempts would wait for it, so the first ones turn to the next address soon.
+         */
+        private val CONNECT = listOf(1_500, 4_000, 15_000)
         private const val POLL_TIMEOUT = 10_000
         private val LOCAL = setOf("localhost", "127.0.0.1")
         private val json = Json { ignoreUnknownKeys = true }

@@ -6,6 +6,10 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 
 ## Unreleased
 
+### Changed
+
+- Connecting a Nextcloud opens the browser sooner if the server cannot be reached over IPv6.
+
 ## 0.7.1 - 2026-12-23
 
 Connecting a Nextcloud no longer hangs. Nothing to do after the update.
