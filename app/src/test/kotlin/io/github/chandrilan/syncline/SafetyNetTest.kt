@@ -5,6 +5,7 @@ import androidx.work.Configuration
 import androidx.work.WorkManager
 import io.github.chandrilan.syncline.data.Direction
 import io.github.chandrilan.syncline.data.TaskEntity
+import io.github.chandrilan.syncline.engine.Inspection.Common
 import io.github.chandrilan.syncline.engine.storage.Provider
 import io.github.chandrilan.syncline.engine.storage.Storage
 import io.github.chandrilan.syncline.state.Start
@@ -57,6 +58,21 @@ class SafetyNetTest {
 
     private fun common(task: TaskEntity) = app.engine.inspect(task.toSyncTask(), task.options()).common
     private suspend fun add(task: TaskEntity) = app.database.tasks().get(app.scheduler.add(task))!!
+
+    @Test
+    fun `a new sync does not go on from the state of a deleted one`() = runBlocking {
+        val old = add(task)
+        remember(old)
+        val log = app.runLogs.file(7).apply { parentFile!!.mkdirs(); writeText("x") }
+        assertEquals(Common.Usable, common(old))
+        // Another one for the same folders still needs it, for example while somebody sets up a new one and turns back.
+        val twin = add(task)
+        app.scheduler.delete(twin)
+        assertEquals(Common.Usable, common(old))
+        app.scheduler.delete(old)
+        assertEquals(Common.None, common(add(task)))
+        assertFalse(log.exists())
+    }
 
     @Test
     fun `an agreement does not hold for other files`() = runBlocking {

@@ -291,6 +291,7 @@ class SyncScheduler(
         for (schedule in database.schedules().all().filter { it.taskId == task.id }) remove(schedule)
         database.tasks().forgetFollowUp(task.id)
         database.tasks().delete(task)
+        runner.forget(task)
     }
 
     /** The user saw this preview and wants the task to run that way. */

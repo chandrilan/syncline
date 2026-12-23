@@ -1,5 +1,6 @@
 package io.github.chandrilan.syncline.sync
 
+import io.github.chandrilan.syncline.data.Direction
 import io.github.chandrilan.syncline.data.Reason
 import io.github.chandrilan.syncline.data.RunEntity
 import io.github.chandrilan.syncline.data.RunState
@@ -22,6 +23,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration
@@ -55,6 +57,23 @@ class SyncRunner(
 
     /** Lets the next run of a two-way task merge both sides again, see [SyncEngine.reset]. */
     fun forgetCommonState(task: TaskEntity) = engine.reset(task.toSyncTask())
+
+    /**
+     * Removes what a deleted task leaves behind. A new task for the same folders would otherwise go on from a state that
+     * is long out of date, and delete what is missing since then instead of merging both sides.
+     */
+    suspend fun forget(task: TaskEntity) {
+        logs?.keep(database.runs().ids())
+        fun TaskEntity.folders() = listOf(localPath, remote, remotePath.trim('/'), filters)
+        if (task.direction != Direction.TwoWay || database.tasks().all().any { it.folders() == task.folders() }) return
+        try {
+            forgetCommonState(task)
+        } catch (_: IOException) {
+            // Its run is still ending. Nothing uses what such a run leaves behind, see SyncState.recover.
+        } catch (_: IllegalArgumentException) {
+            // It never could run.
+        }
+    }
 
     /** @return null if there is nothing to do, because the run is over or gone */
     suspend fun execute(runId: Long): Result? {
