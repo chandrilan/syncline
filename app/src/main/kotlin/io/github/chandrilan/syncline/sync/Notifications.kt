@@ -109,6 +109,14 @@ class Notifications(private val context: Context, private val tellSuccess: () ->
         }
     }
 
+    /** Nothing may speak of a task that is gone. */
+    fun forget(task: Long) = manager.cancel(task.toInt())
+
+    /** @param tasks the ids of all tasks there are */
+    fun tidy(tasks: Set<Long>) {
+        for (shown in manager.activeNotifications) if (shown.id > 0 && shown.id.toLong() !in tasks) manager.cancel(shown.id)
+    }
+
     private fun builder(channel: String, task: Long?) = Notification.Builder(context, channel)
         .setSmallIcon(R.drawable.ic_notification)
         .setContentIntent(
