@@ -19,6 +19,10 @@ public data class SyncReport(
     val changes: Set<Change> = emptySet(),
     /** Files that both sides changed. */
     val conflicts: Set<String> = emptySet(),
+    /** Files that could not be transferred, and the side that lacks them. Empty if the whole run was cut off. */
+    val failed: Map<String, Side> = emptyMap(),
+    /** Files and folders that stay in the cloud, because the phone takes their name for that of another one. */
+    val leftOut: Set<String> = emptySet(),
 ) {
     public fun count(kind: Change.Kind, side: Side? = null): Int =
         changes.count { it.kind == kind && (side == null || it.side == side) }
@@ -74,6 +78,12 @@ public sealed interface Problem {
     public data object LocalStorageFull : Problem
     public data object RemoteStorageFull : Problem
     public data object PermissionDenied : Problem
+
+    /** The phone allows 255 bytes for a name, some storages allow more. See [SyncReport.failed] for the files. */
+    public data object NameTooLong : Problem
+
+    /** What is a file on one side is a folder on the other. */
+    public data object FileAndFolder : Problem
 
     /** The storage refuses to set change times, so edits could be missed. */
     public data object ChangeTimeRejected : Problem

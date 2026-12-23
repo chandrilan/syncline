@@ -169,7 +169,7 @@ class SyncRunner(
                 // What the user agreed to was meant for the first run.
                 val second = engine.sync(syncTask, task.options().copy(approvedDeletes = null)) as? SyncOutcome.Done ?: return@withContext null
                 val after = engine.compare(syncTask, Instant.ofEpochMilli(again)) ?: return@withContext null
-                val report = SyncReport(first.report.changes + second.report.changes, first.report.conflicts + second.report.conflicts)
+                val report = SyncReport(first.report.changes + second.report.changes, first.report.conflicts + second.report.conflicts, leftOut = second.report.leftOut)
                 Checked(SyncOutcome.Done(report), after.copy(differing = after.differing intersect before.differing))
             }
         } catch (_: CancellationException) {

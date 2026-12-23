@@ -30,6 +30,8 @@
     <string name="reason_remote_storage_full">Der Speicher auf dem Server ist voll.</string>
     <string name="reason_permission_denied">Der Zugriff wurde verweigert.</string>
     <string name="reason_change_time_rejected">Der Speicher übernimmt keine Änderungszeiten, Änderungen könnten übersehen werden.</string>
+    <string name="reason_name_too_long">Manche Dateinamen sind zu lang für das Handy.</string>
+    <string name="reason_file_and_folder">Eine Datei heißt wie ein Ordner auf der anderen Seite.</string>
     <string name="reason_changed_meanwhile">Dateien haben sich während des Syncs geändert.</string>
     <string name="reason_rclone_not_started">Das Sync-Programm ließ sich nicht starten.</string>
     <string name="reason_other">Der Sync wurde nicht fertig.</string>
@@ -112,6 +114,8 @@
     <string name="title_remote_storage_full">Deine Cloud ist voll</string>
     <string name="title_permission_denied">Hier darfst du nicht schreiben</string>
     <string name="title_change_time_rejected">Speicher merkt sich keine Zeiten</string>
+    <string name="title_name_too_long">Dateinamen sind zu lang</string>
+    <string name="title_file_and_folder">Datei und Ordner heißen gleich</string>
     <string name="title_changed_meanwhile">Dateien waren in Bewegung</string>
     <string name="title_rclone_not_started">Sync ließ sich nicht starten</string>
     <string name="title_other">Nicht fertig geworden</string>
@@ -132,6 +136,8 @@
     <string name="explain_remote_storage_full">Lösche dort etwas oder vergrößere den Speicher.</string>
     <string name="explain_permission_denied">Wahrscheinlich ist ein Ordner oder eine Datei in der Cloud nur zum Lesen freigegeben. Deine anderen Ordner laufen weiter.</string>
     <string name="explain_change_time_rejected">Ohne Änderungszeiten kann Syncline Änderungen übersehen. Deshalb läuft dieser Sync mit diesem Speicher nicht.</string>
+    <string name="explain_name_too_long">So lange Namen kann das Handy nicht speichern. Alles andere wurde übertragen. Kürze die Namen in der Cloud und starte den Sync noch einmal.</string>
+    <string name="explain_file_and_folder">Was auf der einen Seite eine Datei ist, ist auf der anderen ein Ordner. Syncline ersetzt das eine nicht durch das andere. Benenne eines davon um und starte den Sync noch einmal.</string>
     <string name="explain_folders_overlap">Einer der beiden Ordner oder der Sicherungsordner liegt im anderen, die Dateien würden im Kreis kopiert.</string>
     <string name="explain_paths_too_long">Die Pfade beider Ordner sind zusammen zu lang für einen beidseitigen Sync.</string>
     <string name="explain_rclone_not_started">Android hat das Sync-Programm nicht gestartet. Mehrere Versuche haben nicht geholfen.</string>
@@ -229,6 +235,9 @@
     <string name="kind_changed">Geändert</string>
     <string name="kind_deleted">Gelöscht</string>
     <string name="kind_conflict">Konflikt</string>
+    <string name="kind_failed_phone">Nicht aufs Handy übertragen</string>
+    <string name="kind_failed_cloud">Nicht in die Cloud übertragen</string>
+    <string name="kind_left_out">Bleibt in der Cloud: heißt für das Handy wie eine andere Datei</string>
     <string name="which_version">Welche soll bleiben?</string>
     <string name="which_version_text">%1$s wurde an zwei Orten geändert.</string>
     <string name="version_number">Fassung %1$d</string>

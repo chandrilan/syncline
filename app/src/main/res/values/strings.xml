@@ -31,6 +31,8 @@
     <string name="reason_remote_storage_full">The storage on the server is full.</string>
     <string name="reason_permission_denied">Access was denied.</string>
     <string name="reason_change_time_rejected">The storage does not keep file dates, so changes could be missed.</string>
+    <string name="reason_name_too_long">Some file names are too long for the phone.</string>
+    <string name="reason_file_and_folder">A file has the same name as a folder on the other side.</string>
     <string name="reason_changed_meanwhile">Files changed during the sync.</string>
     <string name="reason_rclone_not_started">The sync program did not start.</string>
     <string name="reason_other">The sync did not finish.</string>
@@ -113,6 +115,8 @@
     <string name="title_remote_storage_full">Your cloud is full</string>
     <string name="title_permission_denied">No permission to write</string>
     <string name="title_change_time_rejected">The storage forgets times</string>
+    <string name="title_name_too_long">File names are too long</string>
+    <string name="title_file_and_folder">File and folder with one name</string>
     <string name="title_changed_meanwhile">Files were changing</string>
     <string name="title_rclone_not_started">Sync did not start</string>
     <string name="title_other">Did not finish</string>
@@ -133,6 +137,8 @@
     <string name="explain_remote_storage_full">Delete something there or get more space.</string>
     <string name="explain_permission_denied">A folder or a file in the cloud is probably shared for reading only. Your other folders keep going.</string>
     <string name="explain_change_time_rejected">Without change times Syncline could miss changes. So this sync does not run with this storage.</string>
+    <string name="explain_name_too_long">The phone has no room for these long names. Everything else was transferred. Shorten the names in the cloud, then sync again.</string>
+    <string name="explain_file_and_folder">What is a file on one side is a folder on the other. Syncline does not replace one with the other. Rename one of them, then sync again.</string>
     <string name="explain_folders_overlap">One of both folders or the backup folder lies inside the other, files would be copied in circles.</string>
     <string name="explain_paths_too_long">Together, the paths of both folders are too long for a two-way sync.</string>
     <string name="explain_rclone_not_started">Android did not start the program that syncs. Several attempts did not help.</string>
@@ -230,6 +236,9 @@
     <string name="kind_changed">Changed</string>
     <string name="kind_deleted">Deleted</string>
     <string name="kind_conflict">Conflict</string>
+    <string name="kind_failed_phone">Not transferred to the phone</string>
+    <string name="kind_failed_cloud">Not transferred to the cloud</string>
+    <string name="kind_left_out">Stays in the cloud: for the phone it has the same name as another one</string>
     <string name="which_version">Which one should stay?</string>
     <string name="which_version_text">%1$s was changed in two places.</string>
     <string name="version_number">Version %1$d</string>

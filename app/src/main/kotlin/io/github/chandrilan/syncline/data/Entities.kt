@@ -127,7 +127,15 @@ data class RunEntity(
     val told: Boolean = false,
 )
 
-enum class ChangeKind { Created, Updated, Deleted, Conflict }
+enum class ChangeKind {
+    Created, Updated, Deleted, Conflict,
+
+    /** Could not be transferred. The side is the one that lacks the file. */
+    Failed,
+
+    /** Stays in the cloud, because the phone already has a file whose name differs only in case. */
+    LeftOut,
+}
 
 /** One file that a run touched. */
 @Entity(
@@ -150,7 +158,7 @@ enum class Reason {
     /** The first two-way run needs a preview that the user agreed to. */
     NeedsPreview,
     Network, LoginRejected, TooManyRequests, LocalStorageFull, RemoteStorageFull, PermissionDenied,
-    ChangeTimeRejected, ChangedMeanwhile, RcloneNotStarted, Other,
+    ChangeTimeRejected, ChangedMeanwhile, RcloneNotStarted, NameTooLong, FileAndFolder, Other,
 
     /** An SFTP server showed another key than at first. */
     ServerChanged,

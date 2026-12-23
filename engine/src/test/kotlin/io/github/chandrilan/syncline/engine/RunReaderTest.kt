@@ -85,6 +85,26 @@ class RunReaderTest {
     }
 
     @Test
+    fun `names the files that did not make it`() {
+        fun RunReader.failed(text: String, file: String) = read(RcloneMessage(Level.Error, "Failed to copy: $text", file, "*webdav.Object"))
+        val long = RunReader(twoWay, dryRun = false)
+        long.failed("open /docs/xxx: file name too long", "xxx")
+        long.read(RcloneMessage(Level.Notice, "Duplicate object found in destination - ignoring", "photo.jpg", "*webdav.Object"))
+        assertEquals(Problem.NameTooLong, long.problem())
+        assertEquals(SyncReport(failed = mapOf("xxx" to Local), leftOut = setOf("photo.jpg")), long.report())
+
+        val folder = RunReader(upload, dryRun = false)
+        folder.failed("mkdir /docs/t: not a directory", "t/inner")
+        assertEquals(Problem.FileAndFolder, folder.problem())
+        assertEquals(mapOf("t/inner" to Remote), folder.report().failed)
+
+        // Not the fault of the file.
+        val offline = RunReader(twoWay, dryRun = false)
+        offline.failed("dial tcp 127.0.0.1:9: connect: connection refused", "a")
+        assertEquals(SyncReport(), offline.report())
+    }
+
+    @Test
     fun `a new case is a new name`() {
         val reader = RunReader(twoWay, dryRun = false)
         reader.done("Fixed case by renaming to: Trip", "trip", "*fs.Dir")

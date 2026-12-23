@@ -108,17 +108,18 @@ class NamesTest {
 
     @Test
     fun `S8 a new case overwrites nothing`() = World().use { world ->
-        fun run() {
+        fun run(): SyncReport {
             val before = world.allContents()
             val outcome = world.syncUnchecked(world.task(world.twoWay))
             assertEquals(true, outcome is SyncOutcome.Done) { "$outcome\n" + world.log() }
             assertEquals(emptySet<String>(), before - world.allContents()) { "lost\n" + world.log() }
+            return outcome.report
         }
         world.put(Local, "Photo.jpg" to "photo 1", "Trip/a" to "a 1", "Trip/b/c" to "c 1", *Array(10) { "f$it" to "x" })
         run()
         // Left out, as the phone has no room for them.
         world.put(Remote, "photo.jpg" to "another photo", "trip/a" to "another a")
-        run()
+        assertEquals(setOf("photo.jpg", "trip"), run().leftOut)
         assertEquals(13, world.files(Local).size)
 
         // Now the phone takes over their names.
@@ -128,6 +129,25 @@ class NamesTest {
         run()
         run()
         assertTrue(world.files(Remote).values.containsAll(listOf("photo 2", "a 2", "c 2"))) { world.log() }
+    }
+
+    @Test
+    fun `S8 files that cannot come to the phone are named`() = World(environment = World.likeAndroid).use { world ->
+        fun run() = world.syncUnchecked(world.task(world.twoWay))
+        world.put(Remote, "item" to "file", *Array(5) { "f$it" to "x" })
+        run()
+        // Twice as many bytes on the phone as in the cloud, where 240 are fine.
+        val long = "a:".repeat(120)
+        world.put(Remote, long to "long", "new" to "new")
+        assertEquals(SyncOutcome.Failed(Problem.NameTooLong, SyncReport(setOf(Change(Local, "new", Change.Kind.Created)), failed = mapOf(long to Local))), run()) { world.log() }
+        assertEquals("new", world.files(Local)["new"])
+
+        world.delete(Remote, long, "item")
+        world.put(Remote, "item/inside" to "folder")
+        val outcome = run()
+        assertEquals(Problem.FileAndFolder, (outcome as? SyncOutcome.Failed)?.problem) { "$outcome\n" + world.log() }
+        assertEquals(mapOf("item/inside" to Local), outcome.report.failed)
+        assertEquals("file", world.files(Local)["item"])
     }
 
     @Test

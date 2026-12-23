@@ -22,6 +22,9 @@ internal class RunReader(private val task: SyncTask, private val dryRun: Boolean
     /** Old versions that went to the backup folder to make room for a new one. */
     private val movedAway = mutableSetOf<Pair<Side, String>>()
 
+    private val failed = mutableMapOf<String, Side>()
+    private val leftOut = mutableSetOf<String>()
+
     val errors = mutableListOf<String>()
 
     fun read(message: RcloneMessage) {
@@ -37,6 +40,8 @@ internal class RunReader(private val task: SyncTask, private val dryRun: Boolean
         }
         // A copy names the file it reads, everything else the file it touches.
         val written = if (twoWay) side.other else target
+        if (message.level == RcloneMessage.Level.Error && text.startsWith("Failed to copy")) failed[file] = written
+        if (DUPLICATE.containsMatchIn(text)) leftOut += file
         if (dryRun) {
             // Without a common state bisync prints no plan, only what it left out.
             if (twoWay && !firstRun) return
@@ -130,7 +135,13 @@ internal class RunReader(private val task: SyncTask, private val dryRun: Boolean
             (target to line.drop(2)) to kind
         }.toMap()
         val all = (changes + planned).filterKeys { (_, path) -> path != PLACEHOLDER }
-        return SyncReport(all.mapTo(mutableSetOf()) { (key, kind) -> Change(key.first, key.second, kind) }, conflicts - PLACEHOLDER)
+        return SyncReport(all.mapTo(mutableSetOf()) { (key, kind) -> Change(key.first, key.second, kind) }, conflicts - PLACEHOLDER, failedFiles(), leftOut)
+    }
+
+    /** Without a connection or with a full storage it is not up to the files. The next run brings them. */
+    private fun failedFiles(): Map<String, Side> = if (failed.isEmpty()) failed else when (problem()) {
+        Problem.NameTooLong, Problem.FileAndFolder, Problem.PermissionDenied, is Problem.Other -> failed
+        else -> emptyMap()
     }
 
     /** The reason if bisync refused to run, which it always does before it changes anything. */
@@ -164,6 +175,8 @@ internal class RunReader(private val task: SyncTask, private val dryRun: Boolean
             // Not a wrong login: Nextcloud answers like this when a shared folder is read-only.
             any("permission denied", "403 Forbidden") -> Problem.PermissionDenied
             any(*NETWORK) -> Problem.Network
+            any("file name too long") -> Problem.NameTooLong
+            any("can't overwrite file with directory", "can't overwrite directory with file", ": not a directory", ": is a directory") -> Problem.FileAndFolder
             else -> Problem.Other(errors.firstOrNull().orEmpty())
         }
     }
@@ -177,6 +190,7 @@ internal class RunReader(private val task: SyncTask, private val dryRun: Boolean
 
     private companion object {
         const val NEW_CASE = "Fixed case by renaming to: "
+        val DUPLICATE = Regex("^Duplicate (object|directory) found in")
         const val LOCAL_FILE = "*local.Object"
         val FOUND = Regex("""- Path([12]) +File (is new|was deleted|changed: .*?) +- (.*)""", RegexOption.DOT_MATCHES_ALL)
         val CONFLICT = Regex("""- WARNING +New or changed in both paths +- (.*)""", RegexOption.DOT_MATCHES_ALL)

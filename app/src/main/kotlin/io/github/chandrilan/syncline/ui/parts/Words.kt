@@ -124,6 +124,8 @@ fun reasonTitle(reason: Reason): Int = when (reason) {
     Reason.RemoteStorageFull -> R.string.title_remote_storage_full
     Reason.PermissionDenied -> R.string.title_permission_denied
     Reason.ChangeTimeRejected -> R.string.title_change_time_rejected
+    Reason.NameTooLong -> R.string.title_name_too_long
+    Reason.FileAndFolder -> R.string.title_file_and_folder
     Reason.ChangedMeanwhile -> R.string.title_changed_meanwhile
     Reason.RcloneNotStarted -> R.string.title_rclone_not_started
     Reason.Other -> R.string.title_other

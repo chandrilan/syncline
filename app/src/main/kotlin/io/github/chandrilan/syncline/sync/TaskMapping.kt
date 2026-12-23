@@ -107,6 +107,8 @@ fun Problem.asReason(): Reason = when (this) {
     Problem.RemoteStorageFull -> Reason.RemoteStorageFull
     Problem.PermissionDenied -> Reason.PermissionDenied
     Problem.ChangeTimeRejected -> Reason.ChangeTimeRejected
+    Problem.NameTooLong -> Reason.NameTooLong
+    Problem.FileAndFolder -> Reason.FileAndFolder
     Problem.ChangedMeanwhile -> Reason.ChangedMeanwhile
     Problem.RcloneNotStarted -> Reason.RcloneNotStarted
     is Problem.Other -> Reason.Other
@@ -115,4 +117,6 @@ fun Problem.asReason(): Reason = when (this) {
 /** The files of a report as rows of the history. */
 fun SyncOutcome.changeRows(runId: Long): List<ChangeEntity> =
     report.changes.map { ChangeEntity(runId, it.side, it.path, ChangeKind.valueOf(it.kind.name)) } +
-        report.conflicts.map { ChangeEntity(runId, Side.Local, it, ChangeKind.Conflict) }
+        report.conflicts.map { ChangeEntity(runId, Side.Local, it, ChangeKind.Conflict) } +
+        report.failed.map { (path, side) -> ChangeEntity(runId, side, path, ChangeKind.Failed) } +
+        report.leftOut.map { ChangeEntity(runId, Side.Local, it, ChangeKind.LeftOut) }

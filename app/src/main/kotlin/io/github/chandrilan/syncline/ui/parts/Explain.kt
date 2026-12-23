@@ -54,6 +54,8 @@ fun explain(reason: Reason, run: RunEntity?, task: TaskEntity?): String {
         Reason.TooManyRequests -> stringResource(R.string.explain_too_many_requests)
         Reason.AlreadyRunning -> stringResource(R.string.explain_already_running)
         Reason.Locked -> stringResource(R.string.explain_locked)
+        Reason.NameTooLong -> stringResource(R.string.explain_name_too_long)
+        Reason.FileAndFolder -> stringResource(R.string.explain_file_and_folder)
         Reason.ChangedMeanwhile -> stringResource(R.string.explain_changed_meanwhile)
         Reason.SidesDiffer -> (run?.reasonTotal ?: 0).let { pluralStringResource(R.plurals.explain_sides_differ, it, it) }
     }
@@ -133,5 +135,7 @@ fun kindName(change: ChangeEntity): String = stringResource(
         ChangeKind.Updated -> R.string.kind_changed
         ChangeKind.Deleted -> R.string.kind_deleted
         ChangeKind.Conflict -> R.string.kind_conflict
+        ChangeKind.Failed -> if (change.side == Side.Local) R.string.kind_failed_phone else R.string.kind_failed_cloud
+        ChangeKind.LeftOut -> R.string.kind_left_out
     },
 )

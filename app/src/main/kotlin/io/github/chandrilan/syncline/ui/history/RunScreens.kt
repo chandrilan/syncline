@@ -133,7 +133,7 @@ private fun Numbers(run: RunEntity) = Group {
 
 private const val MOST_FILES = 500
 
-/** Deletions first, they matter most. */
+/** What needs a look comes first, then deletions. */
 private fun LazyListScope.files(changes: List<ChangeEntity>) {
     if (changes.isEmpty()) return
     val sorted = changes.sortedWith(compareBy({ ORDER.indexOf(it.kind) }, { it.path }))
@@ -146,7 +146,7 @@ private fun LazyListScope.files(changes: List<ChangeEntity>) {
             Column {
                 Text(change.path, style = MaterialTheme.typography.titleSmall)
                 val side = stringResource(if (change.side == Side.Local) R.string.phone else R.string.cloud)
-                val text = if (change.kind == ChangeKind.Conflict) kindName(change) else stringResource(R.string.side_file, kindName(change), side)
+                val text = if (change.kind in WITHOUT_SIDE) kindName(change) else stringResource(R.string.side_file, kindName(change), side)
                 Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
         }
@@ -155,13 +155,14 @@ private fun LazyListScope.files(changes: List<ChangeEntity>) {
     if (more > 0) part { Note(pluralStringResource(R.plurals.more_files, more, more)) }
 }
 
-private val ORDER = listOf(ChangeKind.Conflict, ChangeKind.Deleted, ChangeKind.Updated, ChangeKind.Created)
+private val WITHOUT_SIDE = setOf(ChangeKind.Conflict, ChangeKind.Failed, ChangeKind.LeftOut)
+private val ORDER = listOf(ChangeKind.Failed, ChangeKind.LeftOut, ChangeKind.Conflict, ChangeKind.Deleted, ChangeKind.Updated, ChangeKind.Created)
 
 private fun kindIcon(kind: ChangeKind) = when (kind) {
     ChangeKind.Created -> Icons.Plus
     ChangeKind.Updated -> Icons.Edit
     ChangeKind.Deleted -> Icons.Delete
-    ChangeKind.Conflict -> Icons.Alert
+    ChangeKind.Conflict, ChangeKind.Failed, ChangeKind.LeftOut -> Icons.Alert
 }
 
 /** Whether a problem of the past still needs a mark in the history. */

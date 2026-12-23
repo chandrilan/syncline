@@ -6,6 +6,15 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 
 ## Unreleased
 
+### Added
+
+- If single files cannot be transferred, the run now names them at the top of its list of files.
+
+### Changed
+
+- When a file name is too long for the phone, or a file and a folder have the same name, Syncline says so and tells you what to do.
+- Files that stay in the cloud because the phone already has one with almost the same name are now listed in the run.
+
 ## 0.6.0 - 2026-12-23
 
 Syncline can now test itself on your phone, and it watches whether your syncs run in time and really make both sides the same.

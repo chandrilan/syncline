@@ -33,6 +33,8 @@ fun fixes(reason: Reason, direction: Direction): List<Fix> {
         Reason.NoStorageAccess -> listOf(Fix.AllowAccess)
         Reason.FolderMissing, Reason.FolderUnreadable -> listOf(Fix.Retry, Fix.Edit)
         Reason.NotAFolder, Reason.FolderReadOnly, Reason.FoldersOverlap, Reason.PathsTooLong, Reason.ChangeTimeRejected -> listOf(Fix.Edit)
+        // The files are named in the run. Only the user can rename them.
+        Reason.NameTooLong, Reason.FileAndFolder -> listOf(Fix.LookAtFiles, Fix.Retry)
         Reason.PermissionDenied -> listOf(Fix.Retry, Fix.Edit)
         Reason.LocalStorageFull -> listOf(Fix.MakeRoom, Fix.Retry)
         Reason.RemoteStorageFull -> listOf(Fix.Retry)
