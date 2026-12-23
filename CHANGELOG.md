@@ -6,18 +6,6 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 
 ## Unreleased
 
-### Changed
-
-- When you remove a Nextcloud, its app password is deleted in your Nextcloud too.
-- If Android forgets a planned sync, Syncline wakes up by itself and makes up for it, usually within 15 minutes.
-- A form warns if others in the network could read the password, also for FTP.
-
-### Security
-
-- If Android loses the key that protects your logins, your syncs stay and Syncline asks you to log in again.
-- Importing an rclone.conf or an export only brings storages. Settings that would start a program are left out.
-- Syncline remembers the key of an SFTP server. If another server answers later, it does not get the password.
-
 ## 0.6.0 - 2026-12-23
 
 Syncline can now test itself on your phone, and it watches whether your syncs run in time and really make both sides the same.
@@ -34,6 +22,9 @@ If a sync of 0.5.0 failed because of a file name, start it again after the updat
 
 - The backup folder no longer grows forever. After a successful sync, Syncline deletes from it what is older than 90 days.
 - The start page also shows how many files a running sync has transferred.
+- When you remove a Nextcloud, its app password is deleted in your Nextcloud too.
+- If Android forgets a planned sync, Syncline wakes up by itself and makes up for it, usually within 15 minutes.
+- A form warns if others in the network could read the password, also for FTP.
 
 ### Fixed
 
@@ -41,6 +32,12 @@ If a sync of 0.5.0 failed because of a file name, start it again after the updat
   trial that comes before some runs.
 - Files with characters in their name that Android does not allow, such as `:` or `?`, no longer stop a sync. On the phone they get
   a similar character instead, in the cloud the name stays as it is.
+
+### Security
+
+- If Android loses the key that protects your logins, your syncs stay and Syncline asks you to log in again.
+- Importing an rclone.conf or an export only brings storages. Settings that would start a program are left out.
+- Syncline remembers the key of an SFTP server. If another server answers later, it does not get the password.
 
 ## 0.5.0 - 2026-12-23
 
