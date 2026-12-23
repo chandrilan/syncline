@@ -70,6 +70,8 @@ why_waiting() {
   "$adb" shell dumpsys jobscheduler $pkg > "$work/jobs.log" || true
   echo "-- jobs, $(grep -c "$pkg" "$work/jobs.log") lines name the app"
   grep -nE -A24 "(JOB|Job|job).*$pkg" "$work/jobs.log" | grep -vE "expirationTime|QuotaTracker" | cut -c1-200 | head -150
+  grep -nEi "alarm in|Next (delay|deadline)|Slot #|(START|STOP).*$pkg" "$work/jobs.log" | cut -c1-200 | tail -40
+  "$adb" shell dumpsys alarm | grep -E -A3 "(ELAPSED|RTC).*($pkg|JobScheduler|android\\})" | grep -E -A3 "$pkg|job" | head -30 || true
 }
 
 # Waits until the run has brought everything to the server. Only looks at the folders: a question to the app

@@ -10,6 +10,8 @@ for OFFICIAL_IMAGES in docker.io/library public.ecr.aws/docker/library mirror.gc
   if [ $OFFICIAL_IMAGES = none ]; then echo "The images could not be loaded"; exit 1; fi
   export OFFICIAL_IMAGES
   docker compose pull --quiet --policy missing && break
+  # The other images have only one source, which may be overloaded for a moment.
+  sleep 30
 done
 docker compose up -d
 
