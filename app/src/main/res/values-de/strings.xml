@@ -468,7 +468,7 @@
     <string name="about_text">Version %1$s, Lizenzen</string>
     <string name="about_code">Quellcode</string>
     <string name="about_code_text">Freie Software, AGPL 3.0 oder neuer</string>
-    <string name="about_thanks">Syncline baut auf der Arbeit von rclone, Round Sync, RCX und rcloneExplorer auf. Danke!</string>
+    <string name="about_origin">Syncline nutzt rclone. Es begann als Abspaltung von Round Sync und wurde seitdem von Grund auf neu geschrieben.</string>
     <string name="licenses">Lizenzen</string>
     <string name="export_password">Passwort für den Export</string>
     <string name="export_password_text">Du brauchst es beim Import. Ohne das Passwort kann niemand die Datei öffnen, auch du nicht.</string>
