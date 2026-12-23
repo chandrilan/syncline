@@ -1,6 +1,6 @@
 # Plan: Syncline
 
-Stand: 22.12.2026 · veröffentlicht: 0.1.0
+Stand: 23.12.2026 · veröffentlicht: 0.1.0
 
 **Das Ziel:** Ordner auf dem Handy und in der Nextcloud bleiben gleich. Von allein, ohne Datenverlust, und man versteht jederzeit, was passiert ist.
 
@@ -17,7 +17,7 @@ Stand: 22.12.2026 · veröffentlicht: 0.1.0
 | 🔨 | **3. Neuer Android-Teil** | Läuft pünktlich im Hintergrund, übersteht Abbruch und Neustart | intern | 🟦🟦🟦 | 3 von 7 |
 | 🔨 | **4. Neue Oberfläche** | Eine richtig schicke, einfache App, in der alles bedienbar ist. Der alte Code ist weg | 0.5 | 🟦🟦🟦 | 5 von 11 |
 | 🔨 | **5. Probebetrieb** | 🏁 **Daily Driver** | 0.9 | 🟦🟦 + 2 Wochen | 0 von 4 |
-| ⬜ | **6. Feinschliff** | Fertige App, auch für andere | 1.0 | 🟦🟦 | 0 von 6 |
+| 🔨 | **6. Feinschliff** | Fertige App, auch für andere | 1.0 | 🟦🟦 | 0 von 6 |
 
 ✅ fertig und geprüft · 🔨 in Arbeit · 👉 als Nächstes · ⬜ offen.
 🟦 klein: eine einzelne Änderung · 🟦🟦 mittel: mehrere Änderungen mit Tests · 🟦🟦🟦 groß: ein ganzer Umbau. Größen sind geschätzt.
@@ -111,13 +111,13 @@ Du benutzt die App einfach. Prüfen und Protokollieren macht sie selbst.
 
 **Fertig, wenn:** Zwei Wochen ohne Datenverlust und ohne unerklärten verpassten Lauf, laut Bericht der App. Dann ist Syncline dein Daily Driver.
 
-### ⬜ Etappe 6: Feinschliff (1.0)
+### 🔨 Etappe 6: Feinschliff (1.0)
 
 | | Aufgabe | Arbeit |
 |:-:|---|---|
 | ⬜ | Design-Durchgang: Bewegung, Tablet, Vorlesefunktion, große Schrift | 🟦🟦 |
-| ⬜ | `docs/ANDROID-API-MATRIX.md` vollständig, Android 18 berücksichtigt | 🟦🟦 |
-| ⬜ | Sicherheitsdurchsicht | 🟦 |
+| 🔨 | `docs/ANDROID-API-MATRIX.md` vollständig, Android 18 berücksichtigt. Alles, was sich mit der Doku und auf dem Rechner klären lässt, ist geklärt. Es fehlen Versuche auf dem virtuellen und deinem Handy, und Android 18 ist noch nicht fertig | 🟦🟦 |
+| 🔨 | Sicherheitsdurchsicht. Der ganze neue Code ist durchgesehen, jede gefundene Lücke mit Test behoben. Es fehlen der Lauf mit echten Servern und virtuellen Handys und eine Lösung für den Fall, dass Android den Schlüssel für die Zugangsdaten verliert: Dann startet die App nicht mehr | 🟦 |
 | ⬜ | Tempo und Akku mit deiner echten Ordnergröße messen und verbessern | 🟦🟦 |
 | 🔨 | Kurzanleitung und F-Droid-Seite, Deutsch und Englisch | 🟦 |
 | ⬜ | Keine bekannten Datenverlust-Fehler offen, Tag `v1.0.0` | 🟦 |

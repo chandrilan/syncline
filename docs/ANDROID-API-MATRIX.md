@@ -1,6 +1,6 @@
 # Android-Schnittstellen: vollständig statt geraten
 
-Stand: 22.12.2026. Ergänzt `docs/PLAN.md`. Ziel: Für jede neue Android-Version lässt sich **belegen**, dass die App alle relevanten Änderungen und Schnittstellen berücksichtigt, nicht nur die, die uns zufällig auffallen.
+Stand: 23.12.2026. Ergänzt `docs/PLAN.md`. Ziel: Für jede neue Android-Version lässt sich **belegen**, dass die App alle relevanten Änderungen und Schnittstellen berücksichtigt, nicht nur die, die uns zufällig auffallen.
 
 ## 1. Prinzip
 
@@ -29,8 +29,8 @@ Stand: 22.12.2026. Ergänzt `docs/PLAN.md`. Ziel: Für jede neue Android-Version
 
 ## 4. Matrix
 
-Spalte „Quelle“: ✔ = Seite am 17.12.2026 abgerufen; ○ = nach Namensschema der Doku abgeleitet, vor Gebrauch prüfen.
-Status: ☐ offen, ◐ Test vorhanden, ☑ belegt.
+Spalte „Quelle“: ✔ = Seite abgerufen, zuletzt am 23.12.2026; ○ = nach Namensschema der Doku abgeleitet, vor Gebrauch prüfen.
+Status: ☐ offen, ◐ zum Teil belegt, was fehlt, steht dabei, ☑ belegt.
 
 ### Hintergrundarbeit und Prozesse
 
@@ -40,38 +40,64 @@ Status: ☐ offen, ◐ Test vorhanden, ☑ belegt.
 | `dataSync`-Zeitlimit | ✔ `…/services/fgs/timeout` | 6 Stunden pro 24 Stunden, danach `Service.onTimeout()`, `stopSelf()` binnen Sekunden; neuer Start nur nach Nutzer-Interaktion | Ja: lange Syncs | `scenario.sh` setzt das Limit auf 20 Sekunden und verlangt die Meldung `FGS (dataSync) timed out`. Auf Android 17 belegt ([CI-Lauf 51127709191](https://github.com/chandrilan/syncline/actions/runs/51127709191)): Der Lauf wurde gestoppt und danach zu Ende geführt | ☑ |
 | Alternativen zu `dataSync` | ✔ `…/background-tasks/data-transfer-options` (in der Doku verlinkt) | Nutzerinitiierte Datenübertragung statt Foreground-Service | Ja: von Hand gestartete Läufe, ab Android 14 (`SyncJobService`). Geplante Läufe nicht, weil Android die Übertragung nur einer sichtbaren App erlaubt | `BackgroundTest.aRunStartedByHandWorks` prüft, dass dieser Weg benutzt wird. Ein Lauf über 6 Stunden ist nicht getestet | ◐ |
 | App-Speicherlimits (Android 17) | ✔ `…/versions/17/behavior-changes-all` | Limit nach Geräte-RAM. Darüber lagert Android erst aus und bremst, erst danach beendet es die App; `adb shell am memory-limiter` zum Testen | Ja: Das Limit gilt laut `source.android.com/docs/core/perf/memory-limiter` für die ganze App, rclone zählt also wohl mit. Im Hintergrund sind es bei 4 GB RAM 1024 MB | `scenario.sh` begrenzt die App und verlangt, dass sie das Limit wirklich überschreitet und der Lauf trotzdem fertig wird. Gemessen: rclone braucht mit 10.000 Dateien höchstens rund 120 MB | ◐ |
-| Weiche Speichergrenzen für Dienste ohne Oberfläche (Android 18) | ✔ `…/versions/18/blog-beta1` | Auch für `dataSync`; Empfehlung eigener Prozess `:bg` und `stopSelf()` | Ja | Emulator mit 18-Beta-Image | ☐ |
-| WorkManager, JobScheduler, Alarme | ○ `…/develop/background-work/background-tasks` | Constraints, Standby-Buckets, exakte Alarme | Ja: alles Geplante läuft über WorkManager, exakte Alarme gibt es nicht | `BackgroundTest` (Uhrzeit, neue Dateien, Uhr umgestellt), `scenario.sh` (Neustart, Netz, WLAN, Laden). Nach einem harten Neustart (`adb reboot`) fällt eine frisch installierte App auf den Google-Images in die Klasse `NEVER` und läuft nicht mehr von allein; `scenario.sh` misst das mit und ohne Akku-Ausnahme | ◐ |
+| Weiche Speichergrenzen für Dienste ohne Oberfläche (Android 18) | ✔ `…/versions/18/behavior-changes-all`, ✔ `…/18/blog-beta1` | Gilt für alle Apps, auch für `dataSync`-Dienste. Die Grenze beendet nichts: Android lagert ruhenden Speicher aus. Die Werte sind noch nicht endgültig. Zum Testen `am memory-limiter manual -p <pid> <Größe>MB` | Ja: geplante Läufe | Emulator mit 18-Beta-Image. Fehlt | ☐ |
+| WorkManager, JobScheduler, Alarme | ✔ `…/develop/background-work/background-tasks`, ✔ `…/versions/16/behavior-changes-all` | Constraints, Standby-Buckets, exakte Alarme. Ab Android 16 zählt die Laufzeit eines Auftrags auch dann, wenn ein Vordergrunddienst läuft oder die App beim Start sichtbar war | Ja: alles Geplante läuft über WorkManager, exakte Alarme gibt es nicht | `BackgroundTest` (Uhrzeit, neue Dateien, Uhr umgestellt), `scenario.sh` (Neustart, Netz, WLAN, Laden). Nach einem harten Neustart (`adb reboot`) fällt eine frisch installierte App auf den Google-Images in die Klasse `NEVER` und läuft nicht mehr von allein; `scenario.sh` misst das mit und ohne Akku-Ausnahme | ◐ |
 
 ### Netzwerk und Sicherheit
 
 | Bereich | Quelle | Was gilt | Betrifft uns | Nachweis | Status |
 |---|---|---|---|---|---|
-| Loopback zwischen Profilen | ✔ `…/17/behavior-changes-all` | Nur profilübergreifender Loopback ist blockiert, Loopback im selben Profil nicht | Nein (Daemon läuft im selben Profil), aber im Spike bestätigen | Emulator-Test mit Arbeitsprofil | ☐ |
-| `ACCESS_LOCAL_NETWORK` (targetSdk 37) | ✔ `…/17/behavior-changes-17` | Laufzeitberechtigung für LAN-Zugriff. Die Seite sagt nichts zu Loopback und zu LAN-WebDAV. | Ja: Nextcloud im Heimnetz. Loopback braucht die Berechtigung nicht, `scenario.sh` läuft darüber | `scenario.sh` greift auf Android 17 einmal ohne und einmal mit Berechtigung auf `10.0.2.2` zu und schreibt das Ergebnis ins Log | ◐ |
-| Certificate Transparency | ✔ `…/17/summary` | Für Android-eigene TLS-Verbindungen standardmäßig an | Gering: rclone nutzt Go-TLS | Test der App-eigenen HTTPS-Aufrufe (falls vorhanden) | ☐ |
+| Loopback zwischen Profilen | ✔ `…/17/behavior-changes-all` | Nur profilübergreifender Loopback ist blockiert, Loopback im selben Profil nicht | Nein: Es gibt keinen Daemon mehr. rclone läuft als Kindprozess und spricht über Ein- und Ausgabe, die App öffnet keinen Port und verbindet sich mit keinem eigenen | Im Code von `app` und `engine` kommt weder `--rc` noch ein Server vor. `127.0.0.1` steht nur in der Prüfung der Nextcloud-Adresse | ☑ |
+| `ACCESS_LOCAL_NETWORK` (targetSdk 37) | ✔ `…/17/behavior-changes-17`, ✔ `…/privacy-and-security/local-network-permission` | Laufzeitberechtigung für LAN-Zugriff. Ohne sie sind Verbindungen ins Heimnetz gesperrt, auf jeder Ebene und für jede Bibliothek, also auch für rclone. Namen mit `.local` brauchen sie auch. Zu Loopback sagt die Seite nichts. | Ja: Nextcloud im Heimnetz. Loopback braucht die Berechtigung nicht, `scenario.sh` läuft darüber | `scenario.sh` greift auf Android 17 einmal ohne und einmal mit Berechtigung auf `10.0.2.2` zu und schreibt das Ergebnis ins Log | ◐ |
+| Certificate Transparency | ✔ `…/17/behavior-changes-17`, ✔ `…/privacy-and-security/security-config` | Für TLS über Android ab targetSdk 37 an. Ein öffentliches Zertifikat, das in keinem Protokoll steht, wird abgelehnt | Nur die Anmeldung bei Nextcloud (`NextcloudLogin`), der einzige eigene Aufruf. Alles andere macht rclone mit dem TLS von Go. Bleibt an, weil es schützt | Der Code hat genau eine Stelle mit `HttpURLConnection` und keine Ausnahme. Es fehlt eine Anmeldung auf Android 17 | ◐ |
 | Native Bibliotheken schreibgeschützt | ✔ `…/17/behavior-changes-17` | Gilt für `System.load()` | Nein: rclone wird als Programm gestartet | `RcloneTest` startet es auf Android 17 aus `nativeLibraryDir` | ☑ |
-| Statische `final`-Felder unveränderbar | ✔ `…/17/behavior-changes-17` | Reflektiver Zugriff wirft | Möglich in Abhängigkeiten | Compat-Lauf (Abschnitt 5) | ☐ |
-| Implizite URI-Freigaben | ✔ `…/17/behavior-changes-all`, ✔ `…/18/blog-beta1` | Android 18 ändert das Verhalten; Freigaben explizit setzen | Ja: Log-Export, Teilen | `StrictMode.VmPolicy.Builder#detectImplicitUriPermissionGrant()` im Debug-Build | ☐ |
-| Keystore-Schlüssel pro App begrenzt | ✔ `…/17/behavior-changes-all` | 50.000 bzw. 200.000 Schlüssel | Vermutlich nein | grep nach `KeyStore` | ☐ |
+| Statische `final`-Felder unveränderbar | ✔ `…/17/behavior-changes-17` | Schreiben per Reflexion wirft, per JNI stürzt die App ab | Eigener Code: nein, er liest nur ein Feld (`pid`) und schreibt keines. Möglich in Abhängigkeiten | Weil die App targetSdk 37 hat, gilt die Regel in jedem Lauf auf Android 17 schon jetzt: Hintergrundteil bestanden ([CI-Lauf 51127709191](https://github.com/chandrilan/syncline/actions/runs/51127709191)). Es fehlt ein Lauf mit der Oberfläche | ◐ |
+| Implizite URI-Freigaben | ✔ `…/17/behavior-changes-all`, ✔ `…/18/behavior-changes-18` | Ab targetSdk 38 bekommt die Ziel-App bei `ACTION_SEND`, `ACTION_SEND_MULTIPLE` und Kamera-Aufrufen keine Rechte mehr von allein | Schon erfüllt | Der Code hat eine einzige solche Stelle, das Teilen des Fehlerberichts, und sie setzt `FLAG_GRANT_READ_URI_PERMISSION`. Kamera-Aufrufe gibt es nicht | ☑ |
+| Keystore-Schlüssel pro App begrenzt | ✔ `…/17/behavior-changes-all` | 50.000 Schlüssel ab targetSdk 37, sonst 200.000 | Nein: Die App legt genau einen Schlüssel an, unter einem festen Namen | `Vault.kt` ist die einzige Stelle mit `KeyStore` | ☑ |
+| Netzwerksicherheitskonfiguration, unverschlüsseltes HTTP | ✔ `…/privacy-and-security/security-config`, ✔ `…/17/behavior-changes-all` | Ohne Konfiguration ist HTTP über Android seit targetSdk 28 gesperrt. `usesCleartextTraffic` soll wegfallen | Keine eigene Konfiguration nötig, `usesCleartextTraffic` steht nicht im Manifest. rclone hält sich nicht an diese Regel, deshalb warnt das Formular bei `http://` und FTP ohne TLS | `NextcloudLoginTest` (nur https, keine Weiterleitung), `StorageFormTest` (Warnung) | ☑ |
+| Verschlüsselter Servername (ECH) | ✔ `…/17/behavior-changes-17`, ✔ `…/privacy-and-security/security-config` | Ab targetSdk 37 an, wirkt nur, wenn die Bibliothek es unterstützt. Laut Doku tut `HttpURLConnection` das nicht. Geht es nicht, wird normal verbunden | Keine Änderung | Keine Einstellung `domainEncryption` in der App | ☑ |
+| Backup-Regeln | ✔ `…/identity/data/autobackup` | `allowBackup` und getrennte Regeln für Cloud und Gerätewechsel. Übertragung zu iPhones nur mit eigenem Eintrag | Ja: Zugangsdaten und der letzte gemeinsame Stand dürfen das Handy nicht verlassen | Fertiges Manifest: `allowBackup="false"`, `data_extraction_rules.xml` schließt für beide Wege alles aus, für iPhones gibt es keinen Eintrag | ☑ |
+| Rechte für alle Dateien | ✔ `…/training/data-storage/manage-all-files` | `MANAGE_EXTERNAL_STORAGE` mit eigener Einstellungsseite, auch für SD-Karte und USB. `Android/data` anderer Apps bleibt gesperrt | Ja: rclone braucht echte Pfade. Google Play lässt das nur für wenige Zwecke zu, Syncline erscheint dort nicht | `SharedStorageTest` erteilt das Recht und gleicht `/sdcard` ab. Ohne das Recht hält der Lauf an und erklärt es (`Reason.NoStorageAccess`). Es fehlt der Weg über die Einstellungsseite auf einem Handy | ◐ |
 
 ### Oberfläche
 
 | Bereich | Quelle | Was gilt | Betrifft uns | Nachweis | Status |
 |---|---|---|---|---|---|
-| Große Bildschirme | ✔ `…/17/behavior-changes-17` | Keine Orientierungs- und Größensperren mehr bei sw ≥ 600 dp | Ja: Manifest hat Sperren zu prüfen | Lint, Screenshot-Test Tablet | ☐ |
-| Edge-to-Edge, vorhersagendes Zurück (targetSdk 36) | ○ `…/versions/16/behavior-changes-16` | Keine Ausnahme mehr | Ja | Screenshot-Tests, Test mit Zurück-Geste im Emulator | ☐ |
+| Große Bildschirme | ✔ `…/17/behavior-changes-17`, ✔ `…/16/behavior-changes-16` | Keine Orientierungs- und Größensperren mehr bei sw ≥ 600 dp | Nein: Das Manifest hat keine Sperren, der Code setzt keine | Fertiges Manifest ohne `screenOrientation`, `resizeableActivity` und Seitenverhältnis. `AppTest` zeichnet auf Tablet-Breite Ordner und Seite nebeneinander | ☑ |
+| Edge-to-Edge, vorhersagendes Zurück (targetSdk 36) | ✔ `…/versions/16/behavior-changes-16` | Keine Ausnahme mehr von Edge-to-Edge. `onBackPressed` wird nicht mehr aufgerufen | Ja, umgesetzt: `enableEdgeToEdge()` in beiden sichtbaren Aktivitäten, Zurück nur über `BackHandler`, kein `onBackPressed` und keine Abmeldung im Manifest | `AppTest` klickt sich vor und zurück. Es fehlt ein Blick auf Leisten und Zurück-Geste auf einem Handy | ◐ |
 | Core app quality / Adaptive | ✔ `…/develop/quality-guidelines/core-app-quality` | ID-Liste (Themes, Touchziele 48 dp, Kontrast, StrictMode, Nicht-SDK-Schnittstellen u. a.) | Ja | Je ID Test oder Ausnahme in `docs/quality-ids.md` | ☐ |
-| Live-Fortschritt in der Benachrichtigung (Android 16 und 17) | ○ `…/develop/ui/views/notifications/live-update` | `ProgressStyle` ab API 36, angeheftete Anzeige nur mit `POST_PROMOTED_NOTIFICATIONS` und wenn der Nutzer sie zulässt | Ja: laufende Syncs. Ältere Versionen bekommen den einfachen Balken | Lint (`NewApi`), Versuch auf einem Handy | ☐ |
-| Kachel startet eine Oberfläche | ○ `…/versions/14/behavior-changes-14` | `startActivityAndCollapse(Intent)` wirft ab targetSdk 34, erlaubt ist `PendingIntent` | Ja: Die Kachel startet Syncs über `RetryActivity`, weil Android eine Übertragung nur einer sichtbaren App erlaubt | Lint, Versuch auf einem Handy | ☐ |
-| Dateien an andere Apps geben | ✔ `…/18/blog-beta1` | Freigaben ausdrücklich setzen | Ja: Fassungen eines Konflikts und Fehlerbericht. Beide setzen `FLAG_GRANT_READ_URI_PERMISSION`, der `FileProvider` ist nicht exportiert | Versuch auf einem Handy | ☐ |
-| Ausnahme von der Akku-Beschränkung | ○ `…/training/monitoring-device-state/doze-standby` | Eigene Berechtigung, der Nutzer entscheidet. Google Play lässt sie nur für wenige Zwecke zu | Ja: Ohne sie endet Hintergrundarbeit nach etwa 10 Minuten. Die App fragt beim ersten Start und geht auch ohne | Bewusste Entscheidung, Syncline erscheint nicht bei Google Play | ☑ |
-| Warum die App nicht lief (Android 11 bis 15) | ○ `…/reference/android/app/ApplicationStartInfo` | `getHistoricalProcessStartReasons` mit `wasForceStopped()` ab API 35, davor nur `getHistoricalProcessExitReasons`, das Wegwischen und „Stopp erzwingen“ gleich meldet | Ja: Gründe für Verspätungen. Ein falscher Grund ändert nur einen Text | Lint (`NewApi`), Versuch auf einem Handy | ☐ |
-| Start im Hintergrund ohne Vordergrunddienst | ○ `…/background-work/background-tasks/persistent` | WorkManager startet Arbeit verzögert, in Doze erst im nächsten Fenster | Ja: Der letzte Teil des Selbsttests läuft absichtlich so, damit er zeigt, was geplanten Syncs passiert | `SelfTestsTest` | ◐ |
+| Live-Fortschritt in der Benachrichtigung (Android 16 und 17) | ✔ `…/develop/ui/views/notifications/live-update` | Angeheftet wird nur, was `POST_PROMOTED_NOTIFICATIONS` hat, darum bittet, dauerhaft ist, einen Titel und einen erlaubten Stil hat, nicht eingefärbt und keine Gruppe ist. Der Nutzer kann es abschalten | Ja: laufende Syncs. Die App bittet erst ab Android 17 darum, Android 16 zeigt den Balken ohne Anheften. Die Doku will es für Vorgänge, die der Nutzer angestoßen hat, geplante Syncs sind ein Grenzfall | `AndroidRulesTest` prüft die Bedingungen auf Android 16. Es fehlt der Versuch auf einem Handy | ◐ |
+| Kachel startet eine Oberfläche | ✔ `…/versions/14/behavior-changes-14` | `startActivityAndCollapse(Intent)` wirft ab targetSdk 34, erlaubt ist `PendingIntent` | Ja: Die Kachel startet Syncs über `RetryActivity`, weil Android eine Übertragung nur einer sichtbaren App erlaubt | `AndroidRulesTest` tippt auf die Kachel: Sie übergibt auf Android 16 einen `PendingIntent`, der alle Syncs startet. Es fehlt der Versuch auf einem Handy | ◐ |
+| Dateien an andere Apps geben | ✔ `…/18/blog-beta1` | Freigaben ausdrücklich setzen | Ja: Fassungen eines Konflikts und Fehlerbericht. Beide setzen `FLAG_GRANT_READ_URI_PERMISSION`, der `FileProvider` ist nicht exportiert | Der Code hat genau diese zwei Stellen, beide mit Freigabe nur zum Lesen. Es fehlt der Versuch auf einem Handy | ◐ |
+| Ausnahme von der Akku-Beschränkung | ✔ `…/training/monitoring-device-state/doze-standby` | Eigene Berechtigung, der Nutzer entscheidet. Die Doku nennt Apps, deren Kern geplante Abläufe sind, ausdrücklich als zulässig. Google Play lässt sie nur für wenige Zwecke zu | Ja: Ohne sie endet Hintergrundarbeit nach etwa 10 Minuten. Die App fragt beim ersten Start und geht auch ohne | Bewusste Entscheidung, Syncline erscheint nicht bei Google Play | ☑ |
+| Warum die App nicht lief (Android 11 bis 15) | ✔ `…/reference/android/app/ApplicationStartInfo` | `getHistoricalProcessStartReasons` mit `wasForceStopped()` ab API 35. Er gilt laut Doku nur für den ersten Start nach dem Beenden, so benutzt ihn die App. Davor nur `getHistoricalProcessExitReasons`, das Wegwischen und „Stopp erzwingen“ gleich meldet | Ja: Gründe für Verspätungen. Ein falscher Grund ändert nur einen Text | Lint (`NewApi`), `PunctualityTest` für die Auswahl des Grundes. Es fehlt der Versuch auf einem Handy | ◐ |
+| Start im Hintergrund ohne Vordergrunddienst | ✔ `…/background-work/background-tasks/persistent`, ✔ `…/training/monitoring-device-state/doze-standby` | WorkManager startet Arbeit verzögert, in Doze erst im nächsten Fenster | Ja: Der letzte Teil des Selbsttests läuft absichtlich so, damit er zeigt, was geplanten Syncs passiert | `SelfTestsTest` | ◐ |
+| Speichergrenze für Widgets (Android 17) | ✔ `…/17/behavior-changes-17` | Ab targetSdk 37 wirft `updateAppWidget`, wenn die Bilder zusammen mehr als 6 Byte je Pixel des Bildschirms brauchen | Ja: Ein sehr groß gezogenes Widget lag auf einem Bildschirm mit 720 × 1280 darüber und hätte die App beendet. Behoben, die Bilder sind jetzt begrenzt | `AndroidRulesTest` rechnet mit dem größten Widget auf dem kleinsten Bildschirm | ☑ |
+| Benachrichtigungen: Kanäle und Erlaubnis | ✔ `…/develop/ui/views/notifications/notification-permission` | Ab Android 13 erst nach Zustimmung, gefragt wird im Zusammenhang | Ja: drei Kanäle, gefragt wird erst auf einen Tipp hin, mit Begründung. Ohne Erlaubnis läuft alles weiter, nur still | `BackgroundTest` prüft den Kanal für Probleme. Es fehlt der Fall „abgelehnt“ auf einem Handy | ◐ |
+| Sprache pro App | ✔ `…/guide/topics/resources/app-languages` | `generateLocaleConfig` erzeugt die Liste für die Einstellungen | Ja: Deutsch und Englisch | Die erzeugte Liste enthält `en` und `de`, das fertige Manifest verweist darauf | ☑ |
+
+### Android 17 und 18: gelesen, betrifft uns nicht
+
+Aus den Seiten `summary`, `behavior-changes-all` und `behavior-changes-NN`, abgerufen am 23.12.2026. Eine Zusammenfassung für Android 18 gibt es noch nicht (404), die Liste ist also vorläufig.
+
+| Änderung | Warum nicht |
+|---|---|
+| 17: SMS mit Einmalcodes, Zugriff auf Nachrichten, Kontakte (CP2), Bluetooth, NPU, Audio im Hintergrund, Assistenten-Lautstärke, Satellitennetze | Nichts davon benutzt die App, die Berechtigungen fehlen im fertigen Manifest |
+| 17: kürzere Kennung für WebView, 18: keine `content:`-Adressen in WebView | Es gibt keine WebView, die Anmeldung läuft im Browser |
+| 17: Speichergrenze für Benachrichtigungen mit eigener Ansicht | Alle Benachrichtigungen haben Android-eigene Stile |
+| 17: neue `MessageQueue`, 18 für alle Apps | Eigener Code greift nicht auf ihr Inneres zu |
+| 17: `setContentCaptureEnabled` wirkungslos, Zeigererfassung, eigene Tastenkürzel, Eingabehilfen für asiatische Schriften | Benutzt die App nicht |
+| 17: Passwörter bei echter Tastatur sofort verdeckt | Gilt von allein, die App blendet Passwörter ohnehin nur auf Knopfdruck ein |
+| 17: Tastatur kommt nach dem Drehen nicht von allein wieder | `MainActivity` behandelt Drehen selbst (`configChanges`) |
+| 17: Aktivitäten aus dem Hintergrund (`IntentSender`) | Die App startet Oberflächen nur nach einem Tipp und setzt keine Ausnahme |
+| 17: Broadcasts an sich selbst heben den Vorrang nicht mehr | Den Stopp-Knopf löst Android aus, nicht die App, und während eines Laufs hält der Dienst sie wach |
+| 18: Reflexion auf Klassen von Java | Einzige Stelle ist die Prozessnummer, und die kommt ab Android 17 QPR2 aus der offiziellen Schnittstelle |
+| 18: Sperren auf Wertklassen, alte Kamera, NFC, Standort in Fotos, Tasten für alle Fenster, Haptik | Benutzt die App nicht. Gesperrt wird nur auf eigenen Objekten |
+| 16: Speicherseiten mit 16 KB | rclone wird mit `max-page-size=16384` gebaut |
 
 ### Noch aufzunehmen (Seite je Bereich lesen, dann Zeile ergänzen)
 
-Benachrichtigungen (Kanäle, `POST_NOTIFICATIONS`, Fortschrittsstil), Speicherzugriff und `MANAGE_EXTERNAL_STORAGE`, Sprache pro App, Berechtigungsübersicht, Netzwerksicherheitskonfiguration, Barrierefreiheit, Backup-Regeln (`allowBackup`, Datenextraktionsregeln).
+Barrierefreiheit (zusammen mit dem Design-Durchgang in Etappe 6), Berechtigungsübersicht.
 
 ## 5. Befehle für den Compat-Lauf (Vorlage)
 
@@ -90,3 +116,4 @@ Die genaue Schleife („alle gated Änderungen der nächsten Version aktivieren�
 ## 6. Bekannte offene Fragen (werden gemessen, nicht vermutet)
 
 1. Verhalten von `ACCESS_LOCAL_NETWORK` bei WebDAV im LAN und bei Loopback auf API 37 (Zeile oben).
+2. Verhalten auf einem echten Handy: Live-Fortschritt, Kachel, Dateien in anderen Apps öffnen, Zurück-Geste, Anmeldung mit Certificate Transparency.
