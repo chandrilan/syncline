@@ -28,7 +28,8 @@ jobs:
   test:
     name: ${{ matrix.tests }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # The 120 random cases of the nightly run take about 95 minutes.
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
