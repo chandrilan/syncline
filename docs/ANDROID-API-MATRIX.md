@@ -89,4 +89,4 @@ Die genaue Schleife („alle gated Änderungen der nächsten Version aktivieren�
 
 ## 6. Bekannte offene Fragen (werden gemessen, nicht vermutet)
 
-1. Beendet Android die App mitten im Lauf, steht der Auftrag wieder startbereit in der Liste, wird auf einem ruhenden Handy aber teils über 15 Minuten lang nicht gestartet (Android 14 und Beta von 18, nicht jedes Mal). Dagegen weckt sich die App während eines Laufs selbst (`GuardWorker`). Offen: der Nachweis auf allen Versionen, `scenario.sh` beendet die App dafür mittendrin.
+1. Beendet Android die App mitten im Lauf, hält der JobScheduler den Auftrag manchmal weiter für aktiv und startet über 15 Minuten lang weder ihn noch andere Aufträge der App (Android 14, 16, 17 und Beta von 18, nicht jedes Mal). Dagegen weckt sich die App während eines Laufs selbst, mit einem ungenauen Alarm statt über WorkManager (`GuardReceiver`). Offen: der Nachweis auf allen Versionen, `scenario.sh` beendet die App dafür mittendrin.
