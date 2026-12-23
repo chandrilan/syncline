@@ -382,6 +382,48 @@ await_files 600 "^$run Manual Succeeded"
 same || fail "not equal after being offline: $(tail -20 "$work/check.log")"
 say "PASSED: a run without network was made up for"
 
+say "The tile in the quick settings"
+tile=$pkg/io.github.chandrilan.syncline.outside.SyncTile
+make_files tile 5
+"$adb" push "$work/tile/." $folder > /dev/null
+"$adb" shell cmd statusbar add-tile $tile
+"$adb" shell cmd statusbar expand-settings
+sleep 5
+"$adb" shell cmd statusbar click-tile $tile
+await_files 180 "Manual Succeeded"
+"$adb" shell cmd statusbar collapse
+same || fail "not equal after the tile: $(tail -20 "$work/check.log")"
+say "PASSED: the tile started the syncs"
+
+say "Without the permission for notifications"
+"$adb" shell pm revoke $pkg android.permission.POST_NOTIFICATIONS
+make_files quiet 5
+"$adb" push "$work/quiet/." $folder > /dev/null
+run=$(app --es cmd run --el id "$task")
+await "^$run Manual Succeeded" 180
+same || fail "not equal without notifications: $(tail -20 "$work/check.log")"
+"$adb" shell pm grant $pkg android.permission.POST_NOTIFICATIONS
+say "PASSED: it also works without notifications"
+
+say "A planned run while the phone sleeps deeply"
+make_files doze 5
+"$adb" push "$work/doze/." $folder > /dev/null
+now=$("$adb" shell date +%H:%M | tr -d '\r')
+minute=$(echo "$now" | awk -F: '{ print ($1 * 60 + $2 + 2) % 1440 }')
+app --es cmd daily --el id "$task" --ei minute "$minute" > /dev/null
+"$adb" shell dumpsys battery unplug
+"$adb" shell input keyevent KEYCODE_SLEEP
+"$adb" shell dumpsys deviceidle force-idle
+sleep 180
+"$adb" shell dumpsys deviceidle get deep | grep -q IDLE || fail "the phone does not sleep, so this proves nothing"
+echo "MEASURED files that came to the server while the phone slept: $(cloud lsf "nextcloud:$remote" | grep -c '^doze' || true) of 5"
+"$adb" shell dumpsys deviceidle unforce
+"$adb" shell dumpsys battery reset
+"$adb" shell input keyevent KEYCODE_WAKEUP
+await_files 900 "Schedule Succeeded"
+same || fail "not equal after deep sleep: $(tail -20 "$work/check.log")"
+say "PASSED: a run was made up for after deep sleep"
+
 # Android notes only now and then how much an app is used. If the phone loses power before, an app installed that day
 # counts as never used, and its jobs wait until it is opened. Seen after "adb reboot" on the images with Google's apps.
 say "An app that counts as never used"
