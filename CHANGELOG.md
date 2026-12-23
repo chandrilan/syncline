@@ -6,6 +6,12 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 
 ## Unreleased
 
+Syncline has been written anew. After the update from 0.1.0:
+
+- Your storages are still there. Only if you had protected them with a password, connect them again.
+- **Set up your syncs again.** The old ones are not taken over. Your files stay where they are.
+- Syncline now needs Android 13 or newer and a 64 bit device.
+
 ### Added
 
 - A new interface, written from scratch. The start page answers one question: is everything safe? It takes its colors
@@ -34,7 +40,6 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 
 - A folder that was emptied on purpose no longer blocks a two-way sync for good: its deletions can be allowed.
 - Up to five deleted files are no reason to stop any more, as long as copies go to the backup folder.
-
 - The login to a Nextcloud shows at once that it is searching, and more taps no longer start it over.
 - Creating a folder shows at once that it is working.
 - A new sync whose preview would delete files can be started, instead of leading back to the first step.

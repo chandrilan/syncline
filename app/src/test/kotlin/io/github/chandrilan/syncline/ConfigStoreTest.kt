@@ -1,5 +1,6 @@
 package io.github.chandrilan.syncline
 
+import io.github.chandrilan.syncline.engine.storage.ConfigCipher
 import io.github.chandrilan.syncline.engine.storage.Storage
 import io.github.chandrilan.syncline.storage.ConfigStore
 import io.github.chandrilan.syncline.storage.Vault
@@ -28,12 +29,21 @@ class ConfigStoreTest {
     }
 
     @Test
-    fun `takes over a plain file and encrypts it with the first change`() {
+    fun `takes over the plain file of version 0-1 and encrypts it at once`() {
         File(folder, "rclone.conf").writeText("[nas]\ntype = smb\n")
-        val store = store()
-        store.update { it.with(it["nas"]!!.titled("NAS")) }
+        assertEquals("smb", store().config.value["nas"]!!.type)
         assertFalse("smb" in File(folder, "rclone.conf").readText())
-        assertEquals("NAS", store().config.value["nas"]!!.title)
+        assertEquals("smb", store().config.value["nas"]!!.type)
+    }
+
+    @Test
+    fun `puts a file aside that version 0-1 encrypted with a password of the user`() {
+        val old = ConfigCipher.encrypt("[nas]\ntype = smb\n", "chosen by the user")
+        File(folder, "rclone.conf").writeText(old)
+        assertEquals(emptyList<Storage>(), store().config.value.storages)
+        assertEquals(old, File(folder, "rclone.conf.old").readText())
+        store().update { it.with(Storage("cloud", mapOf("type" to "webdav"))) }
+        assertEquals("webdav", store().config.value["cloud"]!!.type)
     }
 
     @Test
