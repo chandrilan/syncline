@@ -2,6 +2,7 @@ package io.github.chandrilan.syncline.engine.storage
 
 import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -11,8 +12,11 @@ import org.junit.jupiter.api.Test
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.util.Base64
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 class NextcloudLoginTest {
     private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply { start() }
@@ -49,6 +53,27 @@ class NextcloudLoginTest {
         assertEquals("$url/remote.php/dav/files/me%201", storage.options["url"])
         assertEquals("me@example.org", storage.options["user"])
         assertEquals("secret", Obscure.reveal(storage.options.getValue("pass")))
+    }
+
+    @Test
+    fun `a connection that hangs does not hold up the login`() = runBlocking {
+        val asked = AtomicInteger()
+        val gate = CountDownLatch(1)
+        val slow = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply { executor = Executors.newCachedThreadPool(); start() }
+        try {
+            slow.createContext("/index.php/login/v2") { exchange ->
+                if (asked.incrementAndGet() == 1) gate.await()
+                val body = """{"poll":{"token":"a","endpoint":"$url/poll"},"login":"$url/page"}""".toByteArray()
+                exchange.sendResponseHeaders(200, body.size.toLong())
+                exchange.responseBody.use { it.write(body) }
+            }
+            val login = NextcloudLogin("Syncline test", patience = 200.milliseconds)
+            assertEquals("$url/page", withTimeout(5.seconds) { login.start("http://127.0.0.1:${slow.address.port}") }.page)
+            assertEquals(2, asked.get())
+        } finally {
+            gate.countDown()
+            slow.stop(0)
+        }
     }
 
     @Test

@@ -25,6 +25,7 @@ import java.io.File
 import java.net.InetSocketAddress
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 import javax.crypto.spec.SecretKeySpec
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -89,7 +90,8 @@ class LoginsTest {
         }
         answer("/slow", 500) { gate.await(); "no" }
         answer("/good", 200) { """{"poll":{"token":"a","endpoint":"$url/poll"},"login":"$url/page"}""" }
-        answer("/poll", 404) { "[]" }
+        val polls = AtomicInteger()
+        answer("/poll", 404) { polls.incrementAndGet(); "[]" }
         server.start()
         val scope = CoroutineScope(Dispatchers.Default)
         try {
@@ -102,6 +104,14 @@ class LoginsTest {
             gate.countDown()
             delay(300.milliseconds)
             assertEquals(Connecting.Browser, logins.state.value)
+            // Behind the browser it does not fetch the password, which Nextcloud hands out only once.
+            logins.visible.value = false
+            delay(2500.milliseconds)
+            val before = polls.get()
+            delay(2500.milliseconds)
+            assertEquals(before, polls.get())
+            logins.visible.value = true
+            withTimeout(1.seconds) { while (polls.get() == before) delay(10.milliseconds) }
         } finally {
             scope.cancel()
             server.stop(0)

@@ -1,8 +1,12 @@
 package io.github.chandrilan.syncline.engine.storage
 
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -20,8 +24,9 @@ import kotlin.time.Duration.Companion.seconds
  * back, and never sees the real one.
  *
  * @param deviceName the name of the new password in the settings of the Nextcloud
+ * @param patience how long a server may take before it is asked once more
  */
-public class NextcloudLogin(private val deviceName: String, private val pause: Duration = 2.seconds) {
+public class NextcloudLogin(private val deviceName: String, private val pause: Duration = 2.seconds, private val patience: Duration = 4.seconds) {
     /** A login that waits for the user. [page] is to be opened in the browser. */
     public class Started internal constructor(public val page: String, internal val token: String, internal val endpoint: String)
 
@@ -32,7 +37,7 @@ public class NextcloudLogin(private val deviceName: String, private val pause: D
      * @throws IOException if there is no Nextcloud at this address
      */
     public suspend fun start(address: String): Started = withContext(Dispatchers.IO) {
-        val answer = request(normalize(address) + "/index.php/login/v2", body = "")
+        val answer = insist(normalize(address) + "/index.php/login/v2")
         if (answer.code != 200) throw IOException("HTTP ${answer.code}")
         val flow = decode<Flow>(answer.text)
         // The server may use another name than the user typed, but nothing travels unencrypted.
@@ -41,13 +46,44 @@ public class NextcloudLogin(private val deviceName: String, private val pause: D
         Started(flow.login, flow.poll.token, flow.poll.endpoint)
     }
 
-    /** Waits until the user has agreed in the browser. Nextcloud gives up after 20 minutes. */
-    public suspend fun await(login: Started): Account = withContext(Dispatchers.IO) {
+    /**
+     * Asks up to three times and takes the first answer. A single connection may hang for long, for example when the way
+     * over IPv6 is broken or the phone just changed its network, while the next one gets through at once.
+     */
+    private suspend fun insist(url: String): Answer {
+        val answers = Channel<() -> Answer>(Channel.UNLIMITED)
+        // Nobody waits for those that hang. They end by their own timeout.
+        val attempts = CoroutineScope(Dispatchers.IO)
+        var failure = IOException("no answer")
+        var open = 0
+        for (attempt in 1..ATTEMPTS) {
+            attempts.launch {
+                answers.send(try { request(url, body = "").let { { it } } } catch (e: IOException) { { throw e } })
+            }
+            open++
+            val answer = withTimeoutOrNull(patience) { answers.receive() } ?: continue
+            open--
+            try { return answer() } catch (e: IOException) { failure = e }
+        }
+        repeat(open) {
+            try { return answers.receive()() } catch (e: IOException) { failure = e }
+        }
+        throw failure
+    }
+
+    /**
+     * Waits until the user has agreed in the browser. Nextcloud gives up after 20 minutes.
+     *
+     * @param ready returns once the app has the network for itself. Nextcloud hands out the password only once, so it is
+     * lost if Android cuts the connection of an app in the background right then.
+     */
+    public suspend fun await(login: Started, ready: suspend () -> Unit = {}): Account = withContext(Dispatchers.IO) {
         while (true) {
+            ready()
             val answer = try {
-                request(login.endpoint, body = "token=" + encode(login.token))
+                request(login.endpoint, body = "token=" + encode(login.token), timeout = POLL_TIMEOUT)
             } catch (_: IOException) {
-                // While the browser is in front, Android may take the network away.
+                // The network may be gone for a while.
                 null
             }
             if (answer?.code == 200) {
@@ -93,11 +129,15 @@ public class NextcloudLogin(private val deviceName: String, private val pause: D
 
     private class Answer(val code: Int, val text: String)
 
-    private fun request(url: String, headers: Map<String, String> = emptyMap(), body: String? = null, method: String = "GET"): Answer {
+    private fun request(
+        url: String, headers: Map<String, String> = emptyMap(), body: String? = null, method: String = "GET", timeout: Int = TIMEOUT,
+    ): Answer {
         val connection = URI(url).toURL().openConnection() as HttpURLConnection
         try {
-            connection.connectTimeout = 15_000
-            connection.readTimeout = 30_000
+            connection.connectTimeout = minOf(timeout, 15_000)
+            connection.readTimeout = timeout
+            // A kept connection may be dead after a while in the background, and nobody would notice until the timeout.
+            connection.setRequestProperty("Connection", "close")
             // The address was checked, the one that it points to was not. And a password only goes to its own server.
             connection.instanceFollowRedirects = false
             connection.requestMethod = method
@@ -125,6 +165,9 @@ public class NextcloudLogin(private val deviceName: String, private val pause: D
 
     public companion object {
         private const val MAX_ANSWER = 100_000
+        private const val ATTEMPTS = 3
+        private const val TIMEOUT = 30_000
+        private const val POLL_TIMEOUT = 10_000
         private val LOCAL = setOf("localhost", "127.0.0.1")
         private val json = Json { ignoreUnknownKeys = true }
 

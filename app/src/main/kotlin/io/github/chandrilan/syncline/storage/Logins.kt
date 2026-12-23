@@ -12,6 +12,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** The login that is going on. Lives longer than the screen, because the browser is in front of it for a while. */
@@ -24,6 +25,9 @@ class Logins(
     val state: StateFlow<Connecting> get() = current
     private var job: Job? = null
     private var page: String? = null
+
+    /** Whether the user sees the app. While the browser covers it, Android may take its network away. */
+    val visible = MutableStateFlow(true)
 
     fun reset() {
         job?.cancel()
@@ -62,7 +66,7 @@ class Logins(
                 return@launch
             }
             val fresh = try {
-                NextcloudLogin.storage("new", login.await(started))
+                NextcloudLogin.storage("new", login.await(started) { visible.first { it } })
             } catch (_: IOException) {
                 current.value = Connecting.NoNextcloud
                 return@launch

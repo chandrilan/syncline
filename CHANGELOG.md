@@ -6,6 +6,10 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 
 ## Unreleased
 
+### Fixed
+
+- Connecting a Nextcloud could hang for a long time, before the browser opened or after you came back from it, and only worked the second time.
+
 ## 0.7.0 - 2026-12-23
 
 The first setup can be skipped, two-way syncs with a folder on an SD card now work, and Syncline names the files that could not be

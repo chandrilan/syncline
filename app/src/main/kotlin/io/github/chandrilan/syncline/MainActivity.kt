@@ -30,6 +30,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        (application as SynclineApp).logins.visible.value = true
+    }
+
+    override fun onStop() {
+        (application as SynclineApp).logins.visible.value = false
+        super.onStop()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         arrive(intent)
