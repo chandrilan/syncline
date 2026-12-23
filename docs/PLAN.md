@@ -8,14 +8,14 @@ Stand: 23.12.2026 · veröffentlicht: 0.7.1
 
 ## 1. Wo stehen wir?
 
-**3 von 6 Etappen geschafft.** Als Nächstes: die neue Oberfläche. Sie ist gebaut und wird auf dem Handy ausprobiert. Die Werkzeuge für den Probebetrieb sind auch gebaut.
+**3 von 6 Etappen geschafft.** Die neue Oberfläche ist gebaut und auf dem Handy ausprobiert, nur das Verbinden mit der Nextcloud dauert noch zu lange. Als Nächstes: der Probebetrieb. Seine Werkzeuge sind gebaut.
 
 | | Etappe | Was du danach hast | Version | Arbeit | Erledigt |
 |:-:|---|---|---|---|---|
 | ✅ | **1. Fundament** | Eigene, schlanke App, die sich installieren lässt | 0.1.0 | 🟦🟦🟦 | 4 von 4 |
 | ✅ | **2. Neuer Motor** | Bewiesen: Der Sync verliert nichts | intern | 🟦🟦🟦 | 6 von 6 |
 | ✅ | **3. Neuer Android-Teil** | Läuft pünktlich im Hintergrund, übersteht Abbruch und Neustart | intern | 🟦🟦🟦 | 7 von 7 |
-| 🔨 | **4. Neue Oberfläche** | Eine richtig schicke, einfache App, in der alles bedienbar ist. Der alte Code ist weg | 0.5 | 🟦🟦🟦 | 5 von 11 |
+| 🔨 | **4. Neue Oberfläche** | Eine richtig schicke, einfache App, in der alles bedienbar ist. Der alte Code ist weg | 0.5 | 🟦🟦🟦 | 10 von 11 |
 | 🔨 | **5. Probebetrieb** | 🏁 **Daily Driver** | 0.9 | 🟦🟦 + 2 Wochen | 0 von 4 |
 | 🔨 | **6. Feinschliff** | Fertige App, auch für andere | 1.0 | 🟦🟦 | 1 von 6 |
 
@@ -90,13 +90,13 @@ Reines Kotlin ohne Android. Läuft und testet sich auf jedem Rechner.
 | ✅ | Designsystem | Farben, Schrift, Formen, Bewegung und Bausteine, hell und dunkel, einmal festgelegt. Bei jedem Test werden alle Seiten gezeichnet und mit [gespeicherten Bildern](../app/src/test/pictures) verglichen | 🟦🟦 |
 | ✅ | Startseite | Eine Zeile pro Ordner: alles gut, läuft gerade, braucht dich. Belegt mit Bildern für hell, dunkel, Systemfarben, große Schrift, viele Ordner und jeden Zustand | 🟦🟦 |
 | 🔨 | Nextcloud verbinden | Anmelden im Browser, kein Passwort in der App. WebDAV per Formular. Gebaut, der Ablauf ist gegen einen nachgebauten Server getestet. Am 23.12.2026 auf einem Pixel 9a mit einer echten Nextcloud angemeldet. Dabei fehlte die Rückmeldung beim Suchen, und die Suche blieb manchmal hängen. Mit 0.7.1 öffnet sich der Browser beim ersten Mal, braucht aber noch rund 10 Sekunden. Es fehlt ein Versuch, bei dem das schneller geht | 🟦🟦 |
-| 🔨 | SFTP, SMB, S3 und Ähnliche verbinden | Die App baut die Formulare aus rclones eigener Anbieterliste. Google Drive, OneDrive und Dropbox sind ausgegraut: „noch nicht unterstützt“. Gebaut, die Formulare sind getestet. Es fehlt ein echter Server je Art | 🟦🟦 |
-| 🔨 | Sync einrichten | In drei Schritten: Ordner, Richtung, wann. „Erweitert“: Filter, Löschgrenze, Konfliktregel, Sicherungsordner, WLAN, Laden, Folge-Sync. Gebaut und auf dem Handy benutzt. Ein Sync, dessen Vorschau löschen wollte, ließ sich nicht einrichten. Das ist behoben und muss noch einmal probiert werden. Beim ersten Start lassen sich Speicher und Ordner mit „Später einrichten“ überspringen | 🟦🟦 |
+| ✅ | SFTP, SMB, S3 und Ähnliche verbinden | Die App baut die Formulare aus rclones eigener Anbieterliste. Google Drive, OneDrive und Dropbox sind ausgegraut: „noch nicht unterstützt“. Gebaut, die Formulare sind getestet. Der Betreiber hat keinen solchen Speicher (23.12.2026), deshalb bleibt es bei den Testservern, gegen die Sync und Selbsttest laufen | 🟦🟦 |
+| ✅ | Sync einrichten | In drei Schritten: Ordner, Richtung, wann. „Erweitert“: Filter, Löschgrenze, Konfliktregel, Sicherungsordner, WLAN, Laden, Folge-Sync. Gebaut und auf dem Handy benutzt. Ein Sync, dessen Vorschau löschen wollte, ließ sich nicht einrichten. Das ist behoben und klappt auf dem Handy (23.12.2026, Hochladen mit Löschen). Beim ersten Start lassen sich Speicher und Ordner mit „Später einrichten“ überspringen | 🟦🟦 |
 | ✅ | Verlauf und Fehler | Was wurde kopiert, geändert, gelöscht. Fehler mit Lösung statt Code. Jeder Fehler des Motors hat einen Text und mindestens einen Knopf, das erzwingt der Compiler | 🟦🟦 |
-| 🔨 | Konflikte lösen | Beide Fassungen nebeneinander, jede mit einem Tipp zu öffnen, auch in einer anderen App. Du wählst eine oder behältst beide. Gebaut, das Lösen ist mit echtem rclone getestet. Es fehlt das Öffnen in anderen Apps auf einem Handy | 🟦🟦 |
+| ✅ | Konflikte lösen | Beide Fassungen nebeneinander, jede mit einem Tipp zu öffnen, auch in einer anderen App. Du wählst eine oder behältst beide. Gebaut, das Lösen ist mit echtem rclone getestet. Auf dem Handy des Betreibers ausprobiert, auch das Öffnen in anderen Apps (23.12.2026) | 🟦🟦 |
 | ✅ | Fehlerbericht als Datei | Alles zur Fehlersuche in einer Datei, die du vor dem Teilen lesen kannst. Passwörter, Server, Benutzer, Ordner- und Dateinamen sind geschwärzt. Gleiche Namen bekommen denselben Platzhalter, damit man Abläufe nachvollziehen kann. Die App verschickt nie etwas von allein. Tests prüfen, dass nichts durchrutscht. Nur Wörter, die rclone selbst benutzt, bleiben stehen, alles andere wird ersetzt | 🟦🟦 |
-| 🔨 | Einstellungen und „Alle Details“ | Probelauf, Neuabgleich, Import und Export. Dazu offen einsehbar: genauer rclone-Befehl, vollständiges Protokoll, letzter gemeinsamer Stand, nächster Start und Grund für jedes Warten. Kopierbar, Zugangsdaten geschwärzt. Gebaut. Es fehlt der Versuch auf einem Handy, vor allem Export und Import | 🟦🟦 |
-| 🔨 | Umschalten | Neue App ersetzt die alte, alter Code und `safdav` sind gelöscht. Verbindungen bleiben erhalten, auch dafür gibt es Tests. Releases entstehen jetzt aus der neuen App und landen von selbst bei F-Droid. Es fehlt ein Update über die alte App auf einem Handy. Der alte Code bleibt in der Git-Historie (entschieden am 23.12.2026) | 🟦🟦 |
+| ✅ | Einstellungen und „Alle Details“ | Probelauf, Neuabgleich, Import und Export. Dazu offen einsehbar: genauer rclone-Befehl, vollständiges Protokoll, letzter gemeinsamer Stand, nächster Start und Grund für jedes Warten. Kopierbar, Zugangsdaten geschwärzt. Export und Import klappen auf dem Handy des Betreibers (23.12.2026) | 🟦🟦 |
+| ✅ | Umschalten | Neue App ersetzt die alte, alter Code und `safdav` sind gelöscht. Verbindungen bleiben erhalten, auch dafür gibt es Tests. Releases entstehen jetzt aus der neuen App und landen von selbst bei F-Droid. Ein Update über die alte App wurde auf keinem Handy probiert, der Betreiber hält es für unwichtig (23.12.2026). Der alte Code bleibt in der Git-Historie (entschieden am 23.12.2026) | 🟦🟦 |
 
 **Fertig, wenn:** Keine alte Datei ist übrig, du richtest ohne Anleitung einen Sync ein, jede Funktion des Motors ist in der Oberfläche erreichbar, und du findest sie schick.
 
