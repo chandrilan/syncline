@@ -165,6 +165,14 @@ class RunReaderTest {
     }
 
     @Test
+    fun `a server with another key is no matter of the network`() {
+        val end = "-- if the server key has changed legitimately, clear host_keys and re-run with --sftp-pin-host-key"
+        for (text in listOf("host key mismatch for nas:22: server offered ssh-ed25519 key $end", "server offered ssh-rsa key but no key is pinned for this algorithm in host_keys $end")) {
+            assertEquals(Problem.ServerChanged, problem("Failed to create file system: NewFs: couldn't connect SSH: dial tcp: ssh: handshake failed: sftp: $text"))
+        }
+    }
+
+    @Test
     fun `knows the ways in which a connection ends`() {
         for (end in listOf(
             "http: server closed idle connection", "read tcp 1.2.3.4:5->1.2.3.4:6: read: software caused connection abort",

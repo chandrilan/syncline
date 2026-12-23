@@ -1,7 +1,9 @@
 package io.github.chandrilan.syncline.engine
 
+import io.github.chandrilan.syncline.engine.rclone.PinnedServers
 import io.github.chandrilan.syncline.engine.rclone.RcloneProcess
 import io.github.chandrilan.syncline.engine.storage.ConfigCipher
+import io.github.chandrilan.syncline.engine.storage.Obscure
 import io.github.chandrilan.syncline.engine.storage.Provider
 import io.github.chandrilan.syncline.engine.storage.RcloneConfig
 import io.github.chandrilan.syncline.engine.storage.Storage
@@ -14,14 +16,17 @@ import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import java.net.ServerSocket
+import java.net.Socket
 import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteIfExists
 import kotlin.io.path.exists
+import kotlin.io.path.readText
 import kotlin.io.path.writeText
 
-/** Setting up a storage with a real rclone. Needs no server. */
+/** Setting up a storage with a real rclone. Starts its own server. */
 class StorageTest {
     @TempDir
     lateinit var dir: Path
@@ -49,6 +54,40 @@ class StorageTest {
     @Test
     fun `without the right password rclone gets nowhere and does not wait for one`(): Unit = runBlocking {
         assertInstanceOf(Answer.Failed::class.java, storages("falsch").folders(RemoteFolder("cloud", "")))
+    }
+
+    /** An SFTP server with a key of its own each time. */
+    private fun <T> withServer(port: Int, block: () -> T): T {
+        val key = dir.resolve("key-${System.nanoTime()}")
+        // rclone makes a new key if there is none in its cache.
+        val server = ProcessBuilder(System.getenv("SYNCLINE_RCLONE"), "serve", "sftp", dir.resolve("files").createDirectories().toString(), "--addr", "127.0.0.1:$port", "--user", "me", "--pass", "x", "--cache-dir", "$key")
+            .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
+        try {
+            repeat(100) { if (runCatching { Socket("127.0.0.1", port).close() }.isFailure) Thread.sleep(100) }
+            return block()
+        } finally {
+            server.destroyForcibly().waitFor()
+        }
+    }
+
+    @Test
+    fun `a password for SFTP only goes to the server of the first contact`() {
+        val port = ServerSocket(0).use { it.localPort }
+        val file = dir.resolve("sftp.conf")
+        fun config() = RcloneConfig.parse(ConfigCipher.decrypt(file.readText(), "geheim"))
+        val login = Storage("nas", mapOf("type" to "sftp", "host" to "127.0.0.1", "port" to "$port", "user" to "me", "pass" to Obscure.obscure("x")))
+        file.writeText(ConfigCipher.encrypt(RcloneConfig(listOf(login)).format(), "geheim"))
+        val program = Paths.get(System.getenv("SYNCLINE_RCLONE"))
+        val storages = Storages(PinnedServers(RcloneProcess(program, file, dir, mapOf("RCLONE_CONFIG_PASS" to "geheim")), ::config) {})
+        fun ask() = runBlocking { storages.folders(RemoteFolder("nas", "")) }
+
+        withServer(port) {
+            assertInstanceOf(Answer.Ok::class.java, ask())
+            // rclone wrote it into the encrypted file.
+            assertTrue(" AAAA" in config()["nas"]!!.options.getValue(PinnedServers.KEYS))
+            assertInstanceOf(Answer.Ok::class.java, ask())
+        }
+        withServer(port) { assertEquals(Answer.Failed(Problem.ServerChanged), ask()) }
     }
 
     @Test

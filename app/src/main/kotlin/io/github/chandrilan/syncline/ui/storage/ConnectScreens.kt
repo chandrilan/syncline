@@ -226,6 +226,7 @@ private fun known(name: String): Int? = when (name) {
     "access_key_id" -> R.string.field_access_key
     "secret_access_key" -> R.string.field_secret_key
     "region" -> R.string.field_region
+    "host_keys" -> R.string.field_host_keys
     "storage_class" -> R.string.field_storage_class
     "vendor" -> R.string.field_vendor
     else -> null

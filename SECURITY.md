@@ -29,3 +29,4 @@ platform vulnerabilities are not supported.
   encrypts it, with a password that is protected by the Android Keystore.
 - The bundled rclone binary is built from source in CI from the version pinned in `rclone/go.mod`
   (for releases of the old app in `legacy/gradle.properties`).
+- For SFTP, Syncline remembers the key of the server at the first connection. It cannot tell whether that first one was right.

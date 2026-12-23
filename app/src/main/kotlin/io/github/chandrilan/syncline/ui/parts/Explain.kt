@@ -38,6 +38,7 @@ fun explain(reason: Reason, run: RunEntity?, task: TaskEntity?): String {
         Reason.EverythingChanged -> stringResource(R.string.explain_everything_changed)
         Reason.BaselineUnusable -> stringResource(R.string.explain_baseline_unusable)
         Reason.LoginRejected -> stringResource(R.string.explain_login_rejected)
+        Reason.ServerChanged -> stringResource(R.string.explain_server_changed)
         Reason.NoStorageAccess -> stringResource(R.string.explain_no_storage_access)
         Reason.NotAFolder -> stringResource(R.string.explain_not_a_folder)
         Reason.FolderUnreadable -> stringResource(R.string.explain_folder_unreadable)

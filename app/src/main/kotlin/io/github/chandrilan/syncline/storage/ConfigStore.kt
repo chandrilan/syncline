@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 import java.io.File
 import java.io.IOException
 
-/** The storages in rclone.conf, which is encrypted. The only place that writes the file. */
+/** The storages in rclone.conf, which is encrypted. Only [io.github.chandrilan.syncline.engine.rclone.PinnedServers] lets rclone write to it, see [adopt]. */
 class ConfigStore(private val file: File, private val password: () -> String) {
     private val state by lazy { MutableStateFlow(load()) }
     val config: StateFlow<RcloneConfig> get() = state
@@ -42,6 +42,13 @@ class ConfigStore(private val file: File, private val password: () -> String) {
         val new = change(state.value)
         write(new)
         state.value = new
+    }
+
+    /** Takes over [option] of the storage [name], which rclone may have written into the file. */
+    @Synchronized
+    fun adopt(name: String, option: String) {
+        val value = read()[name]?.options?.get(option) ?: return
+        update { config -> config[name]?.let { config.with(it.copy(options = it.options + (option to value))) } ?: config }
     }
 
     companion object {

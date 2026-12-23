@@ -1,6 +1,7 @@
 package io.github.chandrilan.syncline
 
 import io.github.chandrilan.syncline.engine.Problem
+import io.github.chandrilan.syncline.engine.rclone.PinnedServers
 import io.github.chandrilan.syncline.engine.storage.Storage
 import io.github.chandrilan.syncline.engine.storage.Storages
 import io.github.chandrilan.syncline.state.StorageForm
@@ -43,6 +44,30 @@ class ConnectorTest {
     fun `tells whether the new login leads to other files`() = runBlocking {
         for (new in listOf(login("1"), login("2"), login("3", user = "you"))) connector.connect(new, StorageForm::isSameAccount)
         assertEquals(listOf("cloud" to true, "cloud" to false), replaced)
+    }
+
+    @Test
+    fun `the key of the server is noted with the login and only goes with the server`() = runBlocking {
+        fun sftp(host: String, vararg more: Pair<String, String>) = Storage("nas", mapOf("type" to "sftp", "host" to host) + more)
+        var offered = "ssh-ed25519 AAAA"
+        // As rclone does it at the first contact.
+        val connector = Connector(store, {
+            if (PinnedServers.KEYS !in store.config.value[ConfigStore.TRIAL]!!.options) {
+                store.update { config -> config.with(config[ConfigStore.TRIAL]!!.let { it.copy(options = it.options + (PinnedServers.KEYS to offered)) }) }
+            }
+            answer
+        }) { _, _ -> }
+        fun key() = store.config.value["nas"]!!.options[PinnedServers.KEYS]
+
+        connector.connect(sftp("nas.local"), StorageForm::isSameAccount)
+        assertEquals("ssh-ed25519 AAAA", key())
+        assertEquals(1, store.config.value.storages.size)
+        offered = "ssh-ed25519 BBBB"
+        val known = PinnedServers.KEYS to key()!!
+        connector.connect(sftp("nas.local", known, "user" to "me"), StorageForm::isSameAccount)
+        assertEquals("ssh-ed25519 AAAA", key())
+        connector.connect(sftp("other.local", known), StorageForm::isSameAccount)
+        assertEquals("ssh-ed25519 BBBB", key())
     }
 
     @Test

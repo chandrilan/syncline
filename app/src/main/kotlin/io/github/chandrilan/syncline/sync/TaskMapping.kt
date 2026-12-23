@@ -98,6 +98,7 @@ private fun RunEntity.because(problem: Problem): RunEntity = copy(
 fun Problem.asReason(): Reason = when (this) {
     Problem.Network -> Reason.Network
     Problem.LoginRejected -> Reason.LoginRejected
+    Problem.ServerChanged -> Reason.ServerChanged
     Problem.TooManyRequests -> Reason.TooManyRequests
     Problem.LocalStorageFull -> Reason.LocalStorageFull
     Problem.RemoteStorageFull -> Reason.RemoteStorageFull

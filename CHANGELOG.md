@@ -34,6 +34,7 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 - Importing an rclone.conf or an export only brings storages. Settings that would start a program are left out.
 - The logins of 0.1.0 are encrypted at the first start.
 - A form warns if others in the network could read the password, also for FTP.
+- Syncline remembers the key of an SFTP server. If another server answers later, it does not get the password.
 
 ## 0.1.0 - 2026-12-17
 

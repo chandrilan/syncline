@@ -9,6 +9,7 @@ import io.github.chandrilan.syncline.data.SyncDatabase
 import io.github.chandrilan.syncline.data.Trigger
 import io.github.chandrilan.syncline.engine.AndroidPaths
 import io.github.chandrilan.syncline.engine.SyncEngine
+import io.github.chandrilan.syncline.engine.rclone.PinnedServers
 import io.github.chandrilan.syncline.engine.storage.NextcloudLogin
 import io.github.chandrilan.syncline.engine.storage.Storages
 import io.github.chandrilan.syncline.outside.SyncTile
@@ -59,7 +60,9 @@ class SynclineApp : Application() {
     val selfTests: SelfTests by lazy { SelfTests(this, rclone) }
 
     val runLogs: RunLogs by lazy { RunLogs(File(filesDir, "logs")) }
-    private val rclone by lazy { AndroidRclone.create(this, config, mapOf("RCLONE_CONFIG_PASS" to vault.password)) }
+    private val rclone by lazy {
+        PinnedServers(AndroidRclone.create(this, config, mapOf("RCLONE_CONFIG_PASS" to vault.password)), { storages.config.value }) { storages.adopt(it, PinnedServers.KEYS) }
+    }
     private val config by lazy { File(filesDir, "rclone.conf") }
     private val vault by lazy { Vault(File(filesDir, "rclone.key")) }
 

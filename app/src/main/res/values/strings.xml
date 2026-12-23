@@ -25,6 +25,7 @@
     <string name="reason_needs_preview">Look at the preview before the first sync.</string>
     <string name="reason_network">The server cannot be reached.</string>
     <string name="reason_login_rejected">The server rejected the login. No further automatic syncs until you act.</string>
+    <string name="reason_server_changed">The server shows another key than before. Syncline did not send it your password.</string>
     <string name="reason_too_many_requests">The server asks to wait.</string>
     <string name="reason_local_storage_full">The phone is full.</string>
     <string name="reason_remote_storage_full">The storage on the server is full.</string>
@@ -106,6 +107,7 @@
     <string name="title_needs_preview">Look at the preview</string>
     <string name="title_network">Server not reachable</string>
     <string name="title_login_rejected">Please log in again</string>
+    <string name="title_server_changed">Is this still your server?</string>
     <string name="title_too_many_requests">The server wants a break</string>
     <string name="title_local_storage_full">Your phone is full</string>
     <string name="title_remote_storage_full">Your cloud is full</string>
@@ -122,6 +124,7 @@
     <string name="explain_everything_changed">Not a single file is as it was last time. Often the reason is a swapped SD card or a wrong folder.</string>
     <string name="explain_baseline_unusable">The last common state cannot be read. A new merge brings both sides together and deletes nothing. Of two versions the newer one stays, the older one goes to the backup folder. Files you deleted recently may come back.</string>
     <string name="explain_login_rejected">The server refused the login, maybe the app password was deleted. Until you act nothing starts by itself, or the server would lock you out.</string>
+    <string name="explain_server_changed">The server shows another key than at the first contact. Somebody could be pretending to be your server, so Syncline did not log in. If you set up the server anew, log in again and empty the field “Keys of the server” under “Advanced”.</string>
     <string name="explain_no_storage_access">Android does not show your folders to Syncline any more.</string>
     <string name="explain_folder_missing_phone">The folder on the phone was moved, or the SD card is missing. Nothing has been deleted.</string>
     <string name="explain_folder_missing_cloud">The folder in the cloud was moved or deleted. Nothing has been deleted on the phone.</string>
@@ -406,6 +409,7 @@
     <string name="field_key_pem">Private key</string>
     <string name="field_key_pass">Password of the key</string>
     <string name="field_domain">Domain</string>
+    <string name="field_host_keys">Keys of the server</string>
     <string name="field_provider">Provider</string>
     <string name="field_endpoint">Endpoint</string>
     <string name="field_access_key">Access key</string>
