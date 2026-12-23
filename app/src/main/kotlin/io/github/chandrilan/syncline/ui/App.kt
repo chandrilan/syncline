@@ -615,14 +615,14 @@ private class Pages(
             app.logins.reset()
             if (key.replaces != null) go.back() else if (key.thenNew) go.home(Screen.Main(), Screen.NewSync) else go.home(Screen.Main(Tab.Storages), Screen.Storage(done.name))
         }
-        /** Android asks before an app may talk to the home network. */
+        /** Android asks before an app may talk to the home network. Finding out whether that is needed holds nothing up. */
         fun reach(host: String?, block: () -> Unit) {
-            app.logins.search()
+            block()
             scope.launch {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN && context.needsLocalNetwork(host)) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN && context.needsLocalNetwork(host) && app.logins.state.value != Connecting.Browser) {
                     next = block
                     ask.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
-                } else block()
+                }
             }
         }
         if (key.type == null) {

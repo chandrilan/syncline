@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.util.Base64
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
@@ -59,6 +60,7 @@ class NextcloudLoginTest {
     fun `a connection that hangs does not hold up the login`() = runBlocking {
         val asked = AtomicInteger()
         val gate = CountDownLatch(1)
+        val notes = CopyOnWriteArrayList<String>()
         val slow = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply { executor = Executors.newCachedThreadPool(); start() }
         try {
             slow.createContext("/index.php/login/v2") { exchange ->
@@ -67,9 +69,10 @@ class NextcloudLoginTest {
                 exchange.sendResponseHeaders(200, body.size.toLong())
                 exchange.responseBody.use { it.write(body) }
             }
-            val login = NextcloudLogin("Syncline test", patience = 200.milliseconds)
+            val login = NextcloudLogin("Syncline test", patience = 200.milliseconds, note = notes::add)
             assertEquals("$url/page", withTimeout(5.seconds) { login.start("http://127.0.0.1:${slow.address.port}") }.page)
             assertEquals(2, asked.get())
+            assertTrue(notes.single().matches(Regex("attempt 2, 0 IPv6 and 1 IPv4 addresses after \\d+ ms, connected after \\d+ ms, HTTP 200 after \\d+ ms")), notes.toString())
         } finally {
             gate.countDown()
             slow.stop(0)

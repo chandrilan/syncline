@@ -395,7 +395,6 @@
     <string name="connect_browser_waiting">Wartet, bis du im Browser zugestimmt hast.</string>
     <string name="connect_browser_again">Browser noch einmal öffnen</string>
     <string name="connect_no_browser">Auf diesem Handy gibt es keinen Browser.</string>
-    <string name="connect_home_network">Liegt die Adresse in deinem Heimnetz, fragt Android einmal um Erlaubnis.</string>
     <string name="connect_test">Verbinden und testen</string>
     <string name="connect_testing">Verbindung wird getestet …</string>
     <string name="connect_failed">Das hat nicht geklappt</string>

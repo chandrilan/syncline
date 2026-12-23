@@ -88,7 +88,6 @@ fun NextcloudScreen(address: String, state: Connecting, onAddress: (String) -> U
             val text = if (state == Connecting.Browser) R.string.connect_browser_again else R.string.connect_browser
             MainButton(stringResource(text), onStart, enabled = ready)
             if (onLater != null) OtherButton(stringResource(R.string.set_up_later), onLater)
-            Note(stringResource(R.string.connect_home_network))
             Note(stringResource(R.string.connect_encrypted))
         }
     }

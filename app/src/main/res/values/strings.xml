@@ -396,7 +396,6 @@
     <string name="connect_browser_waiting">Waiting for you to agree in the browser.</string>
     <string name="connect_browser_again">Open the browser again</string>
     <string name="connect_no_browser">There is no browser on this phone.</string>
-    <string name="connect_home_network">If the address is in your home network, Android asks for permission once.</string>
     <string name="connect_test">Connect and test</string>
     <string name="connect_testing">Testing the connection…</string>
     <string name="connect_failed">It did not work</string>

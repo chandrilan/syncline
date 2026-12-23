@@ -8,6 +8,8 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.Inet6Address
+import java.net.InetAddress
 import java.net.URI
 import java.net.URISyntaxException
 import java.net.URLEncoder
@@ -21,8 +23,11 @@ import kotlin.time.Duration.Companion.seconds
  *
  * @param deviceName the name of the new password in the settings of the Nextcloud
  * @param patience how long a server may take before it is asked once more
+ * @param note gets how long each step took to reach the server, in English and without its name
  */
-public class NextcloudLogin(private val deviceName: String, private val pause: Duration = 2.seconds, private val patience: Duration = 4.seconds) {
+public class NextcloudLogin(
+    private val deviceName: String, private val pause: Duration = 2.seconds, private val patience: Duration = 4.seconds, private val note: (String) -> Unit = {},
+) {
     /** A login that waits for the user. [page] is to be opened in the browser. */
     public class Started internal constructor(public val page: String, internal val token: String, internal val endpoint: String)
 
@@ -33,13 +38,30 @@ public class NextcloudLogin(private val deviceName: String, private val pause: D
      * @throws IOException if there is no Nextcloud at this address
      */
     public suspend fun start(address: String): Started = withContext(Dispatchers.IO) {
-        val answer = normalize(address).let { url -> insist(patience) { attempt -> request("$url/index.php/login/v2", body = "", connect = CONNECT[attempt]) } }
+        val answer = normalize(address).let { url -> insist(patience) { attempt -> search("$url/index.php/login/v2", attempt) } }
         if (answer.code != 200) throw IOException("HTTP ${answer.code}")
         val flow = decode<Flow>(answer.text)
         // The server may use another name than the user typed, but nothing travels unencrypted.
         requireSafe(flow.login)
         requireSafe(flow.poll.endpoint)
         Started(flow.login, flow.poll.token, flow.poll.endpoint)
+    }
+
+    private fun search(url: String, attempt: Int): Answer {
+        val began = System.nanoTime()
+        val steps = StringBuilder("attempt ${attempt + 1}")
+        fun step(what: String) { steps.append(", $what after ${(System.nanoTime() - began) / 1_000_000} ms") }
+        try {
+            // The connection looks the name up as well, and then finds it in the memory of the phone.
+            val (six, four) = InetAddress.getAllByName(URI(url).host.trim('[', ']')).partition { it is Inet6Address }
+            step("${six.size} IPv6 and ${four.size} IPv4 addresses")
+            return request(url, body = "", connect = CONNECT[attempt]) { step("connected") }.also { step("HTTP ${it.code}") }
+        } catch (e: IOException) {
+            step(e.javaClass.simpleName)
+            throw e
+        } finally {
+            note(steps.toString())
+        }
     }
 
     /**
@@ -102,6 +124,7 @@ public class NextcloudLogin(private val deviceName: String, private val pause: D
 
     private fun request(
         url: String, headers: Map<String, String> = emptyMap(), body: String? = null, method: String = "GET", timeout: Int = TIMEOUT, connect: Int = 15_000,
+        onConnected: () -> Unit = {},
     ): Answer {
         val connection = URI(url).toURL().openConnection() as HttpURLConnection
         try {
@@ -117,6 +140,10 @@ public class NextcloudLogin(private val deviceName: String, private val pause: D
             if (body != null) {
                 connection.requestMethod = "POST"
                 connection.doOutput = true
+            }
+            connection.connect()
+            onConnected()
+            if (body != null) {
                 connection.outputStream.use { it.write(body.toByteArray()) }
             }
             val code = connection.responseCode

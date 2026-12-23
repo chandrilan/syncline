@@ -54,7 +54,7 @@ class Reports(private val app: SynclineApp) {
             "Allowed" to granted(app).joinToString().ifEmpty { "nothing" },
             "Power saving" to app.getSystemService(PowerManager::class.java).isPowerSaveMode.toString(),
             "Settings" to settings.toString(),
-        )
+        ) + app.loginSteps.takeLast(12).map { "Connecting a Nextcloud" to it }
     }
 
     private companion object {

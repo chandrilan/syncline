@@ -48,6 +48,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.time.LocalDate
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 
 class SynclineApp : Application() {
     /** For work that outlives whatever started it. */
@@ -89,7 +90,10 @@ class SynclineApp : Application() {
         // A run that is still going on uses the old password. It would fail, and stop all others.
         if (!database.runs().isAnyRunning()) nextcloud.revoke(old)
     } }
-    private val nextcloud by lazy { NextcloudLogin("Syncline (${Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL})") }
+    private val nextcloud by lazy { NextcloudLogin("Syncline (${Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL})", note = loginSteps::add) }
+
+    /** How long it took to reach a Nextcloud while connecting it, for the error report. */
+    val loginSteps = CopyOnWriteArrayList<String>()
     val logins: Logins by lazy {
         Logins(background, storages, connector, nextcloud) { host ->
             val usual = getString(R.string.my_nextcloud)

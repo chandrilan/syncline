@@ -6,6 +6,11 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 
 ## Unreleased
 
+### Changed
+
+- When you connect a Nextcloud, Syncline no longer looks into your home network first. The error report says how long each step took.
+- The connect page no longer talks about the home network. Android still asks for permission if the address is there.
+
 ## 0.7.2 - 2026-12-23
 
 Connecting a Nextcloud at home is faster. If Android asks whether Syncline may reach devices in the home network, allow it.
