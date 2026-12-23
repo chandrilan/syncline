@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.Hyphens
@@ -228,13 +229,12 @@ fun MachineText(text: String, modifier: Modifier = Modifier) {
 /** How far through the steps of something. */
 @Composable
 fun StepDots(step: Int, count: Int, label: String) {
-    Row(Modifier.semantics(mergeDescendants = true) { }, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+    Row(Modifier.semantics { contentDescription = label }, Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         repeat(count) { i ->
             Box(
                 Modifier.size(width = if (i == step) 28.dp else 8.dp, height = 8.dp)
                     .background(if (i == step) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, CircleShape),
             )
         }
-        Text(label, Modifier.size(0.dp))
     }
 }
