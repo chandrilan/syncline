@@ -21,7 +21,7 @@
     <string name="reason_baseline_unusable">Beide Seiten müssen neu abgeglichen werden.</string>
     <string name="reason_folders_overlap">Die Ordner überschneiden sich.</string>
     <string name="reason_paths_too_long">Die Ordnerpfade sind zu lang.</string>
-    <string name="reason_needs_preview">Sieh dir vor dem ersten Sync den Probelauf an.</string>
+    <string name="reason_needs_preview">Sieh dir vor dem nächsten Sync den Probelauf an.</string>
     <string name="reason_network">Der Server ist nicht erreichbar.</string>
     <string name="reason_login_rejected">Der Server hat die Anmeldung abgelehnt. Bis du handelst, läuft nichts mehr von allein.</string>
     <string name="reason_server_changed">Der Server zeigt einen anderen Schlüssel als bisher. Syncline hat ihm dein Passwort nicht geschickt.</string>
@@ -115,7 +115,7 @@
     <string name="title_changed_meanwhile">Dateien waren in Bewegung</string>
     <string name="title_rclone_not_started">Sync ließ sich nicht starten</string>
     <string name="title_other">Nicht fertig geworden</string>
-    <string name="explain_needs_preview">Vor dem ersten Lauf zeigt Syncline, was passieren würde. Bisher wurde nichts geändert.</string>
+    <string name="explain_needs_preview">Vor dem ersten Lauf mit diesen Einstellungen zeigt Syncline, was passieren würde. Bisher wurde nichts geändert.</string>
     <string name="explain_too_many_deletes_phone">Auf dem Handy würden %1$d von %2$d Dateien gelöscht. Das liegt über deiner Grenze von %3$d %%. Bisher ist nichts gelöscht.</string>
     <string name="explain_too_many_deletes_cloud">In der Cloud würden %1$d von %2$d Dateien gelöscht. Das liegt über deiner Grenze von %3$d %%. Bisher ist nichts gelöscht.</string>
     <string name="explain_folder_empty_phone">Im Ordner auf dem Handy liegt keine Datei mehr. Damit in der Cloud nichts verschwindet, wurde angehalten.</string>
@@ -397,7 +397,7 @@
     <string name="connect_failed">Das hat nicht geklappt</string>
     <string name="connect_encrypted">Die Zugangsdaten bleiben verschlüsselt auf dem Handy.</string>
     <string name="connect_plain_http">Ohne Verschlüsselung kann jeder im selben Netz dein Passwort mitlesen.</string>
-    <string name="connect_other_account">Das ist ein anderes Konto oder ein anderer Server. Die beidseitigen Syncs dieses Speichers zeigen dir vorher eine neue Vorschau.</string>
+    <string name="connect_other_account">Das ist ein anderes Konto oder ein anderer Server. Syncs dieses Speichers, die löschen dürfen, zeigen dir vorher eine neue Vorschau.</string>
     <string name="my_nextcloud">Meine Nextcloud</string>
     <string name="field_url">Adresse</string>
     <string name="field_host">Server</string>

@@ -22,7 +22,7 @@
     <string name="reason_baseline_unusable">Both sides have to be compared again.</string>
     <string name="reason_folders_overlap">The folders overlap.</string>
     <string name="reason_paths_too_long">The folder paths are too long.</string>
-    <string name="reason_needs_preview">Look at the preview before the first sync.</string>
+    <string name="reason_needs_preview">Look at the preview before the next sync.</string>
     <string name="reason_network">The server cannot be reached.</string>
     <string name="reason_login_rejected">The server rejected the login. No further automatic syncs until you act.</string>
     <string name="reason_server_changed">The server shows another key than before. Syncline did not send it your password.</string>
@@ -116,7 +116,7 @@
     <string name="title_changed_meanwhile">Files were changing</string>
     <string name="title_rclone_not_started">Sync did not start</string>
     <string name="title_other">Did not finish</string>
-    <string name="explain_needs_preview">Before the first run Syncline shows what would happen. Nothing has been changed yet.</string>
+    <string name="explain_needs_preview">Before the first run with these settings Syncline shows what would happen. Nothing has been changed yet.</string>
     <string name="explain_too_many_deletes_phone" tools:ignore="PluralsCandidate">%1$d of %2$d files would be deleted on the phone. That is above your limit of %3$d %%. Nothing has been deleted yet.</string>
     <string name="explain_too_many_deletes_cloud" tools:ignore="PluralsCandidate">%1$d of %2$d files would be deleted in the cloud. That is above your limit of %3$d %%. Nothing has been deleted yet.</string>
     <string name="explain_folder_empty_phone">There are no files in the folder on the phone any more. Syncline stopped so that nothing disappears in the cloud.</string>
@@ -398,7 +398,7 @@
     <string name="connect_failed">It did not work</string>
     <string name="connect_encrypted">Your login stays encrypted on the phone.</string>
     <string name="connect_plain_http">Without encryption anyone in the same network can read your password.</string>
-    <string name="connect_other_account">This is another account or server. The two-way syncs of this storage show you a new preview first.</string>
+    <string name="connect_other_account">This is another account or server. Syncs of this storage that may delete show you a new preview first.</string>
     <string name="my_nextcloud">My Nextcloud</string>
     <string name="field_url">Address</string>
     <string name="field_host">Server</string>

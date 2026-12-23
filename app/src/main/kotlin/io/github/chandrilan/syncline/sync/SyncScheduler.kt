@@ -282,7 +282,7 @@ class SyncScheduler(
         val task = database.tasks().get(taskId) ?: return
         stop(taskId)
         runner.forgetCommonState(task)
-        if (askFirst) database.tasks().update(task.copy(approvedSetup = null))
+        if (askFirst) database.tasks().update(task.askAgain())
     }
 
     suspend fun delete(task: TaskEntity) {

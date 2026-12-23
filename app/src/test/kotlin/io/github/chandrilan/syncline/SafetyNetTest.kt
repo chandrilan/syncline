@@ -11,11 +11,16 @@ import io.github.chandrilan.syncline.state.Start
 import io.github.chandrilan.syncline.state.TaskDraft
 import io.github.chandrilan.syncline.storage.Export
 import io.github.chandrilan.syncline.storage.Transfer
+import io.github.chandrilan.syncline.sync.approvalKey
+import io.github.chandrilan.syncline.sync.needsPreview
 import io.github.chandrilan.syncline.sync.options
 import io.github.chandrilan.syncline.sync.toSyncTask
 import io.github.chandrilan.syncline.ui.FakeKeyStore
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.BeforeClass
 import org.junit.Test
@@ -52,6 +57,18 @@ class SafetyNetTest {
 
     private fun common(task: TaskEntity) = app.engine.inspect(task.toSyncTask(), task.options()).common
     private suspend fun add(task: TaskEntity) = app.database.tasks().get(app.scheduler.add(task))!!
+
+    @Test
+    fun `an agreement does not hold for other files`() = runBlocking {
+        val old = add(task.copy(direction = Direction.Upload, delete = true, approvedDeletes = 9).let { it.copy(approvedSetup = it.approvalKey()) })
+        assertFalse(old.needsPreview())
+        app.loginChanged("cloud", sameAccount = true)
+        assertEquals(old, app.database.tasks().get(old.id))
+        app.loginChanged("cloud", sameAccount = false)
+        val new = app.database.tasks().get(old.id)!!
+        assertNull(new.approvedDeletes)
+        assertTrue(new.needsPreview())
+    }
 
     @Test
     fun `an import brings no programs and no storage of the phone`() = runBlocking {

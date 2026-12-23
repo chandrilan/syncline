@@ -4,7 +4,6 @@ import android.app.Application
 import android.os.Build
 import android.os.Environment
 import android.provider.Settings
-import io.github.chandrilan.syncline.data.Direction
 import io.github.chandrilan.syncline.data.SyncDatabase
 import io.github.chandrilan.syncline.data.Trigger
 import io.github.chandrilan.syncline.engine.AndroidPaths
@@ -86,11 +85,11 @@ class SynclineApp : Application() {
     val reports: Reports by lazy { Reports(this) }
 
     /** Tasks that waited for the new login go on at once. */
-    private suspend fun loginChanged(remote: String, sameAccount: Boolean) {
+    internal suspend fun loginChanged(remote: String, sameAccount: Boolean) {
         val tasks = database.tasks().all().filter { it.remote == remote }
         database.tasks().setLoginRejected(remote, false)
         // Other files than before: compared with the last common state, all of them would count as deleted.
-        if (!sameAccount) for (task in tasks) if (task.direction == Direction.TwoWay) scheduler.mergeAgain(task.id, askFirst = true)
+        if (!sameAccount) for (task in tasks) scheduler.mergeAgain(task.id, askFirst = true)
         val schedules = database.schedules().all()
         for (task in tasks.filter { it.loginRejected && !it.paused }) {
             val schedule = schedules.firstOrNull { it.taskId == task.id }
