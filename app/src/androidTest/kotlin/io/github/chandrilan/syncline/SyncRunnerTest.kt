@@ -100,7 +100,7 @@ class SyncRunnerTest {
         assertNull(database.tasks().get(taskId)!!.approvedDeletes)
         // What was deleted is still there.
         val backups = File(phone.remote, ".syncline-backup").walk().filter { it.isFile }.map { it.name }.toSet()
-        assertEquals((0 until 5).map { "file $it" }.toSet(), backups)
+        assertEquals((0 until 6).map { "file $it" }.toSet(), backups)
     }
 
     /** A run that wrongly counts as running would block every start by hand. */
