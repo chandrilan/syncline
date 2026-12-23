@@ -11,13 +11,14 @@ import android.text.format.Formatter
 import io.github.chandrilan.syncline.MainActivity
 import io.github.chandrilan.syncline.R
 import io.github.chandrilan.syncline.RetryActivity
+import io.github.chandrilan.syncline.SynclineApp
 import io.github.chandrilan.syncline.data.Reason
 import io.github.chandrilan.syncline.data.RunEntity
 import io.github.chandrilan.syncline.data.RunState
 import io.github.chandrilan.syncline.data.TaskEntity
 import io.github.chandrilan.syncline.ui.parts.reasonTitle
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.sample
 
@@ -37,8 +38,8 @@ class Notifications(private val context: Context, private val tellSuccess: () ->
     }
 
     /** @param run as it is now, or null before anything is known about it */
-    fun progress(task: TaskEntity?, run: RunEntity?): Notification {
-        val done = if (run == null || run.totalBytes <= 0) null else (run.bytes * 100 / run.totalBytes).toInt().coerceIn(0, 100)
+    fun progress(task: TaskEntity?, run: RunEntity?, share: Double? = null): Notification {
+        val done = share?.let { (it * 100).toInt() }
         val builder = builder(PROGRESS, task?.id)
             .setContentTitle(if (task == null) context.getString(R.string.syncing) else context.getString(R.string.running_title, task.name))
             .setCategory(Notification.CATEGORY_PROGRESS)
@@ -67,9 +68,10 @@ class Notifications(private val context: Context, private val tellSuccess: () ->
 
     /** Shows how far a run is, until the coroutine is cancelled. The notification itself has to be there already. */
     @OptIn(FlowPreview::class)
-    suspend fun follow(runs: Flow<RunEntity?>, task: TaskEntity?, id: Int) {
+    suspend fun follow(app: SynclineApp, runId: Long, task: TaskEntity?) {
         // Android drops updates that come more often.
-        runs.filterNotNull().sample(1_000).collect { if (it.state == RunState.Running) manager.notify(id, progress(task, it)) }
+        combine(app.database.runs().observeRun(runId).filterNotNull(), app.runner.live) { run, live -> run to live[runId]?.share }.sample(1_000)
+            .collect { (run, share) -> if (run.state == RunState.Running) manager.notify(progressId(runId), progress(task, run, share)) }
     }
 
     /**

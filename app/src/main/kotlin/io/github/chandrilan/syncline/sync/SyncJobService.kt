@@ -25,7 +25,7 @@ class SyncJobService : JobService() {
         runs[params.jobId] = scope.launch {
             val progress = launch {
                 val task = app.database.runs().get(runId)?.let { app.database.tasks().get(it.taskId) }
-                app.notifications.follow(app.database.runs().observeRun(runId), task, id)
+                app.notifications.follow(app, runId, task)
             }
             app.scheduler.perform(runId)
             progress.cancelAndJoin()

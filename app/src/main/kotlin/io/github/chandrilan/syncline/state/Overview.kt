@@ -6,7 +6,7 @@ import io.github.chandrilan.syncline.data.ScheduleEntity
 import io.github.chandrilan.syncline.data.SyncDatabase
 import io.github.chandrilan.syncline.data.TaskEntity
 import io.github.chandrilan.syncline.engine.Conflicts
-import io.github.chandrilan.syncline.engine.rclone.RcloneStats
+import io.github.chandrilan.syncline.engine.SyncProgress
 import java.nio.file.Paths
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -32,7 +32,7 @@ data class Folder(
 }
 
 /** Reads the state of all tasks from the database, the only truth. */
-class Overview(private val database: SyncDatabase, conditions: Flow<Conditions>, live: Flow<Map<Long, RcloneStats>>) {
+class Overview(private val database: SyncDatabase, conditions: Flow<Conditions>, live: Flow<Map<Long, SyncProgress>>) {
     private val look = MutableStateFlow(0)
 
     /** Looks for conflicts again, after the user solved one. */
