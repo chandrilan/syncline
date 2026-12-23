@@ -1,12 +1,8 @@
 package io.github.chandrilan.syncline.engine.storage
 
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -37,38 +33,13 @@ public class NextcloudLogin(private val deviceName: String, private val pause: D
      * @throws IOException if there is no Nextcloud at this address
      */
     public suspend fun start(address: String): Started = withContext(Dispatchers.IO) {
-        val answer = insist(normalize(address) + "/index.php/login/v2")
+        val answer = normalize(address).let { url -> insist(patience) { request("$url/index.php/login/v2", body = "") } }
         if (answer.code != 200) throw IOException("HTTP ${answer.code}")
         val flow = decode<Flow>(answer.text)
         // The server may use another name than the user typed, but nothing travels unencrypted.
         requireSafe(flow.login)
         requireSafe(flow.poll.endpoint)
         Started(flow.login, flow.poll.token, flow.poll.endpoint)
-    }
-
-    /**
-     * Asks up to three times and takes the first answer. A single connection may hang for long, for example when the way
-     * over IPv6 is broken or the phone just changed its network, while the next one gets through at once.
-     */
-    private suspend fun insist(url: String): Answer {
-        val answers = Channel<() -> Answer>(Channel.UNLIMITED)
-        // Nobody waits for those that hang. They end by their own timeout.
-        val attempts = CoroutineScope(Dispatchers.IO)
-        var failure = IOException("no answer")
-        var open = 0
-        for (attempt in 1..ATTEMPTS) {
-            attempts.launch {
-                answers.send(try { request(url, body = "").let { { it } } } catch (e: IOException) { { throw e } })
-            }
-            open++
-            val answer = withTimeoutOrNull(patience) { answers.receive() } ?: continue
-            open--
-            try { return answer() } catch (e: IOException) { failure = e }
-        }
-        repeat(open) {
-            try { return answers.receive()() } catch (e: IOException) { failure = e }
-        }
-        throw failure
     }
 
     /**
@@ -165,7 +136,6 @@ public class NextcloudLogin(private val deviceName: String, private val pause: D
 
     public companion object {
         private const val MAX_ANSWER = 100_000
-        private const val ATTEMPTS = 3
         private const val TIMEOUT = 30_000
         private const val POLL_TIMEOUT = 10_000
         private val LOCAL = setOf("localhost", "127.0.0.1")

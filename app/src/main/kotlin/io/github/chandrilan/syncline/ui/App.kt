@@ -619,7 +619,7 @@ private class Pages(
         fun reach(host: String?, block: () -> Unit) {
             app.logins.search()
             scope.launch {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN && withContext(Dispatchers.IO) { context.needsLocalNetwork(host) }) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN && context.needsLocalNetwork(host)) {
                     next = block
                     ask.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
                 } else block()

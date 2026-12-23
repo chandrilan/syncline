@@ -12,10 +12,14 @@ import android.os.Environment
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.net.toUri
+import io.github.chandrilan.syncline.engine.storage.insist
 import io.github.chandrilan.syncline.ui.more.Permission
+import kotlinx.coroutines.withTimeoutOrNull
 import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.UnknownHostException
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /** What Android allows right now. The user can change it at any time. */
 fun granted(context: Context): Set<Permission> = setOfNotNull(
@@ -43,16 +47,16 @@ fun Context.openPermission(permission: Permission, isGranted: Boolean) {
 }
 
 /** Whether Android has to be asked before the app may reach [host], which is so for the home network from Android 17 on. */
-fun Context.needsLocalNetwork(host: String?): Boolean =
+suspend fun Context.needsLocalNetwork(host: String?): Boolean =
     Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN && host != null &&
         checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED && isAtHome(host)
 
-/** Looks the name up, so not on the main thread. */
-fun isAtHome(host: String): Boolean {
+/** Gives up when the name cannot be found soon. Whoever asked then goes on and finds out what is wrong. */
+suspend fun isAtHome(host: String, patience: Duration = 3.seconds, lookup: (String) -> Array<InetAddress> = InetAddress::getAllByName): Boolean {
     val name = host.trim('[', ']')
     if (name.endsWith(".local", ignoreCase = true) || '.' !in name && ':' !in name) return true
     return try {
-        InetAddress.getAllByName(name).any { address ->
+        withTimeoutOrNull(patience * 4) { insist(patience) { lookup(name) } }.orEmpty().any { address ->
             val unique = address is Inet6Address && (address.address[0].toInt() and 0xfe) == 0xfc
             address.isSiteLocalAddress || address.isLinkLocalAddress || unique
         }
