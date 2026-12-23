@@ -11,6 +11,10 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 - A self-test in the settings. It tries out syncing on your phone and with your storage, using throwaway files only.
 - Syncline checks itself: once a day it compares both sides after a sync, and it tells you when a schedule started late and why.
 
+### Changed
+
+- The backup folder no longer grows forever. After a successful sync, Syncline deletes from it what is older than 90 days.
+
 ## 0.5.0 - 2026-12-23
 
 Syncline has been written anew. This is a pre-release: it passes its tests on real servers and virtual phones, but has only

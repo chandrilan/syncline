@@ -40,6 +40,12 @@ public class Storages(private val rclone: RcloneClient) {
 
     public suspend fun create(folder: RemoteFolder): Answer<Unit> = ask(folder, "mkdir") { }
 
+    /** Deletes [folder] with everything in it. */
+    internal suspend fun delete(folder: RemoteFolder): Answer<Unit> {
+        require(folder.path.isNotEmpty()) { "never the whole storage" }
+        return ask(folder, "purge") { }
+    }
+
     /** Free and total space, as far as the storage tells. */
     public suspend fun space(remote: String): Answer<Space> = ask(RemoteFolder(remote, ""), "about", "--json") { json.decodeFromString(it) }
 

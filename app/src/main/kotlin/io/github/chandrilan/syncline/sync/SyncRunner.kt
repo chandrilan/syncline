@@ -40,6 +40,7 @@ class SyncRunner(
     private val logs: RunLogs? = null,
     private val watcher: Watcher? = null,
     private val now: () -> Long = System::currentTimeMillis,
+    private val onSuccess: (TaskEntity) -> Unit = {},
 ) {
     private val running = ConcurrentHashMap.newKeySet<Long>()
     private val recovery = Mutex()
@@ -112,6 +113,7 @@ class SyncRunner(
             database.runs().update(done)
             database.runs().prune(task.id, HISTORY)
             logs?.keep(database.runs().ids())
+            if (done.state == RunState.Succeeded && !done.preview) onSuccess(task)
             Result(task, done, retryIn)
         }
     }
