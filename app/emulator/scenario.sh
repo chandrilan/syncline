@@ -413,11 +413,15 @@ minute=$(echo "$now" | awk -F: '{ print ($1 * 60 + $2 + 2) % 1440 }')
 app --es cmd daily --el id "$task" --ei minute "$minute" > /dev/null
 "$adb" shell dumpsys battery unplug
 "$adb" shell input keyevent KEYCODE_SLEEP
+# Deep sleep is switched off on phones without a sensor for motion, and on these images.
+"$adb" shell dumpsys deviceidle enable deep
 "$adb" shell dumpsys deviceidle force-idle
 sleep 180
-"$adb" shell dumpsys deviceidle get deep | grep -q IDLE || fail "the phone does not sleep, so this proves nothing"
+asleep=$("$adb" shell dumpsys deviceidle get deep | tr -d '\r')
+[ "$asleep" = IDLE ] || [ "$asleep" = IDLE_MAINTENANCE ] || fail "the phone does not sleep, so this proves nothing: $asleep"
 echo "MEASURED files that came to the server while the phone slept: $(cloud lsf "nextcloud:$remote" | grep -c '^doze' || true) of 5"
 "$adb" shell dumpsys deviceidle unforce
+"$adb" shell dumpsys deviceidle disable deep
 "$adb" shell dumpsys battery reset
 "$adb" shell input keyevent KEYCODE_WAKEUP
 await_files 900 "Schedule Succeeded"
