@@ -177,6 +177,22 @@ class BackgroundTest {
         assertTrue(schedules.get(id)!!.nextAt!! > System.currentTimeMillis())
     }
 
+    /** As on the beta of Android 18, which sometimes sets no alarm for work that waits for a time. */
+    @Test
+    fun aScheduleThatAndroidForgetsIsStarted() = runBlocking {
+        addTask()
+        val id = scheduler.save(ScheduleEntity(taskId = taskId, kind = ScheduleKind.Interval, intervalMinutes = 600))
+        val alarm = Regex("""RTC_WAKEUP #\d+: Alarm\{.*\}\s+tag=\S*GuardReceiver""")
+        assertTrue("no alarm for the schedule", Phone.shell("dumpsys alarm").contains(alarm))
+        val schedules = app.database.schedules()
+        schedules.update(schedules.get(id)!!.copy(nextAt = System.currentTimeMillis() - 60_000))
+
+        scheduler.check()
+
+        assertEquals(Trigger.Schedule, waitFor("expected the overdue run") { it.state == RunState.Succeeded }.trigger)
+        assertTrue(schedules.get(id)!!.nextAt!! > System.currentTimeMillis())
+    }
+
     /** As after Android ended the app and forgot to start the run again. */
     @Test
     fun aRunThatNobodyWillStartIsStarted() = runBlocking {

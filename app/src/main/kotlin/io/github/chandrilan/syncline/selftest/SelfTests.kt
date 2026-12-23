@@ -19,6 +19,7 @@ import io.github.chandrilan.syncline.engine.SelfTest
 import io.github.chandrilan.syncline.engine.SelfTest.Check
 import io.github.chandrilan.syncline.engine.SelfTest.Verdict
 import io.github.chandrilan.syncline.engine.rclone.RcloneClient
+import io.github.chandrilan.syncline.sync.GuardReceiver
 import io.github.chandrilan.syncline.sync.Notifications
 import io.github.chandrilan.syncline.sync.Safety
 import kotlinx.coroutines.Dispatchers
@@ -126,10 +127,24 @@ class SelfTests(private val app: SynclineApp, private val rclone: RcloneClient) 
         val plannedAt = now + BACKGROUND_DELAY_MINUTES * 60_000
         update { it.copy(done = now, background = if (connected) SelfTestReport.Background(plannedAt) else null) }
         if (connected) {
-            val request = OneTimeWorkRequestBuilder<SelfTestBackgroundWorker>().setConstraints(ONLINE)
-                .setInitialDelay(BACKGROUND_DELAY_MINUTES, TimeUnit.MINUTES).setBackoffCriteria(BackoffPolicy.LINEAR, 1, TimeUnit.MINUTES).build()
-            work.enqueueUniqueWork(BACKGROUND, ExistingWorkPolicy.REPLACE, request).await()
+            planBackground(BACKGROUND_DELAY_MINUTES)
+            // As for a schedule, since this is to show how those fare.
+            GuardReceiver.wake(app, GuardReceiver.SELF_TEST, plannedAt)
         }
+    }
+
+    private suspend fun planBackground(delayMinutes: Long) {
+        val request = OneTimeWorkRequestBuilder<SelfTestBackgroundWorker>().setConstraints(ONLINE)
+            .setInitialDelay(delayMinutes, TimeUnit.MINUTES).setBackoffCriteria(BackoffPolicy.LINEAR, 1, TimeUnit.MINUTES).build()
+        work.enqueueUniqueWork(BACKGROUND, ExistingWorkPolicy.REPLACE, request).await()
+    }
+
+    /** Starts the background part if it is due and Android did not start it, see [GuardReceiver]. */
+    internal suspend fun startIfForgotten() {
+        val report = state.value ?: return
+        val background = report.background ?: return
+        val waits = !report.stopped && background.startedAt == null && background.verdict == null
+        if (waits && background.plannedAt <= System.currentTimeMillis()) planBackground(delayMinutes = 0)
     }
 
     /**
