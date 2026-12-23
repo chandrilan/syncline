@@ -38,12 +38,6 @@ public class Storages(private val rclone: RcloneClient) {
             json.decodeFromString<List<Entry>>(text).sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
         }
 
-    /** The names of the folders in [folder]. */
-    public suspend fun folders(folder: RemoteFolder): Answer<List<String>> = when (val answer = list(folder)) {
-        is Answer.Ok -> Answer.Ok(answer.value.filter { it.isFolder }.map { it.name })
-        is Answer.Failed -> answer
-    }
-
     public suspend fun create(folder: RemoteFolder): Answer<Unit> = ask(folder, "mkdir") { }
 
     /** Free and total space, as far as the storage tells. */
