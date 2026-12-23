@@ -9,6 +9,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.storage.StorageManager
+import android.provider.DocumentsContract
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -690,7 +691,11 @@ private class Pages(
         var message by remember { mutableStateOf<Int?>(null) }
         val target = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
             val secret = password
-            if (uri == null || secret == null) onEnd() else scope.launch {
+            if (uri != null && secret == null) {
+                // Android started the app again in between, and the password is nowhere but in memory.
+                runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) }
+                message = R.string.export_failed
+            } else if (uri == null || secret == null) onEnd() else scope.launch {
                 val done = withContext(Dispatchers.Default) { write(uri, app.transfer.export(secret)) }
                 message = if (done) R.string.export_done else R.string.export_failed
             }
@@ -758,10 +763,10 @@ private class Pages(
     @Composable
     private fun ReportPage(task: Long?) {
         val scope = rememberCoroutineScope()
-        val report by produceState<Pair<File, String>?>(null) { value = app.reports.write(task).let { it to withContext(Dispatchers.IO) { it.readText() } } }
+        val report by produceState<Pair<File, String>?>(null) { value = app.reports.text(task).let { app.reports.write(it) to it } }
         val target = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
-            val text = report?.second
-            if (uri != null && text != null) scope.launch(Dispatchers.IO) { write(uri, text.toByteArray()) }
+            // Not from this page: Android may have started the app again while the user chose a place.
+            if (uri != null) app.background.launch { write(uri, app.reports.text(task).toByteArray()) }
         }
         ReportScreen(
             report?.second,

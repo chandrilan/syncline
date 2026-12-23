@@ -83,7 +83,7 @@ class Redactor(private val words: Set<String> = WORDS) {
         private const val LONGEST_NUMBER = 6
         private val CONFLICT = Regex("""\.conflict\d+""")
         private val START = Regex("""^/storage/(emulated/0|[^/]+)(/|$)""")
-        private val KEPT = setOf(".", "..", ".syncline-backup", "DCIM", "Camera", "Documents", "Download", "Music", "Pictures", "Movies")
+        private val KEPT = setOf(".", "..", "Safety abort", ".syncline-backup", "DCIM", "Camera", "Documents", "Download", "Music", "Pictures", "Movies")
         private val ENDINGS = setOf(
             "jpg", "jpeg", "png", "gif", "heic", "webp", "dng", "mp4", "mov", "mkv", "mp3", "m4a", "flac", "ogg", "opus", "wav", "pdf", "txt", "md", "doc", "docx", "xls",
             "xlsx", "odt", "ods", "ppt", "pptx", "csv", "json", "xml", "html", "zip", "7z", "gz", "tar", "epub", "apk", "kdbx", "db", "tmp", "partial",

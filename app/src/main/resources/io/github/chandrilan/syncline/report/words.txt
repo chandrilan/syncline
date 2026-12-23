@@ -123,6 +123,7 @@ bind
 binder
 binders
 bisync
+bisyncing
 bit
 bits
 blank
@@ -233,6 +234,7 @@ clustersize
 cname
 code
 colon
+color
 com
 combination
 combined
@@ -593,6 +595,7 @@ following
 font
 for
 forbidden
+force
 foreach
 foreground
 form
@@ -672,6 +675,9 @@ hash
 hasher
 hashes
 hashesoption
+hashtype
+hashtype1
+hashtype2
 have
 head
 header
@@ -1023,6 +1029,7 @@ nonce
 none
 nor
 normal
+noslowhash
 not
 note
 noted
@@ -1444,6 +1451,7 @@ setreadbuffer
 setsockopt
 settier
 setting
+settings
 setwritebuffer
 severed
 sftp
@@ -1486,6 +1494,8 @@ sleep
 sleeping
 slot
 slow
+slowhashdetected
+slowhashsynconly
 small
 smaller
 smb
@@ -1557,6 +1567,7 @@ subject
 subjectpublickey
 subjectuniqueid
 succeeded
+successful
 successfully
 such
 suffix
@@ -1737,6 +1748,7 @@ users
 uses
 using
 usually
+utc
 utctime
 utf
 utility
