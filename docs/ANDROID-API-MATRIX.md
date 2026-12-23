@@ -48,7 +48,7 @@ Status: ☐ offen, ◐ Test vorhanden, ☑ belegt.
 | Bereich | Quelle | Was gilt | Betrifft uns | Nachweis | Status |
 |---|---|---|---|---|---|
 | Loopback zwischen Profilen | ✔ `…/17/behavior-changes-all` | Nur profilübergreifender Loopback ist blockiert, Loopback im selben Profil nicht | Nein (Daemon läuft im selben Profil), aber im Spike bestätigen | Emulator-Test mit Arbeitsprofil | ☐ |
-| `ACCESS_LOCAL_NETWORK` (targetSdk 37) | ✔ `…/17/behavior-changes-17` | Laufzeitberechtigung für LAN-Zugriff. Die Seite sagt nichts zu Loopback und zu LAN-WebDAV. | Ja: Nextcloud im Heimnetz. Loopback braucht die Berechtigung nicht, `scenario.sh` läuft darüber | `scenario.sh` greift auf Android 17 einmal ohne und einmal mit Berechtigung auf `10.0.2.2` zu und schreibt das Ergebnis ins Log | ◐ |
+| `ACCESS_LOCAL_NETWORK` (targetSdk 37) | ✔ `…/17/behavior-changes-17` | Laufzeitberechtigung für LAN-Zugriff. Gilt auch für rclone als Kindprozess. | Ja: Nextcloud im Heimnetz. Loopback braucht die Berechtigung nicht, `scenario.sh` läuft darüber | Auf Android 17 belegt ([CI-Lauf 51195518629](https://github.com/chandrilan/syncline/actions/runs/51195518629)): Ohne Berechtigung läuft die Verbindung zu `10.0.2.2` in eine Zeitüberschreitung, mit ihr antwortet der Server. `127.0.0.1` geht immer. Die Frage an den Nutzer kommt in Etappe 4 | ☑ |
 | Certificate Transparency | ✔ `…/17/summary` | Für Android-eigene TLS-Verbindungen standardmäßig an | Gering: rclone nutzt Go-TLS | Test der App-eigenen HTTPS-Aufrufe (falls vorhanden) | ☐ |
 | Native Bibliotheken schreibgeschützt | ✔ `…/17/behavior-changes-17` | Gilt für `System.load()` | Nein: rclone wird als Programm gestartet | `RcloneTest` startet es auf Android 17 aus `nativeLibraryDir` | ☑ |
 | Statische `final`-Felder unveränderbar | ✔ `…/17/behavior-changes-17` | Reflektiver Zugriff wirft | Möglich in Abhängigkeiten | Compat-Lauf (Abschnitt 5) | ☐ |
@@ -83,4 +83,4 @@ Die genaue Schleife („alle gated Änderungen der nächsten Version aktivieren�
 
 ## 6. Bekannte offene Fragen (werden gemessen, nicht vermutet)
 
-1. Verhalten von `ACCESS_LOCAL_NETWORK` bei WebDAV im LAN und bei Loopback auf API 37 (Zeile oben).
+1. Beta von Android 18: Wird die App nach langer Hintergrundarbeit beendet, startet Android den Auftrag mindestens 15 Minuten lang nicht neu. Ohne die lange Arbeit davor geht es nach 40 Sekunden weiter. Vermutung: das Zeitkontingent für Hintergrundarbeit.

@@ -1,6 +1,6 @@
 # Plan: Syncline
 
-Stand: 22.12.2026 · veröffentlicht: 0.1.0
+Stand: 23.12.2026 · veröffentlicht: 0.1.0
 
 **Das Ziel:** Ordner auf dem Handy und in der Nextcloud bleiben gleich. Von allein, ohne Datenverlust, und man versteht jederzeit, was passiert ist.
 
@@ -270,7 +270,7 @@ Vollständige Liste mit Nachweisen: [ANDROID-API-MATRIX.md](ANDROID-API-MATRIX.m
 
 - **Hintergrund-Syncs enden nach 6 Stunden** pro Tag (`dataSync`). Der Lauf muss sauber stoppen und weitermachen.
 - **Speichergrenzen für Hintergrundarbeit** (Android 17 und 18). Mit rclone als Kindprozess messen.
-- **Zugriff auf das Heimnetz** braucht ab Ziel-SDK 37 eine Berechtigung (`ACCESS_LOCAL_NETWORK`). Betrifft eine Nextcloud zu Hause.
+- **Zugriff auf das Heimnetz** braucht ab Ziel-SDK 37 eine Berechtigung (`ACCESS_LOCAL_NETWORK`). Betrifft eine Nextcloud zu Hause. Gemessen: Ohne sie sieht es aus, als wäre der Server aus. **Etappe 4:** danach fragen, bevor so eine Adresse eingerichtet wird, und die Berechtigung als möglichen Grund nennen.
 - **Oberfläche:** randlos, vorhersagende Zurück-Geste, keine Sperre der Ausrichtung auf großen Bildschirmen.
 - **Zugriff auf alle Dateien** bleibt nötig, weil rclone echte Pfade braucht.
 - **Android kann Kindprozesse beenden.** Im Emulator prüfen, dass ein langer Lauf das übersteht.
