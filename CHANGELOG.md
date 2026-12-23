@@ -12,8 +12,13 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 
 ### Changed
 
-- When a file name is too long for the phone, or a file and a folder have the same name, Syncline says so and tells you what to do.
+- When a file name is too long for the phone, a file is too large for the SD card, or a file and a folder have the same name, Syncline says so and tells you what to do.
 - Files that stay in the cloud because the phone already has one with almost the same name are now listed in the run.
+
+### Fixed
+
+- A two-way sync with a folder on an SD card could fail every time or copy the same files again and again, because many cards store times less exactly.
+- Files on an SD card lost a dot at the end of their name, which Syncline took for a renamed file.
 
 ## 0.6.0 - 2026-12-23
 

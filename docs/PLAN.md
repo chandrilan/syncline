@@ -275,7 +275,7 @@ Dazu im alten Code gefunden: Zeitpläne vergleichen nur die Minute (ein Plan fü
 
 **So finden wir Sonderfälle:** Erstens auflisten, worin sich Handy und Cloud unterscheiden. Zweitens das Handy selbst fragen: `SharedStorageTest` probiert die Regeln auf jeder Android-Version aus, statt sie anzunehmen. Drittens den Zufallstest auch auf einem Speicher laufen lassen, der wie der des Handys Groß- und Kleinschreibung nicht trennt. Viertens echte Nutzung: Selbsttest, Selbstüberwachung und Fehlerberichte. Aus jedem Fund wird ein Test.
 
-Ohne Verlust, aber nur von Hand zu lösen: Ein Name über 255 Bytes passt nicht aufs Handy, und wird in der Cloud aus einer Datei ein Ordner gleichen Namens, scheitert der Sync. Die App nennt dann die Dateien und den Ausweg, ebenso Dateien, die wegen ihres Namens in der Cloud bleiben. SD-Karten sind noch nicht geprüft.
+Ohne Verlust, aber nur von Hand zu lösen: Ein Name über 255 Bytes passt nicht aufs Handy, und wird in der Cloud aus einer Datei ein Ordner gleichen Namens, scheitert der Sync. Die App nennt dann die Dateien und den Ausweg, ebenso Dateien, die wegen ihres Namens in der Cloud bleiben. SD-Karten merken sich Zeiten nur auf 2 Sekunden genau und lassen Punkte am Namensende weg. Auf solchen Karten scheiterte der erste beidseitige Sync, gefunden mit einer nachgebildeten Karte. Beides ist behoben und läuft auf einer echten Kartenformatierung in den Tests mit (`NamesTest`, „an SD card“). Zu große Dateien nennt die App.
 
 ## 7. Android 17 und 18
 

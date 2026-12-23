@@ -55,6 +55,7 @@ fun explain(reason: Reason, run: RunEntity?, task: TaskEntity?): String {
         Reason.AlreadyRunning -> stringResource(R.string.explain_already_running)
         Reason.Locked -> stringResource(R.string.explain_locked)
         Reason.NameTooLong -> stringResource(R.string.explain_name_too_long)
+        Reason.FileTooLarge -> stringResource(R.string.explain_file_too_large)
         Reason.FileAndFolder -> stringResource(R.string.explain_file_and_folder)
         Reason.ChangedMeanwhile -> stringResource(R.string.explain_changed_meanwhile)
         Reason.SidesDiffer -> (run?.reasonTotal ?: 0).let { pluralStringResource(R.plurals.explain_sides_differ, it, it) }

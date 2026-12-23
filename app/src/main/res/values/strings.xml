@@ -32,6 +32,7 @@
     <string name="reason_permission_denied">Access was denied.</string>
     <string name="reason_change_time_rejected">The storage does not keep file dates, so changes could be missed.</string>
     <string name="reason_name_too_long">Some file names are too long for the phone.</string>
+    <string name="reason_file_too_large">Some files are too large for the SD card.</string>
     <string name="reason_file_and_folder">A file has the same name as a folder on the other side.</string>
     <string name="reason_changed_meanwhile">Files changed during the sync.</string>
     <string name="reason_rclone_not_started">The sync program did not start.</string>
@@ -116,6 +117,7 @@
     <string name="title_permission_denied">No permission to write</string>
     <string name="title_change_time_rejected">The storage forgets times</string>
     <string name="title_name_too_long">File names are too long</string>
+    <string name="title_file_too_large">Too large for the SD card</string>
     <string name="title_file_and_folder">File and folder with one name</string>
     <string name="title_changed_meanwhile">Files were changing</string>
     <string name="title_rclone_not_started">Sync did not start</string>
@@ -138,6 +140,7 @@
     <string name="explain_permission_denied">A folder or a file in the cloud is probably shared for reading only. Your other folders keep going.</string>
     <string name="explain_change_time_rejected">Without change times Syncline could miss changes. So this sync does not run with this storage.</string>
     <string name="explain_name_too_long">The phone has no room for these long names. Everything else was transferred. Shorten the names in the cloud, then sync again.</string>
+    <string name="explain_file_too_large">This SD card holds no file of 4 GB or more. Leave the file out with a filter, or use a card that is formatted as exFAT. Everything on a card is lost when it is formatted.</string>
     <string name="explain_file_and_folder">What is a file on one side is a folder on the other. Syncline does not replace one with the other. Rename one of them, then sync again.</string>
     <string name="explain_folders_overlap">One of both folders or the backup folder lies inside the other, files would be copied in circles.</string>
     <string name="explain_paths_too_long">Together, the paths of both folders are too long for a two-way sync.</string>

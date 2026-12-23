@@ -98,6 +98,11 @@ class RunReaderTest {
         assertEquals(Problem.FileAndFolder, folder.problem())
         assertEquals(mapOf("t/inner" to Remote), folder.report().failed)
 
+        val large = RunReader(twoWay, dryRun = false)
+        large.failed("write /storage/1234-ABCD/film.abc.syncline-part: file too large", "film")
+        assertEquals(Problem.FileTooLarge, large.problem())
+        assertEquals(mapOf("film" to Local), large.report().failed)
+
         // Not the fault of the file.
         val offline = RunReader(twoWay, dryRun = false)
         offline.failed("dial tcp 127.0.0.1:9: connect: connection refused", "a")

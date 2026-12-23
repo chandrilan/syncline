@@ -74,6 +74,15 @@ jobs:
           sudo chown "$USER" /mnt/phone/shared
           touch /mnt/phone/shared/a && test -e /mnt/phone/shared/A
           echo "SYNCLINE_PHONE_STORAGE=/mnt/phone/shared" >> "$GITHUB_ENV"
+      - name: Put in an SD card, where Android has it
+        if: ${{ matrix.tests == 'NamesTest' }}
+        run: |
+          truncate -s 300M "$RUNNER_TEMP/card.img"
+          mkfs.vfat -F 32 "$RUNNER_TEMP/card.img"
+          sudo mkdir -p /storage/1234-ABCD
+          sudo mount -o "loop,utf8,shortname=mixed,uid=$UID" "$RUNNER_TEMP/card.img" /storage/1234-ABCD
+          touch -d @1700000001 /storage/1234-ABCD/a. && test "$(stat -c %Y /storage/1234-ABCD/a)" = 1700000000
+          echo "SYNCLINE_CARD=/storage/1234-ABCD" >> "$GITHUB_ENV"
       - name: Test
         env:
           SYNCLINE_RCLONE_CONF: ${{ runner.temp }}/rclone.conf

@@ -72,6 +72,9 @@ abstract class BuildRclone @Inject constructor(private val exec: ExecOperations)
      * is in a renamed folder must be found again, or it is overwritten without a backup. Accents that are only written
      * in another way stay as they are.
      *
+     * SD cards and USB sticks store times in steps of up to two seconds and drop dots at the end of a name. rclone measures
+     * the times in a folder for temporary files, which is not on the card, and then every file seems to have changed.
+     *
      * @return a go.mod that uses the copy
      */
     private fun patchedModule(): File {
@@ -153,7 +156,9 @@ abstract class BuildRclone @Inject constructor(private val exec: ExecOperations)
 
         open("backend/local/local.go")
         replace("return runtime.GOOS == \"windows\" ||", "return runtime.GOOS == \"android\" || runtime.GOOS == \"windows\" ||")
-        file.writeText(text)
+        replace("\tf.root = cleanRootPath(root, f.opt.NoUNC, f.opt.Enc)\n", "\tif onCard(root) {\n\t\tf.opt.Enc |= encoder.EncodeRightPeriod\n\t}\n\tf.root = cleanRootPath(root, f.opt.NoUNC, f.opt.Enc)\n")
+        replace("\tf.precisionOk.Do(func() {\n", "\tif onCard(f.root) {\n\t\treturn 2 * time.Second\n\t}\n\tf.precisionOk.Do(func() {\n")
+        file.writeText(text + ON_CARD)
         copy.resolve("lib/casefold").mkdirs()
         copy.resolve("lib/casefold/casefold.go").writeText(CASEFOLD)
         val import = "\t\"github.com/rclone/rclone/lib/casefold\"\n"
@@ -257,6 +262,15 @@ abstract class BuildRclone @Inject constructor(private val exec: ExecOperations)
 
     companion object {
         const val PAGE_SIZE = 16384
+
+        val ON_CARD = """
+
+            // onCard says whether path is on an SD card or a USB stick. Android has them next to the storage of the phone.
+            func onCard(path string) bool {
+            	volume, found := strings.CutPrefix(path, "/storage/")
+            	return found && !strings.HasPrefix(volume, "emulated") && !strings.HasPrefix(volume, "self")
+            }
+        """.trimIndent() + "\n"
 
         val FORGET_OLD_CASES = """
 

@@ -82,6 +82,9 @@ public sealed interface Problem {
     /** The phone allows 255 bytes for a name, some storages allow more. See [SyncReport.failed] for the files. */
     public data object NameTooLong : Problem
 
+    /** Many SD cards hold no file of 4 GB or more. */
+    public data object FileTooLarge : Problem
+
     /** What is a file on one side is a folder on the other. */
     public data object FileAndFolder : Problem
 

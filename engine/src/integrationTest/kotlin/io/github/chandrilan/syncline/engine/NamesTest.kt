@@ -3,11 +3,14 @@ package io.github.chandrilan.syncline.engine
 import io.github.chandrilan.syncline.engine.Side.Local
 import io.github.chandrilan.syncline.engine.Side.Remote
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
 import java.text.Normalizer
+import kotlin.io.path.Path
 import kotlin.io.path.createParentDirectories
 import kotlin.io.path.moveTo
 import kotlin.random.Random
@@ -148,6 +151,22 @@ class NamesTest {
         assertEquals(Problem.FileAndFolder, (outcome as? SyncOutcome.Failed)?.problem) { "$outcome\n" + world.log() }
         assertEquals(mapOf("item/inside" to Local), outcome.report.failed)
         assertEquals("file", world.files(Local)["item"])
+    }
+
+    /** `SYNCLINE_CARD` is a card with vfat, at the place where Android has it. It knows only even seconds and no dots at the end. */
+    @EnabledIfEnvironmentVariable(named = "SYNCLINE_CARD", matches = "/storage/.+")
+    @Test
+    fun `S8 an SD card`() = World(phone = Path(System.getenv("SYNCLINE_CARD"))).use { world ->
+        fun run() = world.syncUnchecked(world.task(world.twoWay))
+        world.put(Remote, "photo" to "1", "etc." to "dot", "etc" to "none", "Dr./a" to "in a folder")
+        assertInstanceOf(SyncOutcome.Done::class.java, run()) { world.log() }
+        assertEquals(mapOf("photo" to "1", "etc．" to "dot", "etc" to "none", "Dr．/a" to "in a folder"), world.files(Local))
+        assertEquals(SyncReport(), run().report) { "a second run changed something\n" + world.log() }
+        world.put(Local, "etc．" to "changed")
+        world.put(Remote, "photo" to "2")
+        assertEquals(setOf(Change(Remote, "etc.", Change.Kind.Updated), Change(Local, "photo", Change.Kind.Updated)), run().report.changes) { world.log() }
+        assertEquals(mapOf("photo" to "2", "etc." to "changed", "etc" to "none", "Dr./a" to "in a folder"), world.files(Remote))
+        assertEquals(SyncReport(), run().report) { world.log() }
     }
 
     @Test

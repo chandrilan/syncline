@@ -98,7 +98,8 @@ class World(storage: String = "nextcloud", environment: Map<String, String> = em
 
     // Changing files. Every write gets a later time, two seconds apart, as most servers only store seconds.
 
-    private var time = Instant.now().epochSecond - 1_000_000
+    /** Always odd, because the times on SD cards never are. */
+    private var time = (Instant.now().epochSecond - 1_000_000) or 1
 
     private fun write(folder: Path, files: Map<String, ByteArray>) {
         for ((path, content) in files) {

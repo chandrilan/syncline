@@ -158,7 +158,7 @@ enum class Reason {
     /** The first two-way run needs a preview that the user agreed to. */
     NeedsPreview,
     Network, LoginRejected, TooManyRequests, LocalStorageFull, RemoteStorageFull, PermissionDenied,
-    ChangeTimeRejected, ChangedMeanwhile, RcloneNotStarted, NameTooLong, FileAndFolder, Other,
+    ChangeTimeRejected, ChangedMeanwhile, RcloneNotStarted, NameTooLong, FileTooLarge, FileAndFolder, Other,
 
     /** An SFTP server showed another key than at first. */
     ServerChanged,

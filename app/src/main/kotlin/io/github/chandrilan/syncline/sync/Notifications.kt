@@ -165,6 +165,7 @@ class Notifications(private val context: Context, private val tellSuccess: () ->
         Reason.PermissionDenied -> R.string.reason_permission_denied
         Reason.ChangeTimeRejected -> R.string.reason_change_time_rejected
         Reason.NameTooLong -> R.string.reason_name_too_long
+        Reason.FileTooLarge -> R.string.reason_file_too_large
         Reason.FileAndFolder -> R.string.reason_file_and_folder
         Reason.ChangedMeanwhile -> R.string.reason_changed_meanwhile
         Reason.RcloneNotStarted -> R.string.reason_rclone_not_started

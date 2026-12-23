@@ -140,7 +140,7 @@ internal class RunReader(private val task: SyncTask, private val dryRun: Boolean
 
     /** Without a connection or with a full storage it is not up to the files. The next run brings them. */
     private fun failedFiles(): Map<String, Side> = if (failed.isEmpty()) failed else when (problem()) {
-        Problem.NameTooLong, Problem.FileAndFolder, Problem.PermissionDenied, is Problem.Other -> failed
+        Problem.NameTooLong, Problem.FileTooLarge, Problem.FileAndFolder, Problem.PermissionDenied, is Problem.Other -> failed
         else -> emptyMap()
     }
 
@@ -176,6 +176,7 @@ internal class RunReader(private val task: SyncTask, private val dryRun: Boolean
             any("permission denied", "403 Forbidden") -> Problem.PermissionDenied
             any(*NETWORK) -> Problem.Network
             any("file name too long") -> Problem.NameTooLong
+            any(": file too large") -> Problem.FileTooLarge
             any("can't overwrite file with directory", "can't overwrite directory with file", ": not a directory", ": is a directory") -> Problem.FileAndFolder
             else -> Problem.Other(errors.firstOrNull().orEmpty())
         }

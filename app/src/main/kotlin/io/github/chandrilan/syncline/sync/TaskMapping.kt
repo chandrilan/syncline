@@ -108,6 +108,7 @@ fun Problem.asReason(): Reason = when (this) {
     Problem.PermissionDenied -> Reason.PermissionDenied
     Problem.ChangeTimeRejected -> Reason.ChangeTimeRejected
     Problem.NameTooLong -> Reason.NameTooLong
+    Problem.FileTooLarge -> Reason.FileTooLarge
     Problem.FileAndFolder -> Reason.FileAndFolder
     Problem.ChangedMeanwhile -> Reason.ChangedMeanwhile
     Problem.RcloneNotStarted -> Reason.RcloneNotStarted
