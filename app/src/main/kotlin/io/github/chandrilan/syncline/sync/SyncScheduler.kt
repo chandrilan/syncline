@@ -1,11 +1,15 @@
 package io.github.chandrilan.syncline.sync
 
+import android.app.AlarmManager
+import android.app.PendingIntent
 import android.app.job.JobInfo
 import android.app.job.JobScheduler
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.os.PersistableBundle
+import android.os.SystemClock
 import android.provider.MediaStore
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
@@ -22,10 +26,12 @@ import io.github.chandrilan.syncline.data.ScheduleEntity
 import io.github.chandrilan.syncline.data.SyncDatabase
 import io.github.chandrilan.syncline.data.TaskEntity
 import io.github.chandrilan.syncline.data.Trigger
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
@@ -46,6 +52,7 @@ class SyncScheduler(
     private val configuration: () -> String,
 ) {
     private val work get() = WorkManager.getInstance(context)
+    private val alarms get() = context.getSystemService(AlarmManager::class.java)
     private val lock = Mutex()
 
     /**
@@ -74,8 +81,12 @@ class SyncScheduler(
 
     /** Carries out a run that Android just started, then plans what follows. */
     suspend fun perform(runId: Long) {
-        guard(ExistingWorkPolicy.KEEP)
-        val result = runner.execute(runId) ?: return
+        guard()
+        val result = try {
+            runner.execute(runId)
+        } finally {
+            withContext(NonCancellable) { if (!database.runs().isAnyRunning()) alarms.cancel(guardIntent()) }
+        } ?: return
         val retryIn = result.retryIn
         if (retryIn != null) {
             // Not if the user stopped it in the meantime.
@@ -97,20 +108,21 @@ class SyncScheduler(
     }
 
     /**
-     * Wakes the app some minutes after a run began. If Android ends the app in the middle of it, the run stays on
-     * Android's list, ready to start, but nothing makes Android look at that list while the phone lies idle. Seen on
-     * Android 14 and on the beta of 18, where it stayed like that for more than 15 minutes.
+     * Has the app woken some minutes later, as long as something is running. If Android ends the app in the middle of
+     * a run, its JobScheduler sometimes keeps the run as active and neither starts it again nor anything else of the
+     * app. Seen on Android 14, 16, 17 and the beta of 18. That is why this is an alarm and not work of WorkManager,
+     * which would be stuck in the same place. It is not exact and needs no permission.
      */
-    private fun guard(policy: ExistingWorkPolicy) {
-        val request = OneTimeWorkRequestBuilder<GuardWorker>().setInitialDelay(GUARD_DELAY_MINUTES, TimeUnit.MINUTES).build()
-        work.enqueueUniqueWork(GUARD_NAME, policy, request).result.get()
-    }
+    private fun guard() = alarms.setAndAllowWhileIdle(
+        AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + GUARD_DELAY_MILLIS, guardIntent(),
+    )
 
-    /** Called when the guard wakes the app. It stays on duty as long as something is running. */
+    private fun guardIntent() =
+        PendingIntent.getBroadcast(context, 0, Intent(context, GuardReceiver::class.java), PendingIntent.FLAG_IMMUTABLE)
+
+    /** Called when the guard wakes the app. */
     suspend fun check() {
-        val resumed = resume()
-        // Appended, because the work that calls this has the same name.
-        if (resumed || database.runs().isAnyRunning()) guard(ExistingWorkPolicy.APPEND_OR_REPLACE)
+        if (resume() || database.runs().isAnyRunning()) guard()
     }
 
     /**
@@ -375,9 +387,10 @@ class SyncScheduler(
 
     private companion object {
         const val RUN_NAME = "run-"
-        const val GUARD_NAME = "guard"
-        const val GUARD_DELAY_MINUTES = 5L
-        const val START_SECONDS = 10
+        const val GUARD_DELAY_MILLIS = 180_000L
+
+        /** Android gives a receiver ten seconds. */
+        const val START_SECONDS = 4
         const val WATCH_DELAY_SECONDS = 30L
         const val WATCH_MAX_DELAY_MINUTES = 5L
     }

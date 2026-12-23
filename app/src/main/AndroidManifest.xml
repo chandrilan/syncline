@@ -102,6 +102,10 @@
                 android:value="true" />
         </service>
 
+        <receiver
+            android:name=".sync.GuardReceiver"
+            android:exported="false" />
+
         <service
             android:name=".sync.SyncJobService"
             android:exported="false"
