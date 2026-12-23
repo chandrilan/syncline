@@ -8,9 +8,8 @@ Built for Nextcloud and WebDAV: upload, download or two-way, like the Nextcloud 
 [![Latest release](https://img.shields.io/github/v/release/chandrilan/syncline?style=for-the-badge&logo=github&label=APK)](https://github.com/chandrilan/syncline/releases/latest)
 
 > **Status: pre-release.** The app has been written anew and is now being tried in daily use. Keep a backup of anything important.
-> **Do not use the released version 0.1.0 with real data.** It is the old app: dry runs show nothing, one-way sync misses
-> edits that keep the file size, and syncing an empty folder deletes everything on the other side. The new app has none of
-> these bugs, and there is no release of it yet. See [docs/PLAN.md](docs/PLAN.md) (German) for progress and direction.
+> If you still have version 0.1.0, update: it can delete files by mistake.
+> See [docs/PLAN.md](docs/PLAN.md) (German) for progress and direction.
 
 ## Install
 
