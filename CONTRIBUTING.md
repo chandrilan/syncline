@@ -15,8 +15,6 @@ surprises. A file browser is out of scope.
 ./gradlew assembleDebug      # also builds rclone, needs Go and the NDK
 ```
 
-The old app in `legacy/` is a separate Gradle build, kept for reference until the new one replaces it.
-
 A change is ready when lint reports no errors and the unit tests pass. CI runs the same commands.
 
 ## Rules for code
@@ -42,14 +40,14 @@ SYNCLINE_RCLONE_CONF=/tmp/syncline-test.conf ./gradlew :engine:integrationTest
 
 ## License
 
-Contributions to new code are accepted under AGPL-3.0-or-later. Changes to inherited code (`legacy/`, or code ported
-from it) are accepted under that file's license. See [NOTICE](NOTICE).
+Contributions to new code are accepted under AGPL-3.0-or-later. Changes to code ported from
+earlier projects are accepted under that file's license. See [NOTICE](NOTICE).
 
 ## Commits and pull requests
 
 - [Conventional Commits](https://www.conventionalcommits.org): `type(scope): what changes`, in English, imperative, at most
   72 characters. Types: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `build`, `ci`, `chore`, `revert`.
-  Scopes: `engine`, `app`, `rclone`, `legacy`, or none. The reason goes in the body.
+  Scopes: `engine`, `app`, `rclone`, or none. The reason goes in the body.
 - One topic per commit, together with its test, texts and docs. A fix of behavior comes with a test that fails without it.
 - One topic per pull request. Add a line to `CHANGELOG.md` for user-visible changes.
 - Do not rewrite published history.
@@ -62,7 +60,7 @@ PATCH, and from 1.0.0 on a change that forces users to act raises MAJOR. `versio
 Maintainers only:
 
 1. CI and the latest nightly run are green for the commit to release.
-2. Set `versionName` in `legacy/app/build.gradle` (the old app, until the new one replaces it).
+2. Set `versionName` in `app/build.gradle.kts`.
 3. In `CHANGELOG.md`, rename `Unreleased` to `<version> - <YYYY-MM-DD>` and start a new, empty `Unreleased`. The section
    becomes the release notes: one or two sentences on what matters most, then the lists. Known problems and what users
    have to do after the update come first.

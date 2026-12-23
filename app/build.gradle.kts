@@ -16,22 +16,44 @@ android {
         applicationId = "io.github.chandrilan.syncline"
         minSdk = 33
         targetSdk = 37
-        // Not released before stage 4 of docs/PLAN.md. Until then releases come from legacy/.
+        // The single source of the version. A release is the tag v<versionName>.
         versionName = "0.5.0"
-        // (major * 10000 + minor * 100 + patch) * 10, as in the old app, so updates install over it.
+        // (major * 10000 + minor * 100 + patch) * 10.
         versionCode = versionName!!.split('.').map(String::toInt).let { (a, b, c) -> (a * 10_000 + b * 100 + c) * 10 }
-        // Libraries must not add 32 bit code that rclone is not built for.
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        ndk { abiFilters += setOf("arm64-v8a", "x86_64") }
+    }
+
+    // rclone makes up most of the APK, so a release has one for each processor. Tests want a single one that runs anywhere.
+    // Either way libraries must not add 32 bit code that rclone is not built for.
+    if (providers.gradleProperty("syncline.split").isPresent) {
+        splits.abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "x86_64")
+        }
+    } else {
+        defaultConfig.ndk.abiFilters += setOf("arm64-v8a", "x86_64")
+    }
+
+    // Only CI has the key, see release.yml.
+    val keystore = providers.environmentVariable("KEYSTORE_FILE").orNull
+    if (keystore != null) {
+        signingConfigs.create("release") {
+            storeFile = file(keystore)
+            storePassword = providers.environmentVariable("KEYSTORE_PASSWORD").get()
+            keyAlias = providers.environmentVariable("KEY_ALIAS").get()
+            keyPassword = storePassword
+        }
     }
 
     buildTypes {
         debug {
-            // Installs next to the old app and its debug build.
+            // Installs next to the released app.
             applicationIdSuffix = ".next"
             versionNameSuffix = "-dev"
         }
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))

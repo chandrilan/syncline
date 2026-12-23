@@ -1,6 +1,7 @@
 name: Release
 
 # A release is the git tag v<versionName>. The notes come from CHANGELOG.md.
+# Started by hand it only builds and keeps the APKs, to try the release build.
 on:
   push:
     tags:
@@ -13,66 +14,83 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
-    # Releases still come from the old app until stage 4 of docs/PLAN.md switches over.
-    defaults:
-      run:
-        working-directory: legacy
     steps:
       - uses: actions/checkout@v4
+      - name: Read the version
+        run: |
+          VERSION="$(sed -n 's/^ *versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)"
+          if [ -z "$VERSION" ]; then echo "No versionName in app/build.gradle.kts" >&2; exit 1; fi
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            if [ "v${VERSION}" != "${GITHUB_REF_NAME}" ]; then
+              echo "Tag ${GITHUB_REF_NAME} does not match versionName ${VERSION} in app/build.gradle.kts" >&2
+              exit 1
+            fi
+            awk -v v="${VERSION}" '/^## /{p = ($2 == v); next} p' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+            if [ ! -s "$RUNNER_TEMP/notes.md" ]; then
+              echo "No section '## ${VERSION}' in CHANGELOG.md" >&2
+              exit 1
+            fi
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v5
         with:
-          java-version: '17'
+          java-version: '21'
           distribution: temurin
           cache: gradle
-      - name: Read toolchain versions
-        run: |
-          echo "GO_VERSION=$(sed -n 's/^syncline\.goVersion=//p' gradle.properties)" >> "$GITHUB_ENV"
-          echo "NDK_VERSION=$(sed -n 's/^syncline\.ndkVersion=//p' gradle.properties)" >> "$GITHUB_ENV"
       - uses: actions/setup-go@v5
         with:
-          go-version: ${{ env.GO_VERSION }}
-          cache: false
+          go-version-file: rclone/go.mod
+          cache-dependency-path: rclone/go.sum
       # The runner image ships the Android SDK; only the NDK is added.
       - name: Install NDK
         run: |
           # sdkmanager is not on the PATH of the runner image.
           SDKMANAGER="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)"
           yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "ndk;${NDK_VERSION}"
+          "$SDKMANAGER" "ndk;$(sed -n 's/^syncline\.ndkVersion=//p' gradle.properties)"
       - name: Prepare signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
-          mkdir -p app/.config/android
+          KEYSTORE_FILE="$RUNNER_TEMP/syncline.keystore"
+          echo "KEYSTORE_FILE=$KEYSTORE_FILE" >> "$GITHUB_ENV"
           if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > app/.config/android/syncline.keystore
+            echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_FILE"
             echo "SIGNED=true" >> "$GITHUB_ENV"
             # The existing signing key keeps its alias from the Round Sync fork.
             echo "KEY_ALIAS=roundsync" >> "$GITHUB_ENV"
           else
-            # No secret yet: a throwaway key only proves that the release build works.
-            keytool -genkeypair -keystore app/.config/android/syncline.keystore -alias throwaway \
+            # No secret: a throwaway key only proves that the release build works.
+            keytool -genkeypair -keystore "$KEYSTORE_FILE" -alias throwaway \
               -keyalg RSA -keysize 2048 -validity 2 -storepass throwaway -keypass throwaway -dname CN=throwaway
             echo "KEY_ALIAS=throwaway" >> "$GITHUB_ENV"
           fi
       - name: Build release APKs
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || 'throwaway' }}
-        run: ./gradlew assembleRelease
+        # Without the configuration cache, which would write the password to the disk.
+        run: |
+          ./gradlew :app:assembleRelease -Psyncline.split --no-configuration-cache
+          mkdir "$RUNNER_TEMP/apks"
+          for abi in arm64-v8a x86_64; do
+            cp "app/build/outputs/apk/release/app-$abi-release.apk" "$RUNNER_TEMP/apks/syncline_v${VERSION}-$abi-release.apk"
+          done
+      - name: Show who signed it
+        run: |
+          APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          for apk in "$RUNNER_TEMP"/apks/*.apk; do
+            echo "$(basename "$apk"): $("$APKSIGNER" verify --print-certs "$apk" | grep -m1 'SHA-256')" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+      - uses: actions/upload-artifact@v4
+        if: github.ref_type != 'tag'
+        with:
+          name: syncline-release-apks
+          path: ${{ runner.temp }}/apks/*.apk
+          retention-days: 7
       - name: Create draft release
         if: env.SIGNED == 'true' && github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          VERSION="$(sed -n "s/^ *versionName '\(.*\)'.*/\1/p" app/build.gradle)"
-          if [ "v${VERSION}" != "${GITHUB_REF_NAME}" ]; then
-            echo "Tag ${GITHUB_REF_NAME} does not match versionName ${VERSION} in legacy/app/build.gradle" >&2
-            exit 1
-          fi
-          awk -v v="${VERSION}" '/^## /{p = ($2 == v); next} p' ../CHANGELOG.md > notes.md
-          if [ ! -s notes.md ]; then
-            echo "No section '## ${VERSION}' in CHANGELOG.md" >&2
-            exit 1
-          fi
-          gh release create "${GITHUB_REF_NAME}" app/build/outputs/apk/release/*.apk \
-            --draft --verify-tag --title "Syncline ${VERSION}" --notes-file notes.md
+          gh release create "${GITHUB_REF_NAME}" "$RUNNER_TEMP"/apks/*.apk \
+            --draft --verify-tag --title "Syncline ${VERSION}" --notes-file "$RUNNER_TEMP/notes.md"
