@@ -6,12 +6,14 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 
 ## Unreleased
 
-### Added
+## 0.6.1 - 2026-12-23
 
-- If single files cannot be transferred, the run now names them at the top of its list of files.
+Two-way syncs with a folder on an SD card now work, and Syncline names the files that could not be transferred.
+Nothing to do after the update.
 
 ### Changed
 
+- If single files cannot be transferred, the run now names them at the top of its list of files.
 - When a file name is too long for the phone, a file is too large for the SD card, or a file and a folder have the same name, Syncline says so and tells you what to do.
 - Files that stay in the cloud because the phone already has one with almost the same name are now listed in the run.
 
