@@ -78,7 +78,7 @@ public object Conflicts {
     private fun version(file: Path, side: Side?) = Version(file, side, file.getLastModifiedTime().toInstant(), file.fileSize())
 
     /** Null for a path that leads out of the folder. */
-    private fun locate(folder: Path, path: String): Path? = folder.resolve(path).normalize().takeIf { it != folder && it.startsWith(folder) }
+    private fun locate(folder: Path, path: String): Path? = LocalNames.resolve(folder, path).normalize().takeIf { it != folder && it.startsWith(folder) }
 
     /** rclone puts the number last, or before an ending that it knows: `a.conflict1.txt`. */
     private fun number(original: String, name: String): Int? {

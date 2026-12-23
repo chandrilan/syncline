@@ -15,6 +15,11 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 
 - The backup folder no longer grows forever. After a successful sync, Syncline deletes from it what is older than 90 days.
 
+### Fixed
+
+- Files with characters in their name that Android does not allow, such as `:` or `?`, no longer stop a sync. On the phone they get
+  a similar character instead, in the cloud the name stays as it is.
+
 ## 0.5.0 - 2026-12-23
 
 Syncline has been written anew. This is a pre-release: it passes its tests on real servers and virtual phones, but has only

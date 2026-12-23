@@ -43,6 +43,22 @@ class NamesTest {
         assertEquals(SyncReport(), world.syncDone(mode.of(world)))
     }
 
+    /** Android stands behind this, see SharedStorageTest. Here is what rclone makes of it. */
+    @Test
+    fun `S8 names that Android refuses`() = World(environment = mapOf("RCLONE_LOCAL_ENCODING" to LocalNames.ENCODING)).use { world ->
+        val names = listOf("Teil 1: Was?/\"neu\" <a|b> *.txt", "tab\tand ：.txt", "a:b", "plain")
+        fun run() = world.syncUnchecked(world.task(world.twoWay)).also { assertEquals(true, it is SyncOutcome.Done) { "$it\n" + world.log() } }.report
+        world.put(Remote, *names.map { it to "v1" }.toTypedArray())
+        run()
+        assertEquals(names.map(LocalNames::encode).toSet(), world.files(Local).keys)
+        assertEquals(SyncReport(), run())
+
+        world.put(Local, LocalNames.encode(names[0]) to "v2")
+        world.delete(Local, LocalNames.encode("a:b"))
+        assertEquals(setOf(names[0], "a:b"), run().changes.map { it.path }.toSet())
+        assertEquals(mapOf(names[0] to "v2", names[1] to "v1", "plain" to "v1"), world.files(Remote))
+    }
+
     @Test
     fun `S8 names with separately written accents`() = World().use { world ->
         // Macs write ä as a and two dots. Nextcloud joins them, which must not look like a change.

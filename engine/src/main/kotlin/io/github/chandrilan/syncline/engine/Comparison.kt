@@ -29,7 +29,7 @@ public data class Comparison(val files: Int, val differing: Set<String>) {
 
         private fun changedSince(task: SyncTask, path: String, since: Instant): Boolean = try {
             // Some storages only keep whole seconds, so in doubt it counts as changed.
-            task.local.resolve(path).getLastModifiedTime().toInstant() >= since.minusSeconds(1)
+            LocalNames.resolve(task.local, path).getLastModifiedTime().toInstant() >= since.minusSeconds(1)
         } catch (_: IOException) {
             false
         } catch (_: InvalidPathException) {
