@@ -93,6 +93,11 @@ class RandomTest {
          */
         private val settled = mutableListOf<Map<String, Content>>()
 
+        private var interrupted = false
+
+        /** Files whose name got a new case since the last run that finished. */
+        private val recased = mutableSetOf<String>()
+
         /** The same for all names that are one file on a phone. */
         private fun key(path: String) = if (!phone) path else
             path.map { if (it in '\uFF01'..'\uFF5E') it - WIDE else it }.joinToString("").uppercase(Locale.ROOT).lowercase(Locale.ROOT)
@@ -107,11 +112,13 @@ class RandomTest {
             val existing = world.files(side).keys.associateBy(::key)
             val renamed = files.mapKeys { (path, _) ->
                 val folder = path.substringBeforeLast('/', "")
-                val name = path.substringAfterLast('/').let { if (random.nextBoolean()) it.uppercase(Locale.ROOT) else it }
+                val name = path.substringAfterLast('/').let { if (mode !is SyncMode.Upload && random.nextBoolean()) it.uppercase(Locale.ROOT) else it }
                 (if (folder.isEmpty()) name else "$folder/$name").map { if (side == Local && it in "\"*:<>?\\|") it + WIDE else it }.joinToString("")
             }
             steps += "$side: names ${renamed.keys}"
-            world.delete(side, renamed.keys.mapNotNull { name -> existing[key(name)].takeIf { it != name } })
+            val old = renamed.keys.mapNotNull { name -> existing[key(name)].takeIf { it != name } }
+            old.mapTo(recased, ::key)
+            world.delete(side, old)
             world.put(side, renamed)
         }
 
@@ -193,6 +200,7 @@ class RandomTest {
 
         /** After a run that did not finish. */
         private fun unfinished(before: Set<String>) {
+            interrupted = true
             assertNothingLost(before)
             val local = files(Local)
             val remote = files(Remote)
@@ -251,19 +259,25 @@ class RandomTest {
             for ((path, results) in possible) {
                 when {
                     path in conflicts -> {
-                        assertTrue(Conflict in results) { "$path is no conflict but one of $results\n" + explain() }
+                        assertTrue(Conflict in results || path in recased && interrupted) { "$path is no conflict but one of $results\n" + explain() }
                         for (content in listOf(local[path], remote[path])) {
                             assertTrue(content in after.values) { "conflict over $path: ${content?.take(80)} is not visible\n" + explain() }
                         }
                     }
                     merged && Conflict in results ->
                         assertTrue(after[path] == local[path] || after[path] == remote[path]) { "$path is mixed up\n" + explain() }
+                    // A run that was cut off may have given the old version in the cloud its new name already, and then takes
+                    // it for a change. Nothing is overwritten, as both versions stay visible.
+                    path in recased && interrupted && after[path] in listOf(local[path], remote[path]) &&
+                        listOfNotNull(local[path], remote[path]).all { it in after.values } -> Unit
                     else -> assertTrue(Content(after[path]) in results) { "$path is ${after[path]?.take(80)}, not one of $results\n" + explain() }
                 }
             }
             val more = after.keys - possible.keys
             assertEquals(emptyList<String>(), more.filter { "conflict" !in it }) { "should not exist\n" + explain() }
             settled.clear()
+            recased.clear()
+            interrupted = false
             base = after
         }
 

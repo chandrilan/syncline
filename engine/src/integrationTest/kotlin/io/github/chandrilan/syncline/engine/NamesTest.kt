@@ -3,6 +3,7 @@ package io.github.chandrilan.syncline.engine
 import io.github.chandrilan.syncline.engine.Side.Local
 import io.github.chandrilan.syncline.engine.Side.Remote
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
@@ -103,6 +104,30 @@ class NamesTest {
         val files = world.assertSame()
         assertEquals(setOf("foto.jpg", "ä neu/one", "ä neu/two", "c/d/three"), files.keys.filterNot { it.startsWith("f") && it.length == 2 }.toSet())
         assertEquals("three", files["c/d/three"])
+    }
+
+    @Test
+    fun `S8 a new case overwrites nothing`() = World().use { world ->
+        fun run() {
+            val before = world.allContents()
+            val outcome = world.syncUnchecked(world.task(world.twoWay))
+            assertEquals(true, outcome is SyncOutcome.Done) { "$outcome\n" + world.log() }
+            assertEquals(emptySet<String>(), before - world.allContents()) { "lost\n" + world.log() }
+        }
+        world.put(Local, "Photo.jpg" to "photo 1", "Trip/a" to "a 1", "Trip/b/c" to "c 1", *Array(10) { "f$it" to "x" })
+        run()
+        // Left out, as the phone has no room for them.
+        world.put(Remote, "photo.jpg" to "another photo", "trip/a" to "another a")
+        run()
+        assertEquals(13, world.files(Local).size)
+
+        // Now the phone takes over their names.
+        world.local.resolve("Trip").moveTo(world.local.resolve("trip"))
+        world.local.resolve("Photo.jpg").moveTo(world.local.resolve("photo.jpg"))
+        world.put(Local, "photo.jpg" to "photo 2", "trip/a" to "a 2", "trip/b/c" to "c 2")
+        run()
+        run()
+        assertTrue(world.files(Remote).values.containsAll(listOf("photo 2", "a 2", "c 2"))) { world.log() }
     }
 
     @Test

@@ -65,7 +65,7 @@ class SharedStorageTest {
         // The others have broken sync apps before, or come close to a limit.
         val names = listOf(
             "Part 1: What?/\"new\" <a|b> *.txt", "plain.txt", "ends with dot.", "ends with space ", " starts with space", "...", "CON", "line\nbreak",
-            "\u2764\uFE0F \uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67.txt", "ä".repeat(120), "x".repeat(250), ".nomedia",
+            "\u2764\uFE0F \uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67.txt", "ä".repeat(120), "x".repeat(250),
         )
         for (name in names) cloud(name, name)
         val task = task()

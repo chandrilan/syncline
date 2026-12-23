@@ -68,6 +68,9 @@ abstract class BuildRclone @Inject constructor(private val exec: ExecOperations)
      * right after giving it a new case. Android compares like Unicode does: "Straße" is "STRASSE", and invisible characters
      * do not count. rclone's own comparison knows neither. And when a file gets a new case on one side and a new content
      * on the other, bisync must not take the old name for a deletion, or the winner of the conflict vanishes.
+     * On the way to the cloud a new case must not overwrite another file or folder that has this very name there, and what
+     * is in a renamed folder must be found again, or it is overwritten without a backup. Accents that are only written
+     * in another way stay as they are.
      *
      * @return a go.mod that uses the copy
      */
@@ -157,13 +160,64 @@ abstract class BuildRclone @Inject constructor(private val exec: ExecOperations)
         open("fs/march/march.go")
         replace("m.transforms, strings.ToLower)", "m.transforms, casefold.Fold)")
         replace("\t\"strings\"\n", "")
+        replace(
+            "\t\t\tdstListErr = m.dstListDir(dstCtx, job.dstRemote, func(entries fs.DirEntries) error {\n",
+            "\t\t\tsend := func(entries fs.DirEntries) error {\n",
+        )
+        replace(
+            "\t\t\t\treturn nil\n\t\t\t})\n\t\t\tif dstCtx.Err() != nil {\n",
+            "\t\t\t\treturn nil\n\t\t\t}\n\t\t\tdstListErr = m.dstListDir(dstCtx, job.dstRemote, send)\n" +
+                "\t\t\tif dstListErr == fs.ErrorDirNotFound && !job.noSrc && job.srcRemote != job.dstRemote {\n" +
+                "\t\t\t\t// It has just been given the case of the source.\n" +
+                "\t\t\t\tdstListErr = m.dstListDir(dstCtx, job.srcRemote, send)\n\t\t\t}\n\t\t\tif dstCtx.Err() != nil {\n",
+        )
         replace("\t\"github.com/rclone/rclone/lib/transform\"\n", import + "\t\"github.com/rclone/rclone/lib/transform\"\n")
         file.writeText(text)
         open("cmd/bisync/deltas.go")
         replace("s = strings.ToLower(s)", "s = casefold.Fold(s)")
-        replace("\tb.updateAliases(ctx, ds1, ds2)\n", "\tb.updateAliases(ctx, ds1, ds2)\n\tb.forgetOldCases(ctx, ds1, ds2)\n")
+        replace("\tb.updateAliases(ctx, ds1, ds2)\n", "\tb.updateAliases(ctx, ds1, ds2)\n\tfor _, name := range b.forgetOldCases(ctx, ds1, ds2) {\n\t\tdeletedonboth.Add(name)\n\t}\n")
+        replace("if ciCheck.FixCase && file != alias {", "if ciCheck.FixCase && casefold.Differ(file, alias) {")
         text += FORGET_OLD_CASES
         replace("\t\"github.com/rclone/rclone/lib/terminal\"\n", import + "\t\"github.com/rclone/rclone/lib/terminal\"\n")
+        file.writeText(text)
+        open("cmd/bisync/resolve.go")
+        // The number for a new conflict must be free in every case.
+        val has = Regex("""\.has\(SuffixName\(""")
+        if (has.findAll(text).count() != 12) throw GradleException("${file.name} of rclone has changed, check whether the fix is still needed")
+        text = has.replace(text, ".hasInAnyCase(SuffixName(")
+        file.writeText(text)
+        open("cmd/bisync/listing.go")
+        text += HAS_IN_ANY_CASE
+        replace("\t\t\t\t\t\tif ci.FixCase {\n", "\t\t\t\t\t\tif ci.FixCase && casefold.Differ(alias, queueFile) {\n")
+        replace("\t\"github.com/rclone/rclone/fs/operations\"\n", "\t\"github.com/rclone/rclone/fs/operations\"\n" + import)
+        file.writeText(text)
+        open("fs/sync/sync.go")
+        replace("\t\"github.com/rclone/rclone/lib/errcount\"\n", import + "\t\"github.com/rclone/rclone/lib/errcount\"\n")
+        replace(
+            "\t\t\tneedTransfer := operations.NeedTransfer(s.ctx, pair.Dst, pair.Src)\n",
+            "\t\t\tif s.ci.FixCase && pair.Dst != nil && !s.fdst.Features().CaseInsensitive && casefold.Differ(src.Remote(), pair.Dst.Remote()) {\n" +
+                "\t\t\t\t// A file with this very name is the right one, and renaming the other would overwrite it.\n" +
+                "\t\t\t\tif same, sameErr := s.fdst.NewObject(s.ctx, src.Remote()); sameErr == nil {\n\t\t\t\t\tpair.Dst = same\n" +
+                "\t\t\t\t} else if !errors.Is(sameErr, fs.ErrorObjectNotFound) {\n" +
+                "\t\t\t\t\tfs.ErrorfCtx(s.ctx, src, \"Failed to look for the file: %v\", sameErr)\n\t\t\t\t\ts.processError(sameErr)\n" +
+                "\t\t\t\t\ttr.Done(s.ctx, sameErr)\n\t\t\t\t\tcontinue\n\t\t\t\t}\n\t\t\t}\n" +
+                "\t\t\tneedTransfer := operations.NeedTransfer(s.ctx, pair.Dst, pair.Src)\n",
+        )
+        replace("pair.Dst != nil && src.Remote() != pair.Dst.Remote() {", "pair.Dst != nil && casefold.Differ(src.Remote(), pair.Dst.Remote()) {")
+        val folderTime = "\t\t\t// Create the directory and make sure the Metadata/ModTime is correct\n\t\t\ts.copyDirMetadata(s.ctx, s.fdst, dstX, \"\", srcX)\n"
+        replace("$folderTime\n", "")
+        replace(
+            "\t\t\tif s.ci.FixCase && !s.ci.Immutable && src.Remote() != dst.Remote() {\n",
+            "\t\t\tif s.ci.FixCase && !s.ci.Immutable && casefold.Differ(src.Remote(), dst.Remote()) && !s.taken(src.Remote()) {\n",
+        )
+        replace(
+            "\t\t\t\t\tfs.InfofCtx(ctx, dst, \"Fixed case by renaming to: %s\", src.Remote())\n\t\t\t\t}\n\t\t\t}\n",
+            "\t\t\t\t\tfs.InfofCtx(ctx, dst, \"Fixed case by renaming to: %s\", src.Remote())\n" +
+                "\t\t\t\t\tdstX = fs.NewDir(src.Remote(), dst.ModTime(ctx))\n\t\t\t\t}\n\t\t\t}\n" + folderTime,
+        )
+        text += "\n// taken reports whether the destination may have another folder with this very name.\n" +
+            "func (s *syncCopyMove) taken(dir string) bool {\n\tif s.fdst.Features().CaseInsensitive {\n\t\treturn false\n\t}\n" +
+            "\t_, err := s.fdst.List(s.ctx, dir)\n\treturn !errors.Is(err, fs.ErrorDirNotFound)\n}\n"
         file.writeText(text)
         open("fs/operations/operations.go")
         replace("srcPath = strings.ToLower(srcPath)", "srcPath = casefold.Fold(srcPath)")
@@ -207,9 +261,10 @@ abstract class BuildRclone @Inject constructor(private val exec: ExecOperations)
         val FORGET_OLD_CASES = """
 
             // forgetOldCases drops the deletion of a name that lives on with another case, if the other side changed the file too.
-            func (b *bisyncRun) forgetOldCases(ctx context.Context, ds1, ds2 *deltaSet) {
+            // The names it returns must leave the listings, or they would hide a later deletion.
+            func (b *bisyncRun) forgetOldCases(ctx context.Context, ds1, ds2 *deltaSet) (old []string) {
             	if !fs.GetConfig(ctx).IgnoreCaseSync {
-            		return
+            		return nil
             	}
             	forget := func(ds, other *deltaSet, ls *fileList) {
             		present := map[string]bool{}
@@ -225,11 +280,27 @@ abstract class BuildRclone @Inject constructor(private val exec: ExecOperations)
             		for name, d := range ds.deltas {
             			if key := casefold.Fold(name); d.is(deltaDeleted) && present[key] && changed[key] {
             				delete(ds.deltas, name)
+            				old = append(old, name)
             			}
             		}
             	}
             	forget(ds1, ds2, b.march.ls1)
             	forget(ds2, ds1, b.march.ls2)
+            	return old
+            }
+        """.trimIndent() + "\n"
+
+        val HAS_IN_ANY_CASE = """
+
+            // hasInAnyCase is like has for the names of conflicts, but takes names that differ only in case for the same.
+            func (ls *fileList) hasInAnyCase(file string) bool {
+            	if ls.has(file) {
+            		return true
+            	}
+            	key := casefold.Fold(file)
+            	return slices.ContainsFunc(ls.list, func(name string) bool {
+            		return strings.Contains(strings.ToLower(name), ".conflict") && casefold.Fold(name) == key
+            	})
             }
         """.trimIndent() + "\n"
 
@@ -254,6 +325,11 @@ abstract class BuildRclone @Inject constructor(private val exec: ExecOperations)
             		return r
             	}, s)
             	return norm.NFC.String(cases.Fold().String(norm.NFD.String(s)))
+            }
+
+            // Differ tells whether two names differ in more than the way accents are written.
+            func Differ(a, b string) bool {
+            	return norm.NFC.String(a) != norm.NFC.String(b)
             }
         """.trimIndent() + "\n"
     }

@@ -19,8 +19,11 @@ import kotlin.random.Random
 
 /** S5 and S9 of docs/PLAN.md: runs that are cut off. */
 class InterruptionTest {
-    /** Slow enough to be hit in the middle of the large files. */
-    private val slowly = mapOf("RCLONE_BWLIMIT" to "4M")
+    /**
+     * Slow enough to be hit in the middle of the large files. The limit only counts what rclone uses, so without a buffer,
+     * which a fast server fills with a whole file at once.
+     */
+    private val slowly = mapOf("RCLONE_BWLIMIT" to "4M", "RCLONE_BUFFER_SIZE" to "0")
     private fun large(seed: Int) = Random(seed).nextBytes(12_000_000)
 
     /** Large and small changes on the side or sides that the mode reads. Returns what must exist afterwards. */
