@@ -1,5 +1,6 @@
 package io.github.chandrilan.syncline.ui
 
+import android.app.NotificationManager
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -7,13 +8,15 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
@@ -21,8 +24,15 @@ import androidx.work.WorkManager
 import io.github.chandrilan.syncline.MainActivity
 import io.github.chandrilan.syncline.SynclineApp
 import io.github.chandrilan.syncline.data.Direction
+import io.github.chandrilan.syncline.data.Reason
+import io.github.chandrilan.syncline.data.RunEntity
+import io.github.chandrilan.syncline.data.RunState
 import io.github.chandrilan.syncline.data.TaskEntity
+import io.github.chandrilan.syncline.data.Trigger
 import io.github.chandrilan.syncline.engine.storage.Storage
+import io.github.chandrilan.syncline.state.Folder
+import io.github.chandrilan.syncline.state.FolderStatus
+import io.github.chandrilan.syncline.state.TaskDraft
 import io.github.chandrilan.syncline.ui.theme.Brightness
 import kotlinx.coroutines.runBlocking
 import org.junit.BeforeClass
@@ -98,6 +108,34 @@ class AppTest {
         click("Delete sync")
         wait("All quiet so far")
         runBlocking { assert(app.database.tasks().all().isEmpty()) }
+    }
+
+    @Test
+    fun `holding a folder offers what can be done, and nothing speaks of it once it is deleted`() {
+        addTask()
+        val manager = app.getSystemService(NotificationManager::class.java)
+        val task = runBlocking { app.database.tasks().all().single() }
+        val run = RunEntity(taskId = task.id, trigger = Trigger.Manual, state = RunState.Blocked, startedAt = 0, reason = Reason.FolderEmpty)
+        app.notifications.report(task, run, news = true)
+        assert(manager.activeNotifications.size == 1)
+        wait("Notes")
+        compose.onAllNodesWithText("Notes").onFirst().performTouchInput { longClick() }
+        wait("Preview")
+        click("Delete sync")
+        wait("Delete Notes?")
+        click("Delete sync")
+        compose.waitUntil(10_000) { manager.activeNotifications.isEmpty() }
+    }
+
+    @Test
+    fun `a new sync starts although its preview was refused, if the user wants the deletions`() = runBlocking {
+        addTask()
+        val task = app.database.tasks().all().single().copy(delete = true, paused = true).also { app.database.tasks().update(it) }
+        val preview = app.database.runs().add(
+            RunEntity(taskId = task.id, trigger = Trigger.Manual, preview = true, state = RunState.Blocked, startedAt = 0, reason = Reason.TooManyDeletes, reasonDeletes = 20),
+        )
+        AppActions(app).begin(task.id, preview, TaskDraft.of(Folder(task, emptyList(), FolderStatus.New)), allowDeletes = true)
+        compose.waitUntil(10_000) { runBlocking { app.database.tasks().get(task.id)!!.let { it.approvedDeletes == 20 && !it.paused } } }
     }
 
     @Test

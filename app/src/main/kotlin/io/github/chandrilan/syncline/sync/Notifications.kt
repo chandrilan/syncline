@@ -122,6 +122,17 @@ class Notifications(private val context: Context, private val tellSuccess: () ->
 
     fun show(id: Int, notification: Notification) = manager.notify(id, notification)
 
+    /** Nothing may speak of a task that is gone. */
+    fun forget(task: Long) {
+        manager.cancel(task.toInt())
+        manager.cancel(NOTES + task.toInt())
+    }
+
+    /** @param tasks the ids of all tasks there are */
+    fun tidy(tasks: Set<Long>) {
+        for (shown in manager.activeNotifications) if (isLeftover(shown.id, tasks)) manager.cancel(shown.id)
+    }
+
     private fun builder(channel: String, task: Long?) = Notification.Builder(context, channel)
         .setSmallIcon(R.drawable.ic_notification)
         .setContentIntent(
@@ -163,8 +174,15 @@ class Notifications(private val context: Context, private val tellSuccess: () ->
         const val PROBLEMS = "problems"
 
         /** Above the ids of tasks. */
-        private const val NOTES = 1_000_000
+        const val NOTES = 1_000_000
         const val SELF_TEST = 2_000_000
+
+        /** Whether the notification [id] speaks of a task that is not among [tasks]. */
+        fun isLeftover(id: Int, tasks: Set<Long>): Boolean = when {
+            id <= 0 || id >= SELF_TEST -> false
+            id >= NOTES -> (id - NOTES).toLong() !in tasks
+            else -> id.toLong() !in tasks
+        }
 
         /** Below the ids of tasks, which start at 1. Every run has its own, several may be at work. */
         fun progressId(run: Long): Int = -run.toInt() - 1

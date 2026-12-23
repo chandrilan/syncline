@@ -8,35 +8,67 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 
 ### Added
 
+- A self-test in the settings. It tries out syncing on your phone and with your storage, using throwaway files only.
+- Syncline checks itself: once a day it compares both sides after a sync, and it tells you when a schedule started late and why.
+
+### Changed
+
+- The backup folder no longer grows forever. After a successful sync, Syncline deletes from it what is older than 90 days.
+- When you remove a Nextcloud, its app password is deleted in your Nextcloud too.
+- A form warns if others in the network could read the password, also for FTP.
+
+### Security
+
+- If Android loses the key that protects your logins, your syncs stay and Syncline asks you to log in again.
+- Importing an rclone.conf or an export only brings storages. Settings that would start a program are left out.
+- Syncline remembers the key of an SFTP server. If another server answers later, it does not get the password.
+
+## 0.5.0 - 2026-12-23
+
+Syncline has been written anew. This is a pre-release: it passes its tests on real servers and virtual phones, but has only
+been in use on a real phone for a short time. Keep a backup of anything important.
+
+After the update from 0.1.0:
+
+- Your storages are still there. Only if you had protected them with a password, connect them again.
+- **Set up your syncs again.** The old ones are not taken over. Your files stay where they are.
+- Syncline now needs Android 13 or newer and a 64 bit device.
+
+### Added
+
 - A new interface, written from scratch. The start page answers one question: is everything safe? It takes its colors
   from the wallpaper, or the blue of the icon if you prefer.
 - Connect a Nextcloud by logging in with the browser. Syncline gets an app password of its own and never sees yours.
-  When you remove the storage, that app password is deleted in your Nextcloud too.
 - Connect WebDAV, SFTP, SMB and S3 with a form, and everything else that rclone reaches with a login. Those others are untested.
 - Set up a sync in three steps. Before the first run you always see what would happen.
 - Every problem comes with an explanation and a way out.
+- Files that a sync deletes or replaces go to a backup folder. While it is on, up to five deletions need no confirmation.
 - Conflicts: look at both versions side by side, open them in other apps, keep one or both.
 - History of all runs with every file, the exact rclone command and its log.
 - An error report as a file, with all names, servers and passwords replaced. The app itself never sends anything.
 - Export and import of the whole setup, protected by a password, and import of an rclone.conf.
 - Pause a sync, or let one start after another.
 - Live progress in the notification, with a stop button.
+- The start page shows how far a sync is, how long it will take and which file is moving where.
+- Hold a folder on the start page to sync, pause, change or delete it.
+- Filters are put together from sentences. The patterns of rclone are still there for those who want them.
+- Choosing a folder also shows the files in it.
 - A widget and a tile for the quick settings.
-- A self-test in the settings. It tries out syncing on your phone and with your storage, using throwaway files only.
-- Syncline checks itself: once a day it compares both sides after a sync, and it tells you when a schedule started late and why.
 
 ### Changed
 
 - The code of the rewritten app is licensed under AGPL-3.0-or-later. Inherited code, including 0.1.x, stays GPL-3.0-or-later or MIT.
 
+### Fixed
+
+- An empty folder no longer deletes everything on the other side. Syncline stops and asks.
+- The preview shows what would happen. In 0.1.0 it stayed empty.
+- One-way syncs notice edits that keep the size of a file.
+- A new version of a file is no longer left out if Nextcloud reports an error although it moved the old one to the backup folder.
+
 ### Security
 
 - Logins are stored encrypted, with a key that never leaves the phone.
-  If Android loses the key, your syncs stay and Syncline asks you to log in again.
-- Importing an rclone.conf or an export only brings storages. Settings that would start a program are left out.
-- The logins of 0.1.0 are encrypted at the first start.
-- A form warns if others in the network could read the password, also for FTP.
-- Syncline remembers the key of an SFTP server. If another server answers later, it does not get the password.
 
 ## 0.1.0 - 2026-12-17
 

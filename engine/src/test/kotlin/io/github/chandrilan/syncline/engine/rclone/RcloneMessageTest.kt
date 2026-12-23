@@ -1,5 +1,6 @@
 package io.github.chandrilan.syncline.engine.rclone
 
+import io.github.chandrilan.syncline.engine.Side
 import io.github.chandrilan.syncline.engine.rclone.RcloneMessage.Level
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -35,11 +36,13 @@ class RcloneMessageTest {
 
     @Test
     fun `reads the progress`() {
-        val line = """{"level":"notice","msg":"\nTransferred: 28 B","stats":{"bytes":28,"checks":0,"eta":null,"errors":0,"fatalError":false,"totalBytes":35,"totalTransfers":5,"transfers":2,"transferring":[{"bytes":7,"eta":null,"name":"f1.txt","percentage":100,"size":7}]}}"""
+        val line = """{"level":"notice","msg":"\nTransferred: 28 B","stats":{"bytes":28,"checks":0,"eta":12,"errors":0,"fatalError":false,"totalBytes":35,"totalTransfers":5,"transfers":2,"transferring":[{"bytes":7,"eta":null,"name":"f1.txt","percentage":100,"size":7,"srcFs":"/data/x","dstFs":"cloud:Docs"}]}}"""
         val stats = RcloneMessage.parse(line).stats!!
         assertEquals(28, stats.bytes)
         assertEquals(35, stats.totalBytes)
-        assertEquals(listOf(RcloneStats.Transfer("f1.txt", 7, 7)), stats.transferring)
+        assertEquals(12.0, stats.eta)
+        assertEquals(listOf(RcloneStats.Transfer("f1.txt", 7, 7, "cloud:Docs")), stats.transferring)
+        assertEquals(Side.Remote, stats.transferring.single().to)
     }
 
     @Test

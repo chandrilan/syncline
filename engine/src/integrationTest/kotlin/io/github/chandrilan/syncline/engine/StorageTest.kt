@@ -9,6 +9,14 @@ import io.github.chandrilan.syncline.engine.storage.RcloneConfig
 import io.github.chandrilan.syncline.engine.storage.Storage
 import io.github.chandrilan.syncline.engine.storage.Storages
 import io.github.chandrilan.syncline.engine.storage.Storages.Answer
+import java.nio.file.Path
+import java.nio.file.Paths
+import java.time.LocalDate
+import kotlin.io.path.createDirectories
+import kotlin.io.path.exists
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.name
+import kotlin.io.path.writeText
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -18,13 +26,8 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.net.ServerSocket
 import java.net.Socket
-import java.nio.file.Path
-import java.nio.file.Paths
-import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteIfExists
-import kotlin.io.path.exists
 import kotlin.io.path.readText
-import kotlin.io.path.writeText
 
 /** Setting up a storage with a real rclone. Starts its own server. */
 class StorageTest {
@@ -44,16 +47,33 @@ class StorageTest {
         val storages = storages("geheim")
         dir.resolve("files/b").createDirectories()
         dir.resolve("files/A ö").createDirectories()
-        assertEquals(Answer.Ok(listOf("A ö", "b")), storages.folders(RemoteFolder("cloud", "")))
+        dir.resolve("files/c.txt").writeText("four")
+        val entries = (storages.list(RemoteFolder("cloud", "")) as Answer.Ok).value
+        assertEquals(listOf("A ö" to true, "b" to true, "c.txt" to false), entries.map { it.name to it.isFolder })
+        assertEquals(4, entries.last().size)
         assertEquals(Answer.Ok(Unit), storages.create(RemoteFolder("cloud", "new/deep")))
         assertTrue(dir.resolve("files/new/deep").exists())
         assertTrue((storages.space("cloud") as Answer.Ok).value.free!! > 0)
-        assertInstanceOf(Answer.Failed::class.java, storages.folders(RemoteFolder("cloud", "nothing here")))
+        assertInstanceOf(Answer.Failed::class.java, storages.list(RemoteFolder("cloud", "nothing here")))
+    }
+
+    @Test
+    fun `backups go after 90 days on both sides, and nothing else goes`() = runBlocking {
+        val today = LocalDate.of(2026, 12, 23)
+        val storages = storages("geheim")
+        val names = listOf("2026-09-23_10-00-00", "2026-09-24_10-00-00", "conflict-2026-01-01_10-00-00-123", "2026-01-01", "mine")
+        val (phone, cloud) = listOf(dir.resolve("phone"), dir.resolve("files/b"))
+        for (side in listOf(phone, cloud)) for (name in names) side.resolve("$name/deep").createDirectories().resolve("file").writeText("x")
+        val task = SyncTask(dir.resolve("local"), RemoteFolder("cloud", "data"), SyncMode.TwoWay(phone, RemoteFolder("cloud", "b")))
+        Backups.tidy(task, storages, today)
+        val left = setOf("2026-09-24_10-00-00", "2026-01-01", "mine")
+        for (side in listOf(phone, cloud)) assertEquals(left, side.listDirectoryEntries().map { it.name }.toSet())
+        assertTrue(cloud.resolve("mine/deep/file").exists())
     }
 
     @Test
     fun `without the right password rclone gets nowhere and does not wait for one`(): Unit = runBlocking {
-        assertInstanceOf(Answer.Failed::class.java, storages("falsch").folders(RemoteFolder("cloud", "")))
+        assertInstanceOf(Answer.Failed::class.java, storages("falsch").list(RemoteFolder("cloud", "")))
     }
 
     /** An SFTP server with a key of its own each time. */
@@ -79,7 +99,7 @@ class StorageTest {
         file.writeText(ConfigCipher.encrypt(RcloneConfig(listOf(login)).format(), "geheim"))
         val program = Paths.get(System.getenv("SYNCLINE_RCLONE"))
         val storages = Storages(PinnedServers(RcloneProcess(program, file, dir, mapOf("RCLONE_CONFIG_PASS" to "geheim")), ::config) {})
-        fun ask() = runBlocking { storages.folders(RemoteFolder("nas", "")) }
+        fun ask() = runBlocking { storages.list(RemoteFolder("nas", "")) }
 
         withServer(port) {
             assertInstanceOf(Answer.Ok::class.java, ask())
@@ -101,11 +121,11 @@ class StorageTest {
         }
         // Proves that the test would notice it.
         for (name in listOf("a", "b")) {
-            storages(imported).folders(RemoteFolder(name, ""))
+            storages(imported).list(RemoteFolder(name, ""))
             assertTrue(proof.deleteIfExists(), name)
         }
         val accepted = Provider.accept(imported, storages(imported).providers())
-        for (name in listOf("a", "b")) storages(accepted).folders(RemoteFolder(name, ""))
+        for (name in listOf("a", "b")) storages(accepted).list(RemoteFolder(name, ""))
         assertFalse(proof.exists())
     }
 

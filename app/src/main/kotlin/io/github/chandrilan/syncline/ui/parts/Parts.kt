@@ -65,10 +65,10 @@ fun MainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     Button(onClick, modifier.fillMaxWidth().heightIn(min = 58.dp), enabled, colors = colors, shape = RoundedCornerShape(29.dp)) { ButtonContent(text, icon) }
 }
 
-/** Everything else there is to do. */
+/** Everything else there is to do. @param danger something is gone afterwards */
 @Composable
-fun OtherButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true) {
-    val color = LocalContentColor.current
+fun OtherButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true, danger: Boolean = false) {
+    val color = if (danger) MaterialTheme.colorScheme.error else LocalContentColor.current
     OutlinedButton(
         onClick, modifier.fillMaxWidth().heightIn(min = 58.dp), enabled, shape = RoundedCornerShape(29.dp),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = color), border = BorderStroke(2.dp, color.copy(alpha = if (enabled) 1f else .3f)),

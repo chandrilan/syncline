@@ -100,6 +100,8 @@ class SyncScheduler(
             lock.withLock { if (database.runs().get(runId)?.state == RunState.Waiting) enqueue(result.run, retryIn) }
             return
         }
+        // The user may have deleted the task while it was at work.
+        if (database.tasks().get(result.task.id) == null) return
         val news = Policy.isProblem(result.run) && Policy.isNews(result.run, database.runs().lastNews(result.task.id, runId))
         if (news) database.runs().setTold(runId)
         notifications.report(result.task, result.run, news)
@@ -354,6 +356,7 @@ class SyncScheduler(
         database.tasks().forgetFollowUp(task.id)
         database.tasks().delete(task)
         runner.forget(task)
+        notifications.forget(task.id)
     }
 
     /** The user saw this preview and wants the task to run that way. */
@@ -376,6 +379,7 @@ class SyncScheduler(
     /** Puts back whatever got lost, for example after the app was force stopped. */
     suspend fun reconcile() {
         runner.recover()
+        notifications.tidy(database.tasks().all().map { it.id }.toSet())
         for (schedule in database.schedules().all().filter { it.enabled }) {
             val planned = work.getWorkInfosForUniqueWorkFlow(scheduleName(schedule.id)).first().any { !it.state.isFinished }
             if (planned) continue

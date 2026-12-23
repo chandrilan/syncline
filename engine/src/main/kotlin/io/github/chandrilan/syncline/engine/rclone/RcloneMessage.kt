@@ -1,5 +1,6 @@
 package io.github.chandrilan.syncline.engine.rclone
 
+import io.github.chandrilan.syncline.engine.Side
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -71,7 +72,12 @@ public data class RcloneStats(
     val deletes: Long = 0,
     val errors: Long = 0,
     val transferring: List<Transfer> = emptyList(),
+    /** Seconds until everything known so far is transferred, null if rclone cannot tell. */
+    val eta: Double? = null,
 ) {
     @Serializable
-    public data class Transfer(val name: String, val size: Long = 0, val bytes: Long = 0)
+    public data class Transfer(val name: String, val size: Long = 0, val bytes: Long = 0, private val dstFs: String = "") {
+        /** Where the file goes, or null if rclone did not say. */
+        val to: Side? get() = if (dstFs.isEmpty()) null else if (dstFs.startsWith("/")) Side.Local else Side.Remote
+    }
 }

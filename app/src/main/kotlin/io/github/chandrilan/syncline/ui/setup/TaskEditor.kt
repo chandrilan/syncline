@@ -65,11 +65,12 @@ data class StorageName(val name: String, val title: String)
  * Sets up a new sync in three steps. The preview follows as the last one.
  *
  * @param step from 0 to 2
+ * @param onCamera null if it would only be in the way
  */
 @Composable
 fun WizardScreen(
     draft: TaskDraft, step: Int, storages: List<StorageName>, others: List<TaskEntity>, onChange: (TaskDraft) -> Unit,
-    onBrowsePhone: () -> Unit, onBrowseStorage: () -> Unit, onCamera: () -> Unit, onBack: () -> Unit, onNext: () -> Unit,
+    onBrowsePhone: () -> Unit, onBrowseStorage: () -> Unit, onCamera: (() -> Unit)?, onBack: () -> Unit, onNext: () -> Unit,
 ) {
     val title = stringResource(listOf(R.string.which_folders, R.string.which_direction, R.string.when_question)[step])
     PlainPage(
@@ -82,9 +83,7 @@ fun WizardScreen(
     ) {
         when (step) {
             0 -> {
-                part { Item(Icons.Up, stringResource(R.string.camera_preset), stringResource(R.string.camera_preset_text), onClick = onCamera) }
                 part {
-                    Heading(stringResource(R.string.or_choose))
                     if (storages.size > 1) {
                         Column {
                             for (storage in storages) {
@@ -95,6 +94,10 @@ fun WizardScreen(
                         }
                     }
                     FolderItems(draft, storages, onBrowsePhone, onBrowseStorage)
+                }
+                if (onCamera != null) part {
+                    Heading(stringResource(R.string.presets))
+                    Item(Icons.Bolt, stringResource(R.string.camera_preset), stringResource(R.string.camera_preset_text), onClick = onCamera)
                 }
             }
             1 -> part {
@@ -164,7 +167,7 @@ fun EditScreen(
         Column(Modifier.padding(top = 8.dp), Arrangement.spacedBy(10.dp)) {
             MainButton(stringResource(R.string.done), onSave, enabled = draft.isComplete)
             OtherButton(stringResource(if (folder.task.paused) R.string.resume else R.string.pause), onPause)
-            OtherButton(stringResource(R.string.delete_sync), onDelete)
+            OtherButton(stringResource(R.string.delete_sync), onDelete, icon = Icons.Delete, danger = true)
         }
     }
 }
@@ -250,12 +253,9 @@ private fun Advanced(draft: TaskDraft, task: TaskEntity?, others: List<TaskEntit
         draft.maxDeletePercent.toFloat(), { onChange(draft.copy(maxDeletePercent = it.toInt().coerceIn(1, 100))) }, Modifier.semantics { contentDescription = limit },
         valueRange = 1f..100f,
     )
-    val wrong = draft.wrongFilter
-    OutlinedTextField(
-        draft.filters, { onChange(draft.copy(filters = it)) }, Modifier.fillMaxWidth().padding(top = 8.dp), label = { Text(stringResource(R.string.filters_label)) },
-        minLines = 3, isError = wrong != null, shape = MaterialTheme.shapes.small,
-        supportingText = { Text(if (wrong != null) stringResource(R.string.filters_wrong, wrong) else stringResource(R.string.filters_text)) },
-    )
+    Note(stringResource(R.string.limit_note))
+    Label(stringResource(R.string.filters))
+    Filters(draft.filters, draft.wrongFilter) { onChange(draft.copy(filters = it)) }
     SwitchRow(
         stringResource(R.string.keep_backups), stringResource(if (twoWay) R.string.keep_backups_two_way else R.string.keep_backups_text),
         checked = draft.keepBackups || twoWay, enabled = !twoWay,

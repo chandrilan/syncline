@@ -1,5 +1,9 @@
 package io.github.chandrilan.syncline.ui
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import io.github.chandrilan.syncline.data.ChangeEntity
 import io.github.chandrilan.syncline.data.ChangeKind
 import io.github.chandrilan.syncline.data.Direction
@@ -14,6 +18,7 @@ import io.github.chandrilan.syncline.engine.storage.Provider
 import io.github.chandrilan.syncline.engine.storage.Storage
 import io.github.chandrilan.syncline.engine.storage.Storages
 import io.github.chandrilan.syncline.state.Folder
+import io.github.chandrilan.syncline.state.FilterRule
 import io.github.chandrilan.syncline.state.Settings
 import io.github.chandrilan.syncline.state.Start
 import io.github.chandrilan.syncline.state.TaskDraft
@@ -33,6 +38,8 @@ import io.github.chandrilan.syncline.ui.more.SettingsScreen
 import io.github.chandrilan.syncline.ui.more.WelcomeScreen
 import io.github.chandrilan.syncline.ui.setup.BrowseScreen
 import io.github.chandrilan.syncline.ui.setup.EditScreen
+import io.github.chandrilan.syncline.ui.setup.Filters
+import io.github.chandrilan.syncline.ui.setup.RuleForm
 import io.github.chandrilan.syncline.ui.setup.FolderSource
 import io.github.chandrilan.syncline.ui.setup.Listing
 import io.github.chandrilan.syncline.ui.setup.StorageName
@@ -52,9 +59,9 @@ import io.github.chandrilan.syncline.state.Reliability
 import io.github.chandrilan.syncline.ui.more.ReliabilityScreen
 import io.github.chandrilan.syncline.ui.more.SelfTestScreen
 import io.github.chandrilan.syncline.ui.more.TestableStorage
-import org.junit.Test
 import java.nio.file.Paths
 import java.time.Instant
+import org.junit.Test
 
 /** Every page below the start page. */
 class PagePicturesTest : Pictures() {
@@ -120,10 +127,15 @@ class PagePicturesTest : Pictures() {
     @Test fun wizardWhen() = wizard(2, draft)
     @Test fun edit() = picture("edit", Look(size = "h1700dp")) { EditScreen(Examples.documents, TaskDraft.of(Examples.documents), names, Examples.safe.map { it.task }, {}, {}, {}, {}, {}, {}, {}) }
 
+    @Test fun filters() = picture("filters") {
+        Column(Modifier.padding(20.dp)) { Filters(TaskDraft.DEFAULT_FILTERS + "\n+ *.{jpg,JPG,mp4,MP4}\n- *", null) {} }
+    }
+    @Test fun filterRule() = picture("filter-rule") { Column(Modifier.padding(24.dp)) { RuleForm(FilterRule.Wish.Skip, FilterRule.Kind.Ending, "jpg, mp4", {}, {}, {}) } }
+
     @Test fun browse() = picture("browse") {
         BrowseScreen("Ordner auf dem Handy", object : FolderSource {
             override val start get() = listOf("/storage/emulated/0")
-            override suspend fun list(path: List<String>) = Listing.Folders(listOf("DCIM", "Documents", "Download", "Music"))
+            override suspend fun list(path: List<String>) = Listing.Folders(listOf("DCIM", "Documents"), listOf("Einkauf.md" to 2_100L, "Urlaubsvideo.mp4" to 310_000_000L))
             override suspend fun create(path: List<String>) = true
             override fun choose(path: List<String>) = path.joinToString("/")
             override fun title(name: String) = "Interner Speicher"

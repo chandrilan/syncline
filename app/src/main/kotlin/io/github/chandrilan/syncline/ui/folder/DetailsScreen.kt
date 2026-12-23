@@ -12,6 +12,7 @@ import io.github.chandrilan.syncline.state.FolderStatus
 import io.github.chandrilan.syncline.ui.parts.Fact
 import io.github.chandrilan.syncline.ui.parts.Group
 import io.github.chandrilan.syncline.ui.parts.Heading
+import io.github.chandrilan.syncline.ui.parts.Icons
 import io.github.chandrilan.syncline.ui.parts.MachineText
 import io.github.chandrilan.syncline.ui.parts.MainButton
 import io.github.chandrilan.syncline.ui.parts.Note
@@ -83,7 +84,7 @@ fun DeleteScreen(folder: Folder, onKeep: () -> Unit, onDelete: () -> Unit) =
         part {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 MainButton(stringResource(R.string.keep), onKeep)
-                OtherButton(stringResource(R.string.delete_sync), onDelete)
+                OtherButton(stringResource(R.string.delete_sync), onDelete, icon = Icons.Delete, danger = true)
             }
         }
     }

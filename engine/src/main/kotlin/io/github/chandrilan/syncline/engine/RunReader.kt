@@ -122,7 +122,8 @@ internal class RunReader(private val task: SyncTask, private val dryRun: Boolean
             }
             (target to line.drop(2)) to kind
         }.toMap()
-        return SyncReport((changes + planned).mapTo(mutableSetOf()) { (key, kind) -> Change(key.first, key.second, kind) }, conflicts.toSet())
+        val all = (changes + planned).filterKeys { (_, path) -> path != PLACEHOLDER }
+        return SyncReport(all.mapTo(mutableSetOf()) { (key, kind) -> Change(key.first, key.second, kind) }, conflicts - PLACEHOLDER)
     }
 
     /** The reason if bisync refused to run, which it always does before it changes anything. */

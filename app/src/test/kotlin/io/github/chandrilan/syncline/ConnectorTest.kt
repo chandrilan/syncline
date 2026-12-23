@@ -20,7 +20,7 @@ class ConnectorTest {
     @TempDir
     lateinit var folder: File
     private val replaced = mutableListOf<Pair<String, Boolean>>()
-    private var answer: Storages.Answer<List<String>> = Storages.Answer.Ok(emptyList())
+    private var answer: Storages.Answer<*> = Storages.Answer.Ok(Unit)
     private val store by lazy { ConfigStore(File(folder, "rclone.conf"), Vault(File(folder, "key")) { SecretKeySpec(ByteArray(32), "AES") }) }
     private val connector by lazy { Connector(store, { answer }) { old, same -> replaced += old.name to same } }
 

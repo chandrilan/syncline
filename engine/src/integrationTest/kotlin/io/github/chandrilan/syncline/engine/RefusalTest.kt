@@ -92,6 +92,57 @@ class RefusalTest {
     }
 
     @ParameterizedTest
+    @EnumSource(Side::class)
+    fun `S7 an emptied side empties the other one if the user agrees`(side: Side) = World().use { world ->
+        world.put(Local, "a.txt" to "1", "b/c.txt" to "2", "d.txt" to "3")
+        world.syncDone(world.twoWay)
+        world.delete(side, "a.txt", "b/c.txt", "d.txt")
+        // The user has not seen this one, so it must not go but come back.
+        world.put(side.other, "d.txt" to "changed since")
+        val task = world.task(world.twoWay)
+        val refused = SyncOutcome.Blocked(BlockReason.FolderEmpty(side), SyncReport(setOf("a.txt", "b/c.txt", "d.txt").mapTo(mutableSetOf()) { Change(side.other, it, Deleted) }))
+        assertEquals(refused, world.sync(task))
+        assertEquals(refused, world.preview(task))
+        assertEquals(2, world.syncDone(world.twoWay, options = SyncOptions(approvedDeletes = 3)).count(Deleted))
+        assertEquals(mapOf("d.txt" to "changed since"), world.assertSame())
+        assertTrue(world.backups().containsAll(listOf("1", "2")))
+        // And it goes on as usual.
+        world.put(side, "e.txt" to "4")
+        world.syncDone(world.twoWay)
+        world.delete(side, "d.txt")
+        assertEquals(1, world.syncDone(world.twoWay).count(Deleted))
+        assertEquals(setOf("e.txt"), world.assertSame().keys)
+    }
+
+    @Test
+    fun `S7 the last file may go, and both sides may be empty`() = World().use { world ->
+        world.put(Local, "a.txt" to "1")
+        world.syncDone(world.twoWay)
+        world.delete(Remote, "a.txt")
+        world.syncDone(world.twoWay, options = SyncOptions(approvedDeletes = 1))
+        assertEquals(emptyMap<String, String>(), world.assertSame())
+        world.syncDone(world.twoWay)
+        world.put(Remote, "b.txt" to "2")
+        world.syncDone(world.twoWay)
+        world.delete(Local, "b.txt")
+        world.delete(Remote, "b.txt")
+        world.syncDone(world.twoWay)
+        world.syncDone(world.twoWay)
+        assertEquals(emptyMap<String, String>(), world.assertSame())
+    }
+
+    @Test
+    fun `S6 a file that is replaced by another one is no reason to ask`() = World().use { world ->
+        world.put(Local, "a.txt" to "1")
+        world.syncDone(world.twoWay)
+        world.delete(Remote, "a.txt")
+        world.put(Remote, "b.txt" to "2")
+        world.syncDone(world.twoWay)
+        assertEquals(mapOf("b.txt" to "2"), world.assertSame())
+        assertTrue("1" in world.backups())
+    }
+
+    @ParameterizedTest
     @EnumSource
     fun `S7 a missing local folder empties nothing`(mode: Mode) = World().use { world ->
         world.put(Local, *ten)

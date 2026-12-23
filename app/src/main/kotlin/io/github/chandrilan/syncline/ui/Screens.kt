@@ -66,8 +66,12 @@ interface Actions {
     /** Stores a new task that waits for its preview. Returns its id. */
     suspend fun create(draft: TaskDraft): Long = 0
 
-    /** The user agrees to the preview of a new task. */
-    fun begin(task: Long, preview: Long, draft: TaskDraft) {}
+    /**
+     * The user agrees to the preview of a new task.
+     *
+     * @param allowDeletes the preview was refused because of its deletions, and the user wants them
+     */
+    fun begin(task: Long, preview: Long, draft: TaskDraft, allowDeletes: Boolean = false) {}
 
     /** Stores a changed task. Returns the id of a new preview if the old one does not hold any more. */
     suspend fun save(task: Long, draft: TaskDraft): Long? = null

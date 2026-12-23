@@ -10,6 +10,9 @@ import java.time.Clock
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import kotlin.io.path.createDirectories
+import kotlin.io.path.deleteIfExists
+import kotlin.io.path.exists
+import kotlin.io.path.writeText
 
 /**
  * @property maxDeletePercent a run that would delete a larger share of the files on one side is refused
@@ -136,10 +139,11 @@ public class SyncEngine(
             )
 
         suspend fun preview(): SyncOutcome {
-            checkStart()?.let { return SyncOutcome.Blocked(it) }
+            checkStart()?.let { return if (it is BlockReason.FolderEmpty) planEmptying(it) else SyncOutcome.Blocked(it) }
             if (task.mode !is SyncMode.TwoWay) return planOneWay().first
             val outcome = twoWay(dryRun = true, force = false)
             val reason = (outcome as? SyncOutcome.Blocked)?.reason
+            if (reason is BlockReason.FolderEmpty) return planEmptying(reason)
             // The first run would create the folder and then upload everything.
             if (firstRun && reason == BlockReason.FolderMissing(Side.Remote)) {
                 return Run(task.copy(mode = SyncMode.Upload(delete = false)), options, onProgress).planOneWay().first
@@ -151,13 +155,13 @@ public class SyncEngine(
         }
 
         suspend fun sync(): SyncOutcome {
-            checkStart()?.let { return SyncOutcome.Blocked(it) }
+            val empty = checkStart()?.let { it as? BlockReason.FolderEmpty ?: return SyncOutcome.Blocked(it) }
             val writesLocal = task.mode !is SyncMode.Upload
             if (writesLocal) {
                 if (state.unfinished) SyncState.deletePartialFiles(task.local)
                 state.unfinished = true
             }
-            val outcome = if (task.mode is SyncMode.TwoWay) syncTwoWay() else syncOneWay()
+            val outcome = if (empty != null) syncEmpty(empty) else if (task.mode is SyncMode.TwoWay) syncTwoWay() else syncOneWay()
             if (writesLocal && outcome !is SyncOutcome.Failed) state.unfinished = false
             return outcome
         }
@@ -175,7 +179,7 @@ public class SyncEngine(
             val exit = run(SyncCommands.oneWay(task, name, dryRun = true, maxDeletes = 0), reader)
             val count = FileCount.of(exit.output, deletes)
             val outcome = outcome(exit.ok, reader, reader.report(exit.output))
-            val refusal = Rules.checkDeletes(count, target, options.maxDeletePercent, options.approvedDeletes)
+            val refusal = Rules.checkDeletes(count, target, options.maxDeletePercent, options.approvedDeletes, task.mode.keepsBackups)
             return if (outcome is SyncOutcome.Done && refusal != null) SyncOutcome.Blocked(refusal, outcome.report) to count
             else outcome to count
         }
@@ -196,22 +200,67 @@ public class SyncEngine(
             }
             val outcome = twoWay(dryRun = false, force = false)
             val reason = (outcome as? SyncOutcome.Blocked)?.reason
-            if (reason !is BlockReason.TooManyDeletes && reason !is BlockReason.EverythingChanged) return outcome
+            if (reason is BlockReason.FolderEmpty) return syncEmpty(reason)
+            if (reason !is BlockReason.TooManyDeletes && reason !is BlockReason.EverythingChanged) return withoutPlaceholder(outcome)
             val plan = twoWay(dryRun = true, force = true)
             return when {
                 plan !is SyncOutcome.Done -> plan
-                isAcceptable(reason, plan.report) -> twoWay(dryRun = false, force = true)
+                isAcceptable(reason, plan.report) -> withoutPlaceholder(twoWay(dryRun = false, force = true))
                 else -> SyncOutcome.Blocked(reason, plan.report)
             }
+        }
+
+        /** What a run would delete because the other side is empty. Always up to the user, however little it is. */
+        private suspend fun planEmptying(reason: BlockReason.FolderEmpty): SyncOutcome {
+            // Seen from the full side everything is new for the empty one.
+            val mode = if (reason.side == Side.Remote) SyncMode.Upload(delete = false) else SyncMode.Download(delete = false)
+            val plan = Run(task.copy(mode = mode), options, onProgress).planOneWay().first as? SyncOutcome.Done ?: return SyncOutcome.Blocked(reason)
+            val report = SyncReport(plan.report.changes.mapTo(mutableSetOf()) { Change(reason.side.other, it.path, Change.Kind.Deleted) })
+            return if (report.changes.size <= (options.approvedDeletes ?: 0)) SyncOutcome.Done(report) else SyncOutcome.Blocked(reason, report)
+        }
+
+        /**
+         * bisync never goes on from an empty side, not even with `--force`. So if the user wants the deletions, a
+         * placeholder is there while it works. It then does what it always does: files that changed on the full side in
+         * the meantime are not deleted but copied back.
+         */
+        private suspend fun syncEmpty(reason: BlockReason.FolderEmpty): SyncOutcome {
+            val plan = planEmptying(reason)
+            if (plan !is SyncOutcome.Done) return plan
+            if (plan.report.changes.isEmpty()) {
+                // Both sides are empty, so there is nothing to compare with either.
+                state.forgetBaseline()
+                return plan
+            }
+            if (reason.side == Side.Local) task.local.resolve(PLACEHOLDER).writeText("")
+            else {
+                val reader = RunReader(task, dryRun = false)
+                if (!run(SyncCommands.createPlaceholder(task), reader).ok) return SyncOutcome.Failed(reader.problem())
+            }
+            return withoutPlaceholder(twoWay(dryRun = false, force = true))
+        }
+
+        /** Tidies up after [syncEmpty], also after one that was cut off. */
+        private suspend fun withoutPlaceholder(outcome: SyncOutcome): SyncOutcome {
+            val placeholder = task.local.resolve(PLACEHOLDER)
+            if (outcome !is SyncOutcome.Done || !placeholder.exists()) return outcome
+            val reader = RunReader(task, dryRun = false)
+            // If that fails, both sides still have it and the next run tries again.
+            if (!run(SyncCommands.deletePlaceholder(task), reader).ok) return SyncOutcome.Failed(reader.problem(), outcome.report)
+            placeholder.deleteIfExists()
+            // Both sides are the same now, so nothing is lost. The old lists still know the placeholder.
+            state.forgetBaseline()
+            return outcome
         }
 
         /** Whether a run that rclone refused may go on. */
         private fun isAcceptable(reason: BlockReason, plan: SyncReport): Boolean {
             val approved = options.approvedDeletes
             if (approved != null) return plan.count(Change.Kind.Deleted) <= approved
-            // In a folder with a single file every edit changes everything. Old versions are kept in the
-            // backup folder, so a handful of changes is no reason to bother the user.
-            return reason is BlockReason.EverythingChanged && plan.changes.size <= FEW_CHANGES
+            // In a folder with a single file every edit changes everything and every deletion takes all of it. Old
+            // versions are kept in the backup folder, so a handful of them is no reason to bother the user.
+            val changes = if (reason is BlockReason.EverythingChanged) plan.changes.size else plan.count(Change.Kind.Updated)
+            return plan.count(Change.Kind.Deleted) <= Rules.FEW_DELETES && changes <= FEW_CHANGES
         }
 
         private suspend fun twoWay(dryRun: Boolean, force: Boolean): SyncOutcome {

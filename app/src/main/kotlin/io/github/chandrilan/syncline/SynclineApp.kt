@@ -5,8 +5,10 @@ import android.os.Build
 import android.os.Environment
 import android.provider.Settings
 import io.github.chandrilan.syncline.data.SyncDatabase
+import io.github.chandrilan.syncline.data.TaskEntity
 import io.github.chandrilan.syncline.data.Trigger
 import io.github.chandrilan.syncline.engine.AndroidPaths
+import io.github.chandrilan.syncline.engine.Backups
 import io.github.chandrilan.syncline.engine.SyncEngine
 import io.github.chandrilan.syncline.engine.rclone.PinnedServers
 import io.github.chandrilan.syncline.engine.storage.NextcloudLogin
@@ -31,6 +33,7 @@ import io.github.chandrilan.syncline.sync.LateNotes
 import io.github.chandrilan.syncline.sync.SyncScheduler
 import io.github.chandrilan.syncline.sync.Watcher
 import io.github.chandrilan.syncline.sync.phoneState
+import io.github.chandrilan.syncline.sync.toSyncTask
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,6 +46,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.io.File
+import java.time.LocalDate
+import java.util.concurrent.ConcurrentHashMap
 
 class SynclineApp : Application() {
     /** For work that outlives whatever started it. */
@@ -51,8 +56,9 @@ class SynclineApp : Application() {
     val database: SyncDatabase by lazy { SyncDatabase.open(this) }
     val notifications: Notifications by lazy { Notifications(this) { settings.settings.value.tellSuccess } }
     val scheduler: SyncScheduler by lazy {
-        SyncScheduler(this, database, SyncRunner(database, engine, runLogs, watcher, needsLogin = { storages.config.value[it]?.needsLogin == true }), notifications, storages::text, watcher)
+        SyncScheduler(this, database, runner, notifications, storages::text, watcher)
     }
+    private val runner by lazy { SyncRunner(database, engine, runLogs, watcher, needsLogin = { storages.config.value[it]?.needsLogin == true }, onSuccess = ::tidyBackups) }
 
     /** Notes how reliable the app is. */
     val watcher: Watcher by lazy { Watcher(database, { phoneState(this) }, { conditions(this).first() }, LateNotes(this, notifications)) }
@@ -76,9 +82,9 @@ class SynclineApp : Application() {
     /** Asks a storage something, apart from runs. */
     val remotes: Storages by lazy { Storages(rclone) }
     val settings: SettingsStore by lazy { SettingsStore(this) }
-    val overview: Overview by lazy { Overview(database, conditions(this)) }
+    val overview: Overview by lazy { Overview(database, conditions(this), runner.live) }
 
-    private val connector by lazy { Connector(storages, remotes::folders) { old, sameAccount ->
+    private val connector by lazy { Connector(storages, remotes::list) { old, sameAccount ->
         loginChanged(old.name, sameAccount)
         // A run that is still going on uses the old password. It would fail, and stop all others.
         if (!database.runs().isAnyRunning()) nextcloud.revoke(old)
@@ -119,6 +125,14 @@ class SynclineApp : Application() {
                 task.id, Trigger.Schedule, wifiOnly = schedule?.wifiOnly ?: task.watchWifiOnly, chargingOnly = schedule?.chargingOnly ?: task.watchChargingOnly,
             )
         }
+    }
+
+    private val tidied = ConcurrentHashMap<Long, LocalDate>()
+
+    /** Once a day for each task, and not as part of the run: it neither fails nor takes longer because of this. */
+    private fun tidyBackups(task: TaskEntity) {
+        val today = LocalDate.now()
+        if (tidied.put(task.id, today) != today) background.launch { Backups.tidy(task.toSyncTask(), remotes, today) }
     }
 
     /** The widget and the tile show what the database says, but only hear of it from here. */
