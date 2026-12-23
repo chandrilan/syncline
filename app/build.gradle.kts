@@ -17,7 +17,7 @@ android {
         minSdk = 33
         targetSdk = 37
         // The single source of the version. A release is the tag v<versionName>.
-        versionName = "0.7.0"
+        versionName = "0.7.1"
         // (major * 10000 + minor * 100 + patch) * 10.
         versionCode = versionName!!.split('.').map(String::toInt).let { (a, b, c) -> (a * 10_000 + b * 100 + c) * 10 }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

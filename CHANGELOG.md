@@ -6,6 +6,10 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 
 ## Unreleased
 
+## 0.7.1 - 2026-12-23
+
+Connecting a Nextcloud no longer hangs. Nothing to do after the update.
+
 ### Fixed
 
 - Connecting a Nextcloud could hang for a long time, before the browser opened or after you came back from it, and only worked the second time.
