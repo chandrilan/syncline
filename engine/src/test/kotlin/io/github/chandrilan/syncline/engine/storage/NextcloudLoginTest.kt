@@ -58,13 +58,13 @@ class NextcloudLoginTest {
     fun `the login never leaves for an unencrypted place`() {
         answer("/index.php/login/v2") { """{"poll":{"token":"a","endpoint":"http://evil.example/poll"},"login":"$url/page"}""" }
         assertThrows(IOException::class.java) { runBlocking { login.start(url) } }
-        assertThrows(IOException::class.java) { NextcloudLogin.normalize("http://cloud.example") }
     }
 
     @Test
     fun `accepts addresses the way people copy them`() {
-        for (typed in listOf("cloud.example/nc", " https://cloud.example/nc/ ", "https://cloud.example/nc/index.php/apps/files?dir=/", "https://cloud.example/nc/login")) {
+        for (typed in listOf("cloud.example/nc", "http://cloud.example/nc", "https://https://cloud.example/nc", " https://cloud.example/nc/ ", "https://cloud.example/nc/index.php/apps/files?dir=/", "https://cloud.example/nc/login")) {
             assertEquals("https://cloud.example/nc", NextcloudLogin.normalize(typed))
         }
+        for (typed in listOf("", "https://", "two words")) assertThrows(IOException::class.java) { NextcloudLogin.normalize(typed) }
     }
 }

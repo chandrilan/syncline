@@ -101,6 +101,7 @@ public class NextcloudLogin(private val deviceName: String, private val pause: D
 
     public companion object {
         private const val MAX_ANSWER = 100_000
+        private val LOCAL = setOf("localhost", "127.0.0.1")
         private val json = Json { ignoreUnknownKeys = true }
 
         private inline fun <reified T> decode(text: String): T = try {
@@ -114,14 +115,16 @@ public class NextcloudLogin(private val deviceName: String, private val pause: D
         /** Passwords only travel encrypted. Tests talk to this computer. */
         private fun requireSafe(url: String) {
             val uri = try { URI(url) } catch (e: URISyntaxException) { throw IOException(e) }
-            val here = uri.host == "localhost" || uri.host == "127.0.0.1"
-            if (uri.scheme != "https" && !(uri.scheme == "http" && here)) throw IOException("not encrypted: ${uri.scheme}")
+            if (uri.scheme != "https" && !(uri.scheme == "http" && uri.host in LOCAL)) throw IOException("not encrypted: ${uri.scheme}")
         }
 
         /** @throws IOException if it is no address that can be used */
         public fun normalize(address: String): String {
             val typed = address.trim()
-            val url = (if ("://" in typed) typed else "https://$typed").substringBefore('?').substringBefore('#')
+            // Whoever types http gets https as well. Only a server on this computer, as in tests, may do without.
+            val rest = typed.substringAfterLast("://")
+            val local = typed.startsWith("http://") && rest.substringBefore('/').substringBefore(':') in LOCAL
+            val url = ((if (local) "http://" else "https://") + rest).substringBefore('?').substringBefore('#')
                 .replace(Regex("/(index\\.php|apps|login|remote\\.php)(/.*)?$"), "").trimEnd('/')
             requireSafe(url)
             if (URI(url).host == null) throw IOException("no server in the address")
