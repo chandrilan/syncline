@@ -20,9 +20,6 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 
 - The progress of a running sync no longer jumps back and forth. It counts both directions as one and leaves out the
   trial that comes before some runs.
-
-### Fixed
-
 - Files with characters in their name that Android does not allow, such as `:` or `?`, no longer stop a sync. On the phone they get
   a similar character instead, in the cloud the name stays as it is.
 

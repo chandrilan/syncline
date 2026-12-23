@@ -1,7 +1,6 @@
 package io.github.chandrilan.syncline.rclone
 
 import android.content.Context
-import io.github.chandrilan.syncline.engine.LocalNames
 import io.github.chandrilan.syncline.engine.rclone.ProcessSignals
 import io.github.chandrilan.syncline.engine.rclone.RcloneProcess
 import java.io.File
@@ -29,7 +28,7 @@ object AndroidRclone {
             config = config.toPath(),
             tempDir = temp.toPath(),
             // Without it rclone looks for a home folder, which an app does not have.
-            environment = mapOf("XDG_CACHE_HOME" to temp.path, "RCLONE_LOCAL_ENCODING" to LocalNames.ENCODING) + environment,
+            environment = mapOf("XDG_CACHE_HOME" to temp.path) + environment,
             stopPatience = STOP_PATIENCE,
             signals = signals,
         )

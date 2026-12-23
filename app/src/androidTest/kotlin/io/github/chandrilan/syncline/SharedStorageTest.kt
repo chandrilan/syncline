@@ -73,6 +73,8 @@ class SharedStorageTest {
         assertTrue(first.toString(), first is SyncOutcome.Done)
         assertEquals(names.toSet(), phone.local.walk().filter { it.isFile }.map { it.readText() }.toSet())
         assertEquals(emptySet<Any>(), engine.sync(task).report.changes)
+        // The name that lists had before rclone replaced anything. With another one, earlier runs would be forgotten.
+        assertTrue(phone.state.walk().any { it.name.startsWith("storage_emulated_0_") && it.name.endsWith(".path1.lst") })
     }
 
     private fun seesAChangeOfTheSameSize(mode: SyncMode) = runBlocking {

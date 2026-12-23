@@ -61,6 +61,9 @@ abstract class BuildRclone @Inject constructor(private val exec: ExecOperations)
      * moved the file. The second attempt then finds nothing to move, and the new version is not uploaded. A server that
      * empties the destination first even loses the file.
      *
+     * On Android it also replaces the characters in file names that the shared storage refuses, as rclone does on Windows.
+     * The option for that is no way out: bisync names its lists after it and would not find those of earlier runs.
+     *
      * @return a go.mod that uses the copy
      */
     private fun patchedModule(): File {
@@ -130,6 +133,15 @@ abstract class BuildRclone @Inject constructor(private val exec: ExecOperations)
                 "\t\tbreak\n\t}\n",
         )
         file.writeText(text)
+
+        open("lib/encoder/os_other.go")
+        replace("//go:build !windows && !darwin\n", "//go:build !windows && !darwin && !android\n")
+        file.writeText(text)
+        // The same as LocalNames in the engine.
+        copy.resolve("lib/encoder/os_android.go").writeText(
+            "package encoder\n\n// OS is the encoding used by the local backend on Android\n" +
+                "const OS = Base | EncodeWin | EncodeBackSlash | EncodeCtl | EncodeDel\n",
+        )
 
         val root = moduleDir.get().asFile
         root.resolve("go.sum").copyTo(temporaryDir.resolve("go.sum"), overwrite = true)
