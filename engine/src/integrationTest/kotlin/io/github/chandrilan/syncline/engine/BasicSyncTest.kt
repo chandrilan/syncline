@@ -4,6 +4,7 @@ import io.github.chandrilan.syncline.engine.Side.Local
 import io.github.chandrilan.syncline.engine.Side.Remote
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
 import org.junit.jupiter.params.provider.MethodSource
@@ -120,5 +121,18 @@ enum class Mode(val source: Side, val deletes: Boolean) {
         Upload, UploadDelete -> SyncMode.Upload(deletes)
         Download, DownloadDelete -> SyncMode.Download(deletes)
         TwoWay -> world.twoWay
+    }
+
+    @Test
+    fun `both directions count as one progress`() = World(environment = mapOf("RCLONE_BWLIMIT" to "2M")).use { world ->
+        for (run in 1..2) {
+            for (side in Side.entries) world.put(side, List(8) { "$side$run$it" to ByteArray(500_000) }.toMap())
+            world.syncDone(world.twoWay)
+            assertEquals(listOf(Local, Remote), world.progress.mapNotNull { it.to }.distinct()) { world.log() }
+            // The files for the phone are half of the work.
+            assertTrue(world.progress.filter { it.to == Local }.all { it.share!! <= .5 })
+            assertTrue(world.progress.last().share!! > .6) { "${world.progress}" }
+            if (run == 2) assertEquals(setOf(16L), world.progress.filter { it.to != null }.mapTo(mutableSetOf()) { it.totalFiles })
+        }
     }
 }

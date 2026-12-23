@@ -39,7 +39,7 @@ class SyncWorker(context: Context, parameters: WorkerParameters) : CoroutineWork
                 while (conditionsHold(run.wifiOnly, run.chargingOnly)) delay(CHECK_EVERY_MILLIS)
                 sync.cancel()
             }
-            val progress = launch { app.notifications.follow(app.database.runs().observeRun(runId), task, Notifications.progressId(runId)) }
+            val progress = launch { app.notifications.follow(app, runId, task) }
             try {
                 sync.await()
                 Result.success()

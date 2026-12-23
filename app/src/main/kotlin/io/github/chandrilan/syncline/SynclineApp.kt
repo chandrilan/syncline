@@ -53,7 +53,7 @@ class SynclineApp : Application() {
     val scheduler: SyncScheduler by lazy {
         SyncScheduler(this, database, runner, notifications, storages::text)
     }
-    private val runner by lazy { SyncRunner(database, engine, runLogs, onSuccess = ::tidyBackups) }
+    val runner by lazy { SyncRunner(database, engine, runLogs, onSuccess = ::tidyBackups) }
 
     val runLogs: RunLogs by lazy { RunLogs(File(filesDir, "logs")) }
     private val rclone by lazy { AndroidRclone.create(this, config, mapOf("RCLONE_CONFIG_PASS" to vault.password)) }

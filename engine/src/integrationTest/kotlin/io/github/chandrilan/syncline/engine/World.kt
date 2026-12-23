@@ -177,7 +177,17 @@ class World(storage: String = "nextcloud", environment: Map<String, String> = em
     // Running
 
     /** Runs the task without checks, for runs that are cut off. */
-    fun syncUnchecked(task: SyncTask, options: SyncOptions = SyncOptions()): SyncOutcome = runBlocking { engine.sync(task, options) }
+    fun syncUnchecked(task: SyncTask, options: SyncOptions = SyncOptions()): SyncOutcome {
+        progress = mutableListOf()
+        val outcome = runBlocking { engine.sync(task, options) { progress += it } }
+        val shares = progress.mapNotNull { it.share }
+        assertEquals(shares.sorted(), shares) { "the progress went back\n" + log() }
+        return outcome
+    }
+
+    /** What the last run said about its progress. */
+    var progress = mutableListOf<SyncProgress>()
+        private set
 
     fun preview(task: SyncTask, options: SyncOptions = SyncOptions()): SyncOutcome {
         val before = Side.entries.associateWith { files(it) }
