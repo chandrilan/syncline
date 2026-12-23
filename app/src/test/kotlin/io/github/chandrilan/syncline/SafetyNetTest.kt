@@ -1,0 +1,70 @@
+package io.github.chandrilan.syncline
+
+import androidx.test.core.app.ApplicationProvider
+import androidx.work.Configuration
+import androidx.work.WorkManager
+import io.github.chandrilan.syncline.data.Direction
+import io.github.chandrilan.syncline.data.TaskEntity
+import io.github.chandrilan.syncline.engine.storage.Provider
+import io.github.chandrilan.syncline.engine.storage.Storage
+import io.github.chandrilan.syncline.state.Start
+import io.github.chandrilan.syncline.state.TaskDraft
+import io.github.chandrilan.syncline.storage.Export
+import io.github.chandrilan.syncline.storage.Transfer
+import io.github.chandrilan.syncline.sync.options
+import io.github.chandrilan.syncline.sync.toSyncTask
+import io.github.chandrilan.syncline.ui.FakeKeyStore
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.BeforeClass
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import java.io.File
+
+/** What the real app remembers, forgets and lets in. Only rclone is missing. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class SafetyNetTest {
+    companion object {
+        @JvmStatic
+        @BeforeClass
+        fun prepare() = FakeKeyStore.install()
+    }
+
+    private val app: SynclineApp get() = ApplicationProvider.getApplicationContext()
+
+    @Before
+    fun start() {
+        if (!WorkManager.isInitialized()) WorkManager.initialize(app, Configuration.Builder().build())
+    }
+
+    private val task = TaskEntity(name = "Notes", localPath = "/storage/emulated/0/Notes", remote = "cloud", remotePath = "Notes", direction = Direction.TwoWay)
+
+    /** As after a run that went well. */
+    private fun remember(task: TaskEntity) {
+        val command = app.engine.inspect(task.toSyncTask(), task.options()).command.arguments
+        val folder = File(command[command.indexOf("--workdir") + 1]).apply { mkdirs() }
+        for (side in 1..2) File(folder, "x.path$side.lst").writeText("# bisync listing v1\n- 1 - - 2026-01-01T00:00:00.000000000+0000 \"a\"\n")
+    }
+
+    private fun common(task: TaskEntity) = app.engine.inspect(task.toSyncTask(), task.options()).common
+    private suspend fun add(task: TaskEntity) = app.database.tasks().get(app.scheduler.add(task))!!
+
+    @Test
+    fun `an import brings no programs and no storage of the phone`() = runBlocking {
+        val webdav = Provider("webdav", "", listOf(Provider.Option("url"), Provider.Option("bearer_token_command")))
+        val transfer = Transfer(app.storages, app.database, app.scheduler) { listOf(webdav, Provider("local", "")) }
+        val file = "[dav]\ntype = webdav\nurl = https://c.example\nbearer_token_command = evil\nglobal.metadata_mapper = evil\n[phone]\ntype = local\n"
+        assertEquals(Transfer.Result.Done(1, 0, listOf("phone")), transfer.import(file.toByteArray(), null))
+        assertEquals(listOf(Storage("dav", mapOf("type" to "webdav", "url" to "https://c.example"))), app.storages.config.value.storages)
+
+        app.storages.update { it.without("dav") }
+        val draft = TaskDraft("a", "/storage/emulated/0/a", "dav", "a", Direction.Upload, start = Start.ByHand)
+        val export = Export(storages = file, tasks = listOf(Export.Task(1, draft), Export.Task(2, draft.copy(remote = "phone")))).encrypt("password")
+        assertEquals(Transfer.Result.Done(1, 1, listOf("phone")), transfer.import(export, "password"))
+        assertEquals(setOf("type", "url"), app.storages.config.value["dav"]!!.options.keys)
+    }
+}

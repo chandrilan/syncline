@@ -29,6 +29,22 @@ class ProviderTest {
     }
 
     @Test
+    fun `a file from outside only brings options of its storage and starts no program`() {
+        val sftp = Provider("sftp", "SFTP", listOf("host", "pass", "ssh", "known_hosts_file", "host_keys").map { Provider.Option(it) })
+        val webdav = Provider("webdav", "WebDAV", listOf("url", "bearer_token_command").map { Provider.Option(it) })
+        val drive = Provider("drive", "", listOf(Provider.Option("token")))
+        val file = RcloneConfig.parse(
+            "[nas]\ntype = sftp\nhost = nas\npass = x\nssh = /sdcard/evil.sh\nknown_hosts_file = none\nhost_keys = ssh-ed25519 AAAA\nsyncline_title = NAS\n" +
+                "global.metadata_mapper = evil\noverride.password_command = evil\n[dav]\ntype = webdav\nurl = https://c.example\nbearer_token_command = evil\n" +
+                "[phone]\ntype = local\n[google]\ntype = drive\n",
+        )
+        val accepted = Provider.accept(file, listOf(sftp, webdav, drive, Provider("local", "")))
+        assertEquals(listOf("nas", "dav"), accepted.storages.map { it.name })
+        assertEquals(setOf("type", "host", "pass", "host_keys", Storage.TITLE), accepted["nas"]!!.options.keys)
+        assertEquals(setOf("type", "url"), accepted["dav"]!!.options.keys)
+    }
+
+    @Test
     fun `storages with a login in the browser are left out`() {
         assertTrue(s3.usesCredentials)
         assertFalse(Provider("drive", "", listOf(Provider.Option("token"))).usesCredentials)

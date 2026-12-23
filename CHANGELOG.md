@@ -31,6 +31,7 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 ### Security
 
 - Logins are stored encrypted, with a key that never leaves the phone.
+- Importing an rclone.conf or an export only brings storages. Settings that would start a program are left out.
 
 ## 0.1.0 - 2026-12-17
 

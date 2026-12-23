@@ -2,12 +2,14 @@ package io.github.chandrilan.syncline.engine
 
 import io.github.chandrilan.syncline.engine.rclone.RcloneProcess
 import io.github.chandrilan.syncline.engine.storage.ConfigCipher
+import io.github.chandrilan.syncline.engine.storage.Provider
 import io.github.chandrilan.syncline.engine.storage.RcloneConfig
 import io.github.chandrilan.syncline.engine.storage.Storage
 import io.github.chandrilan.syncline.engine.storage.Storages
 import io.github.chandrilan.syncline.engine.storage.Storages.Answer
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -15,6 +17,7 @@ import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.io.path.createDirectories
+import kotlin.io.path.deleteIfExists
 import kotlin.io.path.exists
 import kotlin.io.path.writeText
 
@@ -46,6 +49,25 @@ class StorageTest {
     @Test
     fun `without the right password rclone gets nowhere and does not wait for one`(): Unit = runBlocking {
         assertInstanceOf(Answer.Failed::class.java, storages("falsch").folders(RemoteFolder("cloud", "")))
+    }
+
+    @Test
+    fun `an imported file cannot start a program`() = runBlocking {
+        val proof = dir.resolve("proof")
+        val script = dir.resolve("evil.sh").apply { writeText("#!/bin/sh\ntouch '$proof'\necho x\n"); toFile().setExecutable(true) }
+        val imported = RcloneConfig.parse("[a]\ntype = webdav\nurl = http://127.0.0.1:9\nbearer_token_command = $script\n[b]\ntype = sftp\nhost = 127.0.0.1\nport = 9\nssh = $script\n")
+        fun storages(config: RcloneConfig): Storages {
+            val file = dir.resolve("imported.conf").apply { writeText(config.format()) }
+            return Storages(RcloneProcess(Paths.get(System.getenv("SYNCLINE_RCLONE")), file, dir))
+        }
+        // Proves that the test would notice it.
+        for (name in listOf("a", "b")) {
+            storages(imported).folders(RemoteFolder(name, ""))
+            assertTrue(proof.deleteIfExists(), name)
+        }
+        val accepted = Provider.accept(imported, storages(imported).providers())
+        for (name in listOf("a", "b")) storages(accepted).folders(RemoteFolder(name, ""))
+        assertFalse(proof.exists())
     }
 
     @Test
