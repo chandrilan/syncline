@@ -30,6 +30,8 @@ dependencies {
 tasks.withType<Test>().configureEach {
     // Or Java cannot handle file names with umlauts.
     environment("LC_ALL", "C.UTF-8")
+    // Or JUnit silently leaves out a test that returns something, which is easy to write by accident in Kotlin.
+    systemProperty("junit.platform.discovery.issue.severity.critical", "WARNING")
     testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }
 

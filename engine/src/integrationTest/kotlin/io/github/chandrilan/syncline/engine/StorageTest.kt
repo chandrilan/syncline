@@ -32,7 +32,7 @@ class StorageTest {
     }
 
     @Test
-    fun `rclone reads the config that the app encrypted`() = runBlocking {
+    fun `rclone reads the config that the app encrypted`(): Unit = runBlocking {
         val storages = storages("geheim")
         dir.resolve("files/b").createDirectories()
         dir.resolve("files/A ö").createDirectories()
@@ -44,7 +44,7 @@ class StorageTest {
     }
 
     @Test
-    fun `without the right password rclone gets nowhere and does not wait for one`() = runBlocking {
+    fun `without the right password rclone gets nowhere and does not wait for one`(): Unit = runBlocking {
         assertInstanceOf(Answer.Failed::class.java, storages("falsch").folders(RemoteFolder("cloud", "")))
     }
 

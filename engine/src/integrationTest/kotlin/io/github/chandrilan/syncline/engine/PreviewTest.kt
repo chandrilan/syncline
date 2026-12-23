@@ -64,7 +64,7 @@ class PreviewTest {
 
     @ParameterizedTest
     @EnumSource
-    fun `S10 with every conflict rule`(rule: ConflictRule) = World().use { world ->
+    fun `S10 with every conflict rule`(rule: ConflictRule): Unit = World().use { world ->
         world.put(Local, *start.toTypedArray())
         world.syncDone(world.twoWay)
         changeEverything(world)

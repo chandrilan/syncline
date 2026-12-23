@@ -100,7 +100,11 @@ androidComponents {
     onVariants { it.sources.assets?.addGeneratedSourceDirectory(collectLicenses, CollectLicenses::target) }
 }
 
-tasks.withType<Test>().configureEach { useJUnitPlatform() }
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+    // Or JUnit silently leaves out a test that returns something, which is easy to write by accident in Kotlin.
+    systemProperty("junit.platform.discovery.issue.severity.critical", "WARNING")
+}
 
 // rclone is only needed for an APK, not for lint and unit tests.
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("JniLibFolders") }.configureEach {
