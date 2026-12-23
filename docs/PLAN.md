@@ -1,6 +1,6 @@
 # Plan: Syncline
 
-Stand: 23.12.2026 · veröffentlicht: 0.5.0
+Stand: 23.12.2026 · veröffentlicht: 0.6.0
 
 **Das Ziel:** Ordner auf dem Handy und in der Nextcloud bleiben gleich. Von allein, ohne Datenverlust, und man versteht jederzeit, was passiert ist.
 
@@ -216,6 +216,7 @@ Nextcloud 35.0.4 im Container, rclone 1.76.1. Alles hier hat einen automatischen
 | Die Beta 2 von Android 18 vergisst manchmal Arbeit, die erst später starten soll. Zweimal wartete der letzte Teil des Selbsttests über 13 Minuten, weil Android sich dafür keinen Wecker gestellt hatte. Geplante Syncs starten auf demselben Weg ([Test 51285800664](https://github.com/chandrilan/syncline/actions/runs/51285800664)) | Die App stellt sich für den nächsten geplanten Sync selbst einen ungenauen Wecker, 5 bis 15 Minuten nach der Zeit. Hat Android den Sync dann nicht gestartet, holt sie ihn nach. Eine Berechtigung braucht das nicht |
 | Kann rclone einen Zielordner kurz nicht auflisten, hält es dessen Dateien für fehlend und überschreibt sie ohne Sicherungskopie. Vom Zufallstest gefunden | Fehler in rclone. Unser Bau ändert die Stelle (`rclone/build.gradle.kts`) und bricht ab, wenn sie in einer neuen Version anders aussieht. Gemeldet als [rclone/rclone#10704](https://github.com/rclone/rclone/issues/10704). Ist er dort behoben, fällt unsere Änderung weg |
 | Nextcloud meldet beim Verschieben in den Sicherungsordner manchmal einen Fehler, obwohl es geklappt hat. rclone verschob dann noch einmal, fand nichts mehr und ließ die neue Fassung weg. Ein Server, der vorher das Ziel leert, verlöre dabei sogar die Datei ([CI-Lauf 51228359702](https://github.com/chandrilan/syncline/actions/runs/51228359702)) | Fehler in rclone. Unser Bau ändert auch diese Stelle: rclone sieht erst nach, ob die Datei schon angekommen ist. Noch nicht an rclone gemeldet |
+| Android erlaubt in Dateinamen kein `" * : < > ? \` und keinen senkrechten Strich, die Cloud schon. Solche Dateien ließen den ersten Sync scheitern („operation not permitted“, Verdacht nach einem Fehlerbericht vom 23.12. mit 0.5.0). Auf virtuellen Handys mit Android 13 und 17 bestätigt | Unser Bau von rclone ersetzt sie auf dem Handy durch ähnliche Zeichen, aus `:` wird `：`. In der Cloud bleibt der Name, wie er ist |
 | Wird ein Lauf mit einem Konflikt freundlich gestoppt, vergisst Bisync manche Löschungen, die noch ausstehen. Der nächste Lauf brachte die gelöschten Dateien zurück (vom Zufallstest gefunden) | Der Motor geht nach jedem unfertigen Lauf auf den Stand davor zurück. Auf Android ist das wichtig, weil Läufe im Hintergrund etwa alle 10 Minuten gestoppt werden |
 | Nach jedem Fehler mitten im Lauf verlangt Bisync einen neuen Abgleich (vom Zufallstest gefunden) | Das ist nicht nötig, der Motor hat den Stand von vor dem Lauf. Er meldet solche Läufe jetzt als gescheitert statt als abgelehnt, und der nächste Lauf macht weiter |
 | Beim Wechsel zwischen WLAN und Mobilfunk enden Verbindungen mit eigenen Meldungen. Unbekannte Meldungen galten nicht als Netzfehler | Liste ergänzt. Dazu wiederholt die App geplante Läufe auch nach unbekannten Fehlern zweimal |

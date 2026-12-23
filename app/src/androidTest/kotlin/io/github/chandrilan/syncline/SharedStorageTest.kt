@@ -15,6 +15,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.io.IOException
 import java.util.UUID
 
 /** The shared storage, `/sdcard`, is not an ordinary Linux folder and may treat change times differently. */
@@ -46,6 +47,35 @@ class SharedStorageTest {
     fun seesAChangeOfTheSameSizeInBothDirections() = seesAChangeOfTheSameSize(
         SyncMode.TwoWay(File(phone.state.parentFile, "backup").toPath(), RemoteFolder("cloud", "backup")),
     )
+
+    /** Android refuses some characters in names, which most storages allow. */
+    @Test
+    fun takesOverNamesThatAndroidRefuses() = runBlocking {
+        phone.local.mkdirs()
+        val refused = "\"*:<>?\\|\t".filter { char ->
+            try {
+                File(phone.local, "a${char}b").let { it.writeText("x"); it.delete() }
+                false
+            } catch (_: IOException) {
+                true
+            }
+        }
+        assertEquals("\"*:<>?\\|\t", refused)
+
+        val names = listOf("Part 1: What?/\"new\" <a|b> *.txt", "plain.txt")
+        for (name in names) File(phone.remote, "sync/$name").apply { parentFile!!.mkdirs() }.writeText(name)
+        val task = SyncTask(
+            phone.local.toPath(), RemoteFolder("cloud", "sync"),
+            SyncMode.TwoWay(File(phone.state.parentFile, "backup").toPath(), RemoteFolder("cloud", "backup")),
+        )
+        val engine = phone.engine()
+        val first = engine.sync(task)
+        assertTrue(first.toString(), first is SyncOutcome.Done)
+        assertEquals(names.toSet(), phone.local.walk().filter { it.isFile }.map { it.readText() }.toSet())
+        assertEquals(emptySet<Any>(), engine.sync(task).report.changes)
+        // The name that lists had before rclone replaced anything. With another one, earlier runs would be forgotten.
+        assertTrue(phone.state.walk().any { it.name.startsWith("storage_emulated_0_") && it.name.endsWith(".path1.lst") })
+    }
 
     private fun seesAChangeOfTheSameSize(mode: SyncMode) = runBlocking {
         val task = SyncTask(phone.local.toPath(), RemoteFolder("cloud", "sync"), mode)
