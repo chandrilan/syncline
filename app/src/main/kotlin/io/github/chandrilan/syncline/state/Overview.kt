@@ -6,6 +6,8 @@ import io.github.chandrilan.syncline.data.ScheduleEntity
 import io.github.chandrilan.syncline.data.SyncDatabase
 import io.github.chandrilan.syncline.data.TaskEntity
 import io.github.chandrilan.syncline.engine.Conflicts
+import io.github.chandrilan.syncline.engine.rclone.RcloneStats
+import java.nio.file.Paths
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -16,7 +18,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.update
-import java.nio.file.Paths
 
 /** A task with everything the interface says about it. */
 data class Folder(
@@ -31,7 +32,7 @@ data class Folder(
 }
 
 /** Reads the state of all tasks from the database, the only truth. */
-class Overview(private val database: SyncDatabase, conditions: Flow<Conditions>) {
+class Overview(private val database: SyncDatabase, conditions: Flow<Conditions>, live: Flow<Map<Long, RcloneStats>>) {
     private val look = MutableStateFlow(0)
 
     /** Looks for conflicts again, after the user solved one. */
@@ -56,14 +57,16 @@ class Overview(private val database: SyncDatabase, conditions: Flow<Conditions>)
         schedules.groupBy { it.taskId } to successes.associate { it.taskId to it.at }
     }
 
+    private val now = combine(conditions, live, ::Pair)
+
     val folders: Flow<List<Folder>> =
-        combine(database.tasks().observe(), plans, database.runs().observeCurrent(), conflicts, conditions) { tasks, (schedules, successes), runs, conflicts, now ->
+        combine(database.tasks().observe(), plans, database.runs().observeCurrent(), conflicts, now) { tasks, (schedules, successes), runs, conflicts, (conditions, live) ->
             val byTask = runs.groupBy { it.taskId }
             tasks.map { task ->
                 val own = schedules[task.id].orEmpty()
                 val open = conflicts[task.id].orEmpty()
                 val byItself = task.watch || own.any { it.enabled }
-                Folder(task, own, Statuses.of(task, byTask[task.id].orEmpty(), byItself, open.size, now), open, successes[task.id])
+                Folder(task, own, Statuses.of(task, byTask[task.id].orEmpty(), byItself, open.size, conditions, live), open, successes[task.id])
             }
         }.distinctUntilChanged()
 }

@@ -77,7 +77,7 @@ class SyncCommandsTest {
     fun `a backup folder inside the synced folder is left out, one next to it is not mentioned`() {
         val nested = SyncMode.TwoWay(local.resolve(".old"), RemoteFolder("cloud", "Docs/a [1]/old"))
         assertEquals(
-            listOf("- *.syncline-part", "- .syncline-backup/**", "- /.old/**", "- /a \\[1\\]/old/**"),
+            listOf("+ /.syncline-empty", "- *.syncline-part", "- .syncline-backup/**", "- /.old/**", "- /a \\[1\\]/old/**"),
             twoWay(SyncTask(local, remote, nested)).filters(),
         )
         // "Docs2" starts with "Docs" but lies next to it.

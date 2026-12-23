@@ -72,7 +72,7 @@ fun size(bytes: Long): String = Formatter.formatShortFileSize(LocalContext.curre
 fun statusText(status: FolderStatus, long: Boolean = false): String = when (status) {
     FolderStatus.New -> stringResource(R.string.status_new)
     is FolderStatus.UpToDate -> stringResource(R.string.status_up_to_date, ago(status.at))
-    is FolderStatus.Running -> progressText(status.run, long)
+    is FolderStatus.Running -> listOfNotNull(progressText(status.run, long), if (long) timeLeft(status.live) else null).joinToString(" · ")
     is FolderStatus.Waiting -> stringResource(waitText(status.reason))
     is FolderStatus.NeedsYou -> stringResource(reasonTitle(status.reason))
     is FolderStatus.Conflicts -> pluralStringResource(R.plurals.status_conflicts, status.count, status.count)
@@ -84,6 +84,7 @@ fun statusText(status: FolderStatus, long: Boolean = false): String = when (stat
 private fun progressText(run: RunEntity, long: Boolean) = when {
     run.totalTransfers == 0L -> stringResource(R.string.status_starting)
     long -> pluralStringResource(R.plurals.status_running_bytes, run.totalTransfers.toInt(), run.transfers, run.totalTransfers, size(run.bytes), size(run.totalBytes))
+    run.totalBytes > 0 -> stringResource(R.string.bytes_of, size(run.bytes), size(run.totalBytes))
     else -> pluralStringResource(R.plurals.status_running, run.totalTransfers.toInt(), run.transfers, run.totalTransfers)
 }
 

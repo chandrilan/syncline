@@ -18,6 +18,9 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -41,6 +44,11 @@ class SyncRunner(
     private val running = ConcurrentHashMap.newKeySet<Long>()
     private val recovery = Mutex()
     private var recovered = false
+
+    private val moving = MutableStateFlow<Map<Long, RcloneStats>>(emptyMap())
+
+    /** What the runs at work are doing right now, by their ids. Too much and too short-lived for the database. */
+    val live: StateFlow<Map<Long, RcloneStats>> get() = moving
 
     /** @param run the run as it ended up, @param retryIn when to carry it out again */
     data class Result(val task: TaskEntity, val run: RunEntity, val retryIn: Duration?)
@@ -169,8 +177,12 @@ class SyncRunner(
             for (s in stats) database.runs().progress(runId, s.bytes, s.totalBytes, s.transfers, s.totalTransfers)
         }
         try {
-            block { stats.trySend(it) }
+            block {
+                stats.trySend(it)
+                moving.update { all -> all + (runId to it) }
+            }
         } finally {
+            moving.update { it - runId }
             stats.close()
             writer.join()
         }

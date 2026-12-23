@@ -31,6 +31,9 @@ public data class RemoteFolder(val remote: String, val path: String) {
  */
 public const val BACKUP_FOLDER: String = ".syncline-backup"
 
+/** Stands in an empty folder for a moment, see [SyncEngine]. */
+internal const val PLACEHOLDER: String = ".syncline-empty"
+
 /** The direction, and whether files may be deleted or overwritten without a copy. */
 public sealed interface SyncMode {
     /** Whether files can disappear on the target. */
@@ -38,6 +41,14 @@ public sealed interface SyncMode {
         get() = when (this) {
             is Upload -> delete
             is Download -> delete
+            is TwoWay -> true
+        }
+
+    /** Whether everything that is deleted or overwritten can be brought back. */
+    public val keepsBackups: Boolean
+        get() = when (this) {
+            is Upload -> backup != null
+            is Download -> backup != null
             is TwoWay -> true
         }
 

@@ -6,12 +6,13 @@ import io.github.chandrilan.syncline.engine.storage.Storage
 import io.github.chandrilan.syncline.state.StorageForm
 import io.github.chandrilan.syncline.sync.asReason
 import io.github.chandrilan.syncline.ui.storage.Connecting
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import java.io.IOException
 
 /** The login that is going on. Lives longer than the screen, because the browser is in front of it for a while. */
 class Logins(
@@ -30,6 +31,13 @@ class Logins(
         current.value = Connecting.Idle
     }
 
+    /** Shows at once that something happens, while Android looks up the server. */
+    fun search() {
+        if (current.value == Connecting.Browser) return
+        reset()
+        current.value = Connecting.Searching
+    }
+
     /**
      * @param open opens an address in the browser, or returns false if there is none
      * @param replaces the storage that gets a new login
@@ -37,11 +45,13 @@ class Logins(
     fun nextcloud(address: String, replaces: String?, open: (String) -> Boolean) {
         // The user came back without having agreed.
         page?.takeIf { current.value == Connecting.Browser }?.let { open(it); return }
-        reset()
+        search()
         job = scope.launch {
             val started = try {
                 login.start(address)
             } catch (_: IOException) {
+                // An attempt that was given up must not speak for the next one.
+                ensureActive()
                 current.value = Connecting.NoNextcloud
                 return@launch
             }
@@ -58,7 +68,7 @@ class Logins(
     }
 
     fun form(storage: Storage, replaces: String?) {
-        reset()
+        search()
         job = scope.launch { store(storage, replaces, StorageForm.host(storage.options)) }
     }
 

@@ -5,7 +5,7 @@ Der beidseitige Abgleich ist neu und wird noch erprobt. Sichere wichtige Daten z
 Der Schwerpunkt liegt auf Nextcloud und WebDAV. Anderer Speicher, den rclone unterstützt, funktioniert ebenfalls, hat aber keine Priorität.
 
 <b>Abgleich</b>
-• Hochladen, Herunterladen oder Beidseitig (Bisync), dazu Kopieren und Verschieben
+• Hochladen, Herunterladen oder Beidseitig (Bisync)
 • Konfliktregeln, Löschgrenze und ein Probelauf, der nichts verändert
 • Zeitpläne, Auslöser und Bedingungen wie nur WLAN oder nur beim Laden
 • Verständliche Fehlermeldungen statt roher rclone-Ausgabe

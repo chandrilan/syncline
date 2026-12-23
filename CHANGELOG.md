@@ -6,6 +6,12 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 
 ## Unreleased
 
+Syncline has been written anew. After the update from 0.1.0:
+
+- Your storages are still there. Only if you had protected them with a password, connect them again.
+- **Set up your syncs again.** The old ones are not taken over. Your files stay where they are.
+- Syncline now needs Android 13 or newer and a 64 bit device.
+
 ### Added
 
 - A new interface, written from scratch. The start page answers one question: is everything safe? It takes its colors
@@ -20,6 +26,10 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 - Export and import of the whole setup, protected by a password, and import of an rclone.conf.
 - Pause a sync, or let one start after another.
 - Live progress in the notification, with a stop button.
+- The start page shows how far a sync is, how long it will take and which file is moving where.
+- Hold a folder on the start page to sync, pause, change or delete it.
+- Filters are put together from sentences. The patterns of rclone are still there for those who want them.
+- Choosing a folder also shows the files in it.
 - A widget and a tile for the quick settings.
 - A self-test in the settings. It tries out syncing on your phone and with your storage, using throwaway files only.
 - Syncline checks itself: once a day it compares both sides after a sync, and it tells you when a schedule started late and why.
@@ -27,6 +37,16 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 ### Changed
 
 - The code of the rewritten app is licensed under AGPL-3.0-or-later. Inherited code, including 0.1.x, stays GPL-3.0-or-later or MIT.
+
+### Fixed
+
+- A folder that was emptied on purpose no longer blocks a two-way sync for good: its deletions can be allowed.
+- Up to five deleted files are no reason to stop any more, as long as copies go to the backup folder.
+- The login to a Nextcloud shows at once that it is searching, and more taps no longer start it over.
+- Creating a folder shows at once that it is working.
+- A new sync whose preview would delete files can be started, instead of leading back to the first step.
+- Deleting a sync also takes away its notifications.
+- A saved error report is no longer empty if Android closed the app in the meantime.
 
 ### Security
 

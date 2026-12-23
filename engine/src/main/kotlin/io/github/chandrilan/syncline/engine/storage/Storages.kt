@@ -31,10 +31,11 @@ public class Storages(private val rclone: RcloneClient) {
         null
     }
 
-    /** The names of the folders in [folder], sorted. Also the test whether a login works. */
-    public suspend fun folders(folder: RemoteFolder): Answer<List<String>> =
-        ask(folder, "lsjson", "--dirs-only", "--no-modtime", "--no-mimetype") { text ->
-            json.decodeFromString<List<Entry>>(text).map { it.name }.sortedWith(String.CASE_INSENSITIVE_ORDER)
+    /** What is in [folder], sorted by name. Also the test whether a login works. */
+    public suspend fun list(folder: RemoteFolder): Answer<List<Entry>> =
+        // Servers send files and folders in one answer, so asking for folders alone would not be faster.
+        ask(folder, "lsjson", "--no-modtime", "--no-mimetype") { text ->
+            json.decodeFromString<List<Entry>>(text).sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
         }
 
     public suspend fun create(folder: RemoteFolder): Answer<Unit> = ask(folder, "mkdir") { }
@@ -45,8 +46,11 @@ public class Storages(private val rclone: RcloneClient) {
     @Serializable
     public data class Space(val total: Long? = null, val used: Long? = null, val free: Long? = null)
 
+    /** @property size in bytes, negative if the storage does not know it */
     @Serializable
-    private data class Entry(@SerialName("Name") val name: String)
+    public data class Entry(
+        @SerialName("Name") val name: String, @SerialName("IsDir") val isFolder: Boolean = false, @SerialName("Size") val size: Long = -1,
+    )
 
     private suspend fun <T> ask(folder: RemoteFolder, command: String, vararg options: String, read: (String) -> T): Answer<T> {
         // Only for its knowledge of rclone's messages, there is no such task.

@@ -145,7 +145,7 @@ class SyncEngineTest {
         assertEquals(SyncOutcome.Blocked(BlockReason.Locked), engine(rclone).preview(twoWay))
     }
 
-    private val tooMany = Answer(code = 1, log = listOf(error("too many deletes (>50%, 2 of 3) on Path1 x. Run with --force if desired.")))
+    private val tooMany = Answer(code = 1, log = listOf(error("too many deletes (>50%, 7 of 9) on Path1 x. Run with --force if desired.")))
     private fun plan(deletes: Int, copies: Int = 0) = Answer(
         log = List(deletes) { """{"level":"notice","msg":"- Path2             Queue delete                                - cloud:Docs/d$it"}""" } +
             List(copies) { """{"level":"notice","msg":"- Path1             Queue copy to Path2                         - cloud:Docs/c$it"}""" }
@@ -154,22 +154,43 @@ class SyncEngineTest {
     @Test
     fun `too many deletions stop a two-way run, but the user sees which`() = runTest {
         useBaseline()
-        val rclone = FakeRclone(tooMany, plan(deletes = 2))
+        val rclone = FakeRclone(tooMany, plan(deletes = 7))
         val outcome = engine(rclone).sync(twoWay) as SyncOutcome.Blocked
-        assertEquals(BlockReason.TooManyDeletes(Side.Remote, 2, 3, 50), outcome.reason)
-        assertEquals(2, outcome.report.count(Change.Kind.Deleted))
+        assertEquals(BlockReason.TooManyDeletes(Side.Remote, 7, 9, 50), outcome.reason)
+        assertEquals(7, outcome.report.count(Change.Kind.Deleted))
         assertTrue("--dry-run" in rclone.commands.last())
     }
 
     @Test
     fun `an approval lifts the limit only for as many deletions`() = runTest {
         useBaseline()
-        val allowed = FakeRclone(tooMany, plan(deletes = 2), Answer())
-        assertTrue(engine(allowed).sync(twoWay, SyncOptions(approvedDeletes = 2)) is SyncOutcome.Done)
+        val allowed = FakeRclone(tooMany, plan(deletes = 7), Answer())
+        assertTrue(engine(allowed).sync(twoWay, SyncOptions(approvedDeletes = 7)) is SyncOutcome.Done)
         assertTrue("--force" in allowed.commands[2] && "--dry-run" !in allowed.commands[2])
 
-        val more = FakeRclone(tooMany, plan(deletes = 3))
-        assertTrue(engine(more).sync(twoWay, SyncOptions(approvedDeletes = 2)) is SyncOutcome.Blocked)
+        val more = FakeRclone(tooMany, plan(deletes = 8))
+        assertTrue(engine(more).sync(twoWay, SyncOptions(approvedDeletes = 7)) is SyncOutcome.Blocked)
+    }
+
+    @Test
+    fun `a few deletions in a small folder are carried out`() = runTest {
+        useBaseline()
+        assertTrue(engine(FakeRclone(tooMany, plan(deletes = 1, copies = 40), Answer())).sync(twoWay) is SyncOutcome.Done)
+    }
+
+    @Test
+    fun `an empty side is emptied on the other one only after an approval`() = runTest {
+        useBaseline()
+        val empty = Answer(code = 1, log = listOf(error("Empty current Path2 listing. Cannot sync to an empty directory: x")))
+        val list = Answer(output = listOf("+ a"))
+        val refused = SyncOutcome.Blocked(BlockReason.FolderEmpty(Side.Remote), SyncReport(setOf(Change(Side.Local, "a", Change.Kind.Deleted))))
+        assertEquals(refused, engine(FakeRclone(empty, list)).sync(twoWay))
+        assertEquals(refused, engine(FakeRclone(empty, list)).preview(twoWay))
+
+        val rclone = FakeRclone(empty, list, Answer(), Answer())
+        assertTrue(engine(rclone).sync(twoWay, SyncOptions(approvedDeletes = 1)) is SyncOutcome.Done)
+        assertEquals("touch", rclone.commands[2].arguments.first())
+        assertTrue("--force" in rclone.commands[3] && "--dry-run" !in rclone.commands[3])
     }
 
     @Test

@@ -7,12 +7,10 @@ Built for Nextcloud and WebDAV: upload, download or two-way, like the Nextcloud 
 [<img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="28">](https://apps.obtainium.imranr.dev/redirect.html?r=obtainium://add/https://github.com/chandrilan/syncline)
 [![Latest release](https://img.shields.io/github/v/release/chandrilan/syncline?style=for-the-badge&logo=github&label=APK)](https://github.com/chandrilan/syncline/releases/latest)
 
-> **Status: 0.1.x, pre-release.** Upload and download are inherited from Round Sync. Two-way sync (bisync) is new
-> and **experimental**: it has not yet proven itself on real devices, so keep a backup of anything important.
-> The rest of the app is being rebuilt.
-> **Do not use 0.1.0 with real data.** Known bugs: dry runs show nothing, one-way sync misses edits that keep the file
-> size, and syncing an empty folder deletes everything on the other side. They are fixed in the rewrite, not in 0.1.x.
-> See [docs/PLAN.md](docs/PLAN.md) (German) for progress and direction.
+> **Status: pre-release.** The app has been written anew and is now being tried in daily use. Keep a backup of anything important.
+> **Do not use the released version 0.1.0 with real data.** It is the old app: dry runs show nothing, one-way sync misses
+> edits that keep the file size, and syncing an empty folder deletes everything on the other side. The new app has none of
+> these bugs, and there is no release of it yet. See [docs/PLAN.md](docs/PLAN.md) (German) for progress and direction.
 
 ## Install
 
@@ -22,11 +20,11 @@ Scan the code with your phone to open the F-Droid repository, or use the [instal
 
 ## What it does
 
-- **Three main modes:** upload (phone to server), download (server to phone) and **two-way** with rclone bisync, where changes on either side are carried over, deletions included
-- Safety checks before every run: empty-folder guard, delete limit, modification-time support, storage access
-- Dry run, conflict rules, "reset state", clear error messages
-- Schedules and triggers (Wi-Fi, charging)
-- Copy and move as well
+- **Three modes:** upload (phone to server), download (server to phone) and **two-way** with rclone bisync, where changes on either side are carried over. You choose whether deletions are carried over too
+- Safety checks before every run: empty folders, too many deletions, missing storage access. Replaced and deleted files go to a backup folder
+- A preview before the first run, conflicts side by side, a history of every file
+- Shortly after a change, at an interval, daily or by hand, on Wi-Fi or while charging only
+- Nextcloud with a login in the browser; WebDAV, SFTP, SMB, S3 and more with a form
 - No account, no ads, no analytics
 
 ## What it does not do
@@ -39,25 +37,21 @@ You need JDK 17 or newer and the Android SDK. For an APK also Go (exact version 
 (version in `gradle.properties`), because rclone is built from source.
 
 ```sh
-./gradlew assembleDebug    # debug build of the new app
+./gradlew assembleDebug    # debug build
 ./gradlew lintDebug test   # lint and JVM tests
 ```
 
-The new app is being built in `app/` and `engine/` and cannot sync yet. The released app is in `legacy/`, a
-separate Gradle build that also needs Go and the NDK from `legacy/gradle.properties`.
-
 Release builds are made by CI from a `vX.Y.Z` tag, see [CONTRIBUTING.md](CONTRIBUTING.md).
-Android versions: 0.1.0 has minSdk 23 and targetSdk 35, the new app has minSdk 33 and targetSdk 37. The plan is in [docs/PLAN.md](docs/PLAN.md),
+Android 13 or newer (minSdk 33, targetSdk 37). The plan is in [docs/PLAN.md](docs/PLAN.md),
 the per-release Android checklist in [docs/ANDROID-API-MATRIX.md](docs/ANDROID-API-MATRIX.md).
 
 ## Origin
 
 Syncline runs on [rclone](https://rclone.org). It began as a fork of [Round Sync](https://github.com/newhinton/Round-Sync),
-and 0.1.x still is one. The new app in `app/` and `engine/` is written from scratch. The earlier projects and their
+and has since been written from scratch. The earlier projects and their
 authors are named in [NOTICE](NOTICE).
 
 ## License
 
-New code is [AGPL-3.0-or-later](LICENSE). Code inherited from earlier projects, including the released app in
-`legacy/`, stays [GPL-3.0-or-later](LICENSES/GPL-3.0.txt) or MIT. Details are in [NOTICE](NOTICE); the older notices
+New code is [AGPL-3.0-or-later](LICENSE). Code inherited from earlier projects, which includes version 0.1.0, stays [GPL-3.0-or-later](LICENSES/GPL-3.0.txt) or MIT. Details are in [NOTICE](NOTICE); the older notices
 are kept in [LICENSES/](LICENSES/). rclone is a trademark of its owner. Syncline is not an official rclone product.

@@ -4,6 +4,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -27,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -51,6 +53,7 @@ import io.github.chandrilan.syncline.ui.parts.reasonTitle
 /** How far a new login is. */
 sealed interface Connecting {
     data object Idle : Connecting
+    data object Searching : Connecting
 
     /** The browser is open. */
     data object Browser : Connecting
@@ -66,23 +69,26 @@ sealed interface Connecting {
 @Composable
 fun NextcloudScreen(address: String, state: Connecting, onAddress: (String) -> Unit, onBack: () -> Unit, onStart: () -> Unit) =
     Page(stringResource(R.string.connect_title, "Nextcloud"), onBack, subtitle = stringResource(R.string.connect_nextcloud_text)) {
+        val ready = address.isNotBlank() && !isBusy(state)
         part {
             Group {
                 OutlinedTextField(
                     address, onAddress, Modifier.fillMaxWidth().padding(vertical = 6.dp), label = { Text(stringResource(R.string.connect_address)) }, singleLine = true,
-                    placeholder = { Text("cloud.example.org") }, shape = MaterialTheme.shapes.small, keyboardOptions = ADDRESS,
-                    enabled = state != Connecting.Testing,
+                    placeholder = { Text("cloud.example.org") }, shape = MaterialTheme.shapes.small, keyboardOptions = ADDRESS.copy(imeAction = ImeAction.Go),
+                    keyboardActions = KeyboardActions(onGo = { if (ready) onStart() }), enabled = state != Connecting.Testing,
                 )
             }
         }
         part { StateOf(state) }
         part {
             val text = if (state == Connecting.Browser) R.string.connect_browser_again else R.string.connect_browser
-            MainButton(stringResource(text), onStart, enabled = address.isNotBlank() && state != Connecting.Testing)
+            MainButton(stringResource(text), onStart, enabled = ready)
             Note(stringResource(R.string.connect_home_network))
             Note(stringResource(R.string.connect_encrypted))
         }
     }
+
+private fun isBusy(state: Connecting) = state == Connecting.Searching || state == Connecting.Testing
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -91,9 +97,14 @@ private fun StateOf(state: Connecting) {
     fun failed(text: String) = Group(title = stringResource(R.string.connect_failed)) { Text(text, style = MaterialTheme.typography.bodyMedium) }
     when (state) {
         Connecting.Idle, is Connecting.Done -> Unit
-        Connecting.Browser, Connecting.Testing -> {
+        Connecting.Searching, Connecting.Browser, Connecting.Testing -> {
             LinearWavyProgressIndicator(Modifier.fillMaxWidth())
-            Note(stringResource(if (state == Connecting.Browser) R.string.connect_browser_waiting else R.string.connect_testing))
+            val text = when (state) {
+                Connecting.Searching -> R.string.connect_searching
+                Connecting.Browser -> R.string.connect_browser_waiting
+                else -> R.string.connect_testing
+            }
+            Note(stringResource(text))
         }
         Connecting.NoNextcloud -> failed(stringResource(R.string.connect_no_nextcloud))
         Connecting.NoBrowser -> failed(stringResource(R.string.connect_no_browser))
@@ -136,7 +147,7 @@ fun FormScreen(
         part {
             StateOf(state)
             if (otherAccount) Note(stringResource(R.string.connect_other_account))
-            MainButton(stringResource(R.string.connect_test), onConnect, enabled = state != Connecting.Testing && StorageForm.isReady(provider, values))
+            MainButton(stringResource(R.string.connect_test), onConnect, enabled = !isBusy(state) && StorageForm.isReady(provider, values))
             Note(stringResource(R.string.connect_encrypted))
         }
     }

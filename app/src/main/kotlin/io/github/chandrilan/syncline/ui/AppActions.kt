@@ -101,8 +101,8 @@ class AppActions(private val context: Context) : Actions {
     /** Paused, so that nothing starts before the user has seen the preview. */
     override suspend fun create(draft: TaskDraft): Long = scheduler.add(draft.toTask().copy(paused = true), draft.keepBackups)
 
-    override fun begin(task: Long, preview: Long, draft: TaskDraft) = later {
-        scheduler.approve(preview)
+    override fun begin(task: Long, preview: Long, draft: TaskDraft, allowDeletes: Boolean) = later {
+        if (allowDeletes) scheduler.approveDeletes(preview) else scheduler.approve(preview)
         val stored = change(task) { it.copy(name = draft.toTask().name, paused = false) } ?: return@later
         draft.toSchedule(stored.id)?.let { scheduler.save(it) }
         scheduler.request(task, Trigger.Manual)

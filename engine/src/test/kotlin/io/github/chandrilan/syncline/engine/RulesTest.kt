@@ -51,8 +51,8 @@ class RulesTest {
         assertEquals(BlockReason.FolderReadOnly, Rules.checkLocalFolder(LocalFolderState.ReadOnly, twoWay, hasBaseline = true))
     }
 
-    private fun checkDeletes(source: Int, target: Int, deletes: Int, limit: Int = 50, approved: Int? = null) =
-        Rules.checkDeletes(FileCount(source, target, deletes), Side.Remote, limit, approved)
+    private fun checkDeletes(source: Int, target: Int, deletes: Int, limit: Int = 50, approved: Int? = null, keepsBackups: Boolean = false) =
+        Rules.checkDeletes(FileCount(source, target, deletes), Side.Remote, limit, approved, keepsBackups)
 
     @Test
     fun `an empty source never empties the target`() {
@@ -68,6 +68,15 @@ class RulesTest {
         assertEquals(BlockReason.TooManyDeletes(Side.Remote, 1, 10, 0), checkDeletes(source = 9, target = 10, deletes = 1, limit = 0))
         // No overflow with large folders.
         assertNull(checkDeletes(source = 2_000_000_000, target = 2_000_000_000, deletes = 900_000_000))
+    }
+
+    @Test
+    fun `a few deletions are no reason to ask as long as a copy stays`() {
+        assertNull(checkDeletes(source = 1, target = 1, deletes = 1, keepsBackups = true))
+        assertNull(checkDeletes(source = 1, target = 6, deletes = 5, keepsBackups = true))
+        assertEquals(BlockReason.TooManyDeletes(Side.Remote, 1, 1, 50), checkDeletes(source = 1, target = 1, deletes = 1))
+        assertEquals(BlockReason.TooManyDeletes(Side.Remote, 6, 6, 50), checkDeletes(source = 1, target = 6, deletes = 6, keepsBackups = true))
+        assertEquals(BlockReason.FolderEmpty(Side.Local), checkDeletes(source = 0, target = 1, deletes = 1, keepsBackups = true))
     }
 
     @Test

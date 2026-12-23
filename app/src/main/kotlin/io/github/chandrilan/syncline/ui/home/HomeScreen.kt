@@ -3,6 +3,7 @@ package io.github.chandrilan.syncline.ui.home
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
@@ -10,7 +11,10 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -27,6 +31,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,15 +43,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
@@ -55,23 +63,30 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import io.github.chandrilan.syncline.R
-import io.github.chandrilan.syncline.data.Direction
 import io.github.chandrilan.syncline.state.Folder
 import io.github.chandrilan.syncline.state.FolderStatus
 import io.github.chandrilan.syncline.state.Headline
 import io.github.chandrilan.syncline.state.Statuses
+import io.github.chandrilan.syncline.ui.folder.FolderAction
 import io.github.chandrilan.syncline.ui.parts.Icons
+import io.github.chandrilan.syncline.ui.parts.Traffic
 import io.github.chandrilan.syncline.ui.parts.ago
 import io.github.chandrilan.syncline.ui.parts.headlineTitle
 import io.github.chandrilan.syncline.ui.parts.progress
 import io.github.chandrilan.syncline.ui.parts.statusIcon
 import io.github.chandrilan.syncline.ui.parts.statusText
+import io.github.chandrilan.syncline.ui.parts.targets
+import io.github.chandrilan.syncline.ui.parts.timeLeft
 import io.github.chandrilan.syncline.ui.theme.LocalMotion
 import io.github.chandrilan.syncline.ui.theme.LocalRock
 import io.github.chandrilan.syncline.ui.theme.Rock
+import kotlin.math.PI
+import kotlin.math.sin
 
 /**
  * The start page. Every folder is a layer of rock: it flows while it syncs and breaks when it needs the user.
@@ -82,7 +97,7 @@ import io.github.chandrilan.syncline.ui.theme.Rock
 @Composable
 fun HomeScreen(
     folders: List<Folder>, onOpen: (Folder) -> Unit, onSettings: () -> Unit, modifier: Modifier = Modifier, bottomSpace: Dp = 96.dp,
-    layerModifier: @Composable (Folder) -> Modifier = { Modifier },
+    layerModifier: @Composable (Folder) -> Modifier = { Modifier }, onAction: (Folder, FolderAction) -> Unit = { _, _ -> },
 ) {
     val rock = LocalRock.current
     // Whoever needs the user comes first, so nobody has to scroll for it.
@@ -94,11 +109,17 @@ fun HomeScreen(
             val least = 92.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
             val count = sorted.size.coerceAtLeast(if (sorted.isEmpty()) RESTING_LAYERS else 1)
             val layer = ((maxHeight - TOP - bottomSpace) / count).coerceAtLeast(least)
-            val total = maxOf(maxHeight, TOP + layer * count + bottomSpace)
+            // Whoever is at work gets room to show it.
+            val extra = 58.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+            val heights = List(count) { i -> animateDpAsState(if (sorted.getOrNull(i)?.status is FolderStatus.Running) maxOf(layer, least + extra) else layer).value }
+            val total = maxOf(maxHeight, heights.fold(TOP + bottomSpace) { sum, height -> sum + height })
+            val touches = remember(sorted.map { it.task.id }) { sorted.map { MutableInteractionSource() } }
             Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).height(total).layers(sorted, count, layer).padding(top = TOP),
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).height(total).layers(sorted, heights, touches).padding(top = TOP),
             ) {
-                for (folder in sorted) LayerText(folder, layerModifier(folder).height(layer)) { onOpen(folder) }
+                sorted.forEachIndexed { i, folder ->
+                    LayerText(folder, touches[i], layerModifier(folder).height(heights[i]), { onOpen(folder) }) { onAction(folder, it) }
+                }
             }
         }
     }
@@ -143,27 +164,63 @@ private fun text(headline: Headline, folders: List<Folder>): String = when (head
 }
 
 @Composable
-private fun LayerText(folder: Folder, modifier: Modifier, onClick: () -> Unit) {
+private fun LayerText(folder: Folder, touch: MutableInteractionSource, modifier: Modifier, onClick: () -> Unit, onAction: (FolderAction) -> Unit) {
     val rock = LocalRock.current
-    val color = if (folder.status.isYourTurn) rock.onTurn else rock.onLayer
-    Row(
-        modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
+    val status = folder.status
+    val color = if (status.isYourTurn) rock.onTurn else rock.onLayer
+    var menu by remember { mutableStateOf(false) }
+    Column(
+        // The rock itself shows the touch, a rectangle would not fit its shape.
+        modifier.fillMaxWidth()
+            .combinedClickable(
+                touch, indication = null, role = Role.Button, onLongClickLabel = stringResource(R.string.more_actions), onLongClick = { menu = true }, onClick = onClick,
+            )
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).padding(horizontal = 22.dp).padding(top = 6.dp),
-        Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
+        Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
     ) {
-        Icon(statusIcon(folder.status, folder.task.direction), null, tint = color)
-        Column(Modifier.weight(1f)) {
-            Text(folder.task.name, color = color, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.titleLarge)
-            Text(statusText(folder.status), color = color, maxLines = 2, style = MaterialTheme.typography.bodySmall)
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            Icon(statusIcon(status, folder.task.direction), null, tint = color)
+            Column(Modifier.weight(1f)) {
+                Text(folder.task.name, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleLarge)
+                Text(statusText(status), color = color, maxLines = 2, style = MaterialTheme.typography.bodySmall)
+            }
+            val done = (status as? FolderStatus.Running)?.let { progress(it.run) }
+            if (done != null) Text(stringResource(R.string.percent, (done * 100).toInt()), color = color, style = MaterialTheme.typography.headlineMedium)
         }
-        val done = (folder.status as? FolderStatus.Running)?.let { progress(it.run) }
-        if (done != null) Text(stringResource(R.string.percent, (done * 100).toInt()), color = color, style = MaterialTheme.typography.headlineMedium)
+        if (status is FolderStatus.Running) {
+            Traffic(targets(folder.task.direction, status.live), color)
+            val file = status.live?.transferring?.firstOrNull()?.name?.substringAfterLast('/')
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text(file.orEmpty(), Modifier.weight(1f), color = color, maxLines = 1, overflow = TextOverflow.MiddleEllipsis, style = MaterialTheme.typography.bodySmall)
+                timeLeft(status.live)?.let { Text(it, color = color, maxLines = 1, style = MaterialTheme.typography.bodySmall) }
+            }
+        }
+        LayerMenu(folder, menu, { menu = false }, onAction)
+    }
+}
+
+/** What people want to do with a folder without opening it first. */
+@Composable
+private fun LayerMenu(folder: Folder, open: Boolean, onDismiss: () -> Unit, onAction: (FolderAction) -> Unit) {
+    DropdownMenu(open, onDismiss, offset = DpOffset(22.dp, 0.dp)) {
+        @Composable
+        fun entry(action: FolderAction, text: Int, icon: ImageVector, danger: Boolean = false) {
+            val color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+            DropdownMenuItem(
+                text = { Text(stringResource(text), color = color) }, onClick = { onDismiss(); onAction(action) }, leadingIcon = { Icon(icon, null, tint = color) },
+            )
+        }
+        if (folder.status is FolderStatus.Running) entry(FolderAction.Stop, R.string.stop, Icons.Stop) else entry(FolderAction.Sync, R.string.sync_now, Icons.Play)
+        if (folder.task.paused) entry(FolderAction.Resume, R.string.resume, Icons.Bolt) else entry(FolderAction.Pause, R.string.pause, Icons.Pause)
+        entry(FolderAction.Preview, R.string.preview, Icons.Eye)
+        entry(FolderAction.Edit, R.string.edit, Icons.Edit)
+        entry(FolderAction.Delete, R.string.delete_sync, Icons.Delete, danger = true)
     }
 }
 
 /** Draws the rock. Reads everything that moves only while drawing, and nothing moves while nothing happens. */
 @Composable
-private fun Modifier.layers(folders: List<Folder>, count: Int, layer: Dp): Modifier {
+private fun Modifier.layers(folders: List<Folder>, heights: List<Dp>, touches: List<MutableInteractionSource>): Modifier {
     val rock = LocalRock.current
     val moves = LocalMotion.current
     val states = folders.map { it.status::class }
@@ -183,20 +240,25 @@ private fun Modifier.layers(folders: List<Folder>, count: Int, layer: Dp): Modif
         val shown by animateFloatAsState(share ?: 0f)
         if (share == null) null else shown
     }
+    val touched = touches.map { source ->
+        val pressed by source.collectIsPressedAsState()
+        val focused by source.collectIsFocusedAsState()
+        animateFloatAsState(if (pressed || focused) .14f else 0f)
+    }
     return drawWithCache {
         val shape = Rock(size.width, density)
-        val height = layer.toPx()
-        val depth = Rock.depth(height, density)
+        val depth = Rock.depth(heights.min().toPx(), density)
+        val tops = heights.runningFold(TOP.toPx()) { top, height -> top + height.toPx() }
         val path = Path()
-        val stream = Path()
-        val dash = 22.dp.toPx()
+        val part = Path()
+        val fill = if (rock.onLayer.luminance() < .5f) Color.White.copy(alpha = .42f) else Color.White.copy(alpha = .13f)
         onDrawBehind {
-            for (i in 0 until count) {
+            for (i in heights.indices) {
                 val folder = folders.getOrNull(i)
                 val status = folder?.status
                 val running = status is FolderStatus.Running
                 val turn = status?.isYourTurn == true
-                val base = TOP.toPx() + i * height - 12.dp.toPx()
+                val base = tops[i] - 12.dp.toPx()
                 fun y(x: Float) = base + shape.edge(x, i, depth, swing.value * density, if (running) phase.value else null, turn)
                 val stops = shape.stops(turn)
                 path.rewind()
@@ -206,17 +268,27 @@ private fun Modifier.layers(folders: List<Folder>, count: Int, layer: Dp): Modif
                 path.lineTo(0f, size.height)
                 path.close()
                 drawPath(path, if (turn) rock.turn else rock.layers[i % rock.layers.size])
-                val share = shares.getOrNull(i) ?: continue
-                // The stream of files, as far as the sync has come.
-                val end = maxOf(share, .04f) * size.width
-                stream.rewind()
-                stream.moveTo(0f, y(0f) + 13.dp.toPx())
-                for (x in stops) if (x <= end) stream.lineTo(x, y(x) + 13.dp.toPx())
-                val direction = if (folder?.task?.direction == Direction.Download) 1f else -1f
-                drawPath(
-                    stream, Color.White,
-                    style = Stroke(5.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(.1f, dash), direction * phase.value * 6 * dash)),
-                )
+                val share = shares.getOrNull(i)
+                if (share != null) {
+                    // What is done fills the layer like water, up to a front that moves.
+                    val end = share * size.width
+                    // The lowest layer reaches down to the end.
+                    val bottom = if (i == heights.lastIndex) size.height else tops[i + 1] + depth + 12.dp.toPx()
+                    fun front(y: Float) = end + sin(y / 13.dp.toPx() + phase.value * 2 * PI.toFloat()) * 3.dp.toPx()
+                    part.rewind()
+                    part.moveTo(0f, bottom)
+                    part.lineTo(0f, y(0f))
+                    for (x in stops) if (x < end) part.lineTo(x, y(x))
+                    var down = y(end)
+                    while (down < bottom) {
+                        part.lineTo(front(down), down)
+                        down += 4.dp.toPx()
+                    }
+                    part.close()
+                    clipPath(path) { drawPath(part, fill) }
+                }
+                val touch = touched.getOrNull(i)?.value ?: 0f
+                if (touch > 0f) drawPath(path, (if (turn) rock.onTurn else rock.onLayer).copy(alpha = touch))
             }
         }
     }

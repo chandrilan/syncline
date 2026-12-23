@@ -8,13 +8,13 @@ Stand: 23.12.2026 · veröffentlicht: 0.1.0
 
 ## 1. Wo stehen wir?
 
-**2 von 6 Etappen geschafft.** Als Nächstes: der neue Android-Teil. Die neue Oberfläche und die Werkzeuge für den Probebetrieb entstehen parallel.
+**3 von 6 Etappen geschafft.** Als Nächstes: die neue Oberfläche. Sie ist gebaut und wird auf dem Handy ausprobiert. Die Werkzeuge für den Probebetrieb sind auch gebaut.
 
 | | Etappe | Was du danach hast | Version | Arbeit | Erledigt |
 |:-:|---|---|---|---|---|
 | ✅ | **1. Fundament** | Eigene, schlanke App, die sich installieren lässt | 0.1.0 | 🟦🟦🟦 | 4 von 4 |
 | ✅ | **2. Neuer Motor** | Bewiesen: Der Sync verliert nichts | intern | 🟦🟦🟦 | 6 von 6 |
-| 🔨 | **3. Neuer Android-Teil** | Läuft pünktlich im Hintergrund, übersteht Abbruch und Neustart | intern | 🟦🟦🟦 | 3 von 7 |
+| ✅ | **3. Neuer Android-Teil** | Läuft pünktlich im Hintergrund, übersteht Abbruch und Neustart | intern | 🟦🟦🟦 | 7 von 7 |
 | 🔨 | **4. Neue Oberfläche** | Eine richtig schicke, einfache App, in der alles bedienbar ist. Der alte Code ist weg | 0.5 | 🟦🟦🟦 | 5 von 11 |
 | 🔨 | **5. Probebetrieb** | 🏁 **Daily Driver** | 0.9 | 🟦🟦 + 2 Wochen | 0 von 4 |
 | ⬜ | **6. Feinschliff** | Fertige App, auch für andere | 1.0 | 🟦🟦 | 0 von 6 |
@@ -52,22 +52,24 @@ Reines Kotlin ohne Android. Läuft und testet sich auf jedem Rechner.
 
 **Nachweis (22.12.2026):** 140 Prüfungen und 8 Zufallsfälle grün bei jedem Push, 60 von 60 Zufallsfällen im Nachtlauf. Gegenprobe: Ein absichtlich eingebauter Fehler wird gefunden, und sein Startwert wiederholt ihn. Laufzeiten in Abschnitt 5.
 
-### 🔨 Etappe 3: Neuer Android-Teil
+### ✅ Etappe 3: Neuer Android-Teil
 
 | | Aufgabe | Was es bedeutet | Arbeit |
 |:-:|---|---|---|
 | ✅ | Neue Datenbank | Tasks, Zeitpläne, Verlauf. Alte Tasks werden nicht übernommen | 🟦🟦 |
 | ✅ | Neuer Sync-Ablauf | rclone läuft auf Android, lässt sich sauber stoppen und hält die Speichergrenzen aus (gemessen). Übersteht Abbruch, Neustart und das 6-Stunden-Limit. Ohne Netz wird nachgeholt | 🟦🟦🟦 |
-| 🔨 | Zeitpläne | Uhrzeit, Intervall, nur WLAN, nur beim Laden | 🟦🟦 |
+| ✅ | Zeitpläne | Uhrzeit, Intervall, nur WLAN, nur beim Laden | 🟦🟦 |
 | ✅ | Sync bei neuen Dateien | Fotos gehen kurz nach der Aufnahme hoch, nicht erst nachts | 🟦🟦 |
-| 🔨 | Sicherheitsnetz | Pflicht-Probelauf vor dem ersten Bisync, strenge Löschgrenze, Sicherungsordner für Gelöschtes und Überschriebenes | 🟦🟦 |
-| 🔨 | Neue Benachrichtigungen | Leise bei Erfolg, laut bei Problemen, mit funktionierendem „Wiederholen“ | 🟦 |
-| 🔨 | Virtuelle Handys im automatischen Test | Android 13 bis 17, dazu die Beta von 18. Zwei bei jedem Push, alle nachts | 🟦🟦 |
+| ✅ | Sicherheitsnetz | Pflicht-Probelauf vor dem ersten Bisync, strenge Löschgrenze, Sicherungsordner für Gelöschtes und Überschriebenes | 🟦🟦 |
+| ✅ | Neue Benachrichtigungen | Leise bei Erfolg, laut bei Problemen, mit funktionierendem „Wiederholen“ | 🟦 |
+| ✅ | Virtuelle Handys im automatischen Test | Android 13 bis 17, dazu die Beta von 18. Zwei bei jedem Push, alle nachts | 🟦🟦 |
 
-**Nachweis (22.12.2026)**
+**Nachweis (23.12.2026)**
 
-- Android 13 und 17, [CI-Lauf 51127709191](https://github.com/chandrilan/syncline/actions/runs/51127709191): Ein geplanter Lauf wird hart beendet, das Gerät neu gestartet, danach sind beide Seiten gleich. Ebenso nach Netzverlust, ohne Netz und bei „nur WLAN“, auf 17 auch nach dem Zeitlimit.
-- Android 13 bis 17, [Nachtlauf 51107821014](https://github.com/chandrilan/syncline/actions/runs/51107821014): derselbe Abbruch mit 10.000 Dateien bestanden. rclone brauchte höchstens rund 120 MB, Android stoppte den Auftrag bis zu zweimal.
+- Android 13 bis 17 und die Beta von 18, [Nachtlauf 51233252208](https://github.com/chandrilan/syncline/actions/runs/51233252208): Ein geplanter Lauf mit 10.000 Dateien wird hart beendet, das Handy neu gestartet, danach sind beide Seiten gleich. Ebenso nach Netzverlust, ohne Netz, bei „nur WLAN“ und „nur beim Laden“, ab Android 15 auch nach dem Zeitlimit und ab 17 über der Speichergrenze. rclone brauchte höchstens rund 120 MB.
+- Beendet Android nur die App, läuft es ohne Neustart von allein weiter: 24 von 24 Mal auf Android 14, 16, 17 und der Beta von 18, [Kurztest 51225675346](https://github.com/chandrilan/syncline/actions/runs/51225675346).
+- Uhrzeiten, neue Dateien, Pflicht-Probelauf, Löschgrenze, Benachrichtigungen und „Wiederholen“: Prüfungen auf jedem dieser Handys. Intervalle: Prüfung ohne Handy.
+- Noch auf keinem echten Handy gelaufen, das kommt in Etappe 5.
 
 **Fertig, wenn:** Ein geplanter Lauf wird im Emulator mitten drin beendet, das Gerät neu gestartet, und danach sind beide Seiten gleich.
 
@@ -87,14 +89,14 @@ Reines Kotlin ohne Android. Läuft und testet sich auf jedem Rechner.
 | ✅ | Klickbarer Entwurf | Du siehst und änderst die App, bevor sie programmiert wird. [prototype.html](design/prototype.html), am 22.12.2026 von dir angenommen | 🟦🟦 |
 | ✅ | Designsystem | Farben, Schrift, Formen, Bewegung und Bausteine, hell und dunkel, einmal festgelegt. Bei jedem Test werden alle Seiten gezeichnet und mit [gespeicherten Bildern](../app/src/test/pictures) verglichen | 🟦🟦 |
 | ✅ | Startseite | Eine Zeile pro Ordner: alles gut, läuft gerade, braucht dich. Belegt mit Bildern für hell, dunkel, Systemfarben, große Schrift, viele Ordner und jeden Zustand | 🟦🟦 |
-| 🔨 | Nextcloud verbinden | Anmelden im Browser, kein Passwort in der App. WebDAV per Formular. Gebaut, der Ablauf ist gegen einen nachgebauten Server getestet. Es fehlt der Versuch mit deiner Nextcloud auf dem Handy | 🟦🟦 |
+| 🔨 | Nextcloud verbinden | Anmelden im Browser, kein Passwort in der App. WebDAV per Formular. Gebaut, der Ablauf ist gegen einen nachgebauten Server getestet. Am 23.12.2026 auf einem Pixel 9a mit einer echten Nextcloud angemeldet. Dabei fehlte die Rückmeldung beim Suchen, das ist behoben und muss noch einmal probiert werden | 🟦🟦 |
 | 🔨 | SFTP, SMB, S3 und Ähnliche verbinden | Die App baut die Formulare aus rclones eigener Anbieterliste. Google Drive, OneDrive und Dropbox sind ausgegraut: „noch nicht unterstützt“. Gebaut, die Formulare sind getestet. Es fehlt ein echter Server je Art | 🟦🟦 |
-| 🔨 | Sync einrichten | In drei Schritten: Ordner, Richtung, wann. „Erweitert“: Filter, Löschgrenze, Konfliktregel, Sicherungsordner, WLAN, Laden, Folge-Sync. Gebaut. Es fehlt ein ganzer Durchlauf auf einem Handy | 🟦🟦 |
+| 🔨 | Sync einrichten | In drei Schritten: Ordner, Richtung, wann. „Erweitert“: Filter, Löschgrenze, Konfliktregel, Sicherungsordner, WLAN, Laden, Folge-Sync. Gebaut und auf dem Handy benutzt. Ein Sync, dessen Vorschau löschen wollte, ließ sich nicht einrichten. Das ist behoben und muss noch einmal probiert werden | 🟦🟦 |
 | ✅ | Verlauf und Fehler | Was wurde kopiert, geändert, gelöscht. Fehler mit Lösung statt Code. Jeder Fehler des Motors hat einen Text und mindestens einen Knopf, das erzwingt der Compiler | 🟦🟦 |
 | 🔨 | Konflikte lösen | Beide Fassungen nebeneinander, jede mit einem Tipp zu öffnen, auch in einer anderen App. Du wählst eine oder behältst beide. Gebaut, das Lösen ist mit echtem rclone getestet. Es fehlt das Öffnen in anderen Apps auf einem Handy | 🟦🟦 |
 | ✅ | Fehlerbericht als Datei | Alles zur Fehlersuche in einer Datei, die du vor dem Teilen lesen kannst. Passwörter, Server, Benutzer, Ordner- und Dateinamen sind geschwärzt. Gleiche Namen bekommen denselben Platzhalter, damit man Abläufe nachvollziehen kann. Die App verschickt nie etwas von allein. Tests prüfen, dass nichts durchrutscht. Nur Wörter, die rclone selbst benutzt, bleiben stehen, alles andere wird ersetzt | 🟦🟦 |
 | 🔨 | Einstellungen und „Alle Details“ | Probelauf, Neuabgleich, Import und Export. Dazu offen einsehbar: genauer rclone-Befehl, vollständiges Protokoll, letzter gemeinsamer Stand, nächster Start und Grund für jedes Warten. Kopierbar, Zugangsdaten geschwärzt. Gebaut. Es fehlt der Versuch auf einem Handy, vor allem Export und Import | 🟦🟦 |
-| ⬜ | Umschalten | Neue App ersetzt die alte, alter Code und `safdav` werden gelöscht. Verbindungen bleiben erhalten. Danach entscheiden, ob der alte Code auch aus der Git-Historie verschwindet | 🟦🟦 |
+| 🔨 | Umschalten | Neue App ersetzt die alte, alter Code und `safdav` sind gelöscht. Verbindungen bleiben erhalten, auch dafür gibt es Tests. Releases entstehen jetzt aus der neuen App. Es fehlt ein Update über die alte App auf einem Handy. Offen: ob der alte Code auch aus der Git-Historie verschwindet | 🟦🟦 |
 
 **Fertig, wenn:** Keine alte Datei ist übrig, du richtest ohne Anleitung einen Sync ein, jede Funktion des Motors ist in der Oberfläche erreichbar, und du findest sie schick.
 
@@ -136,10 +138,9 @@ Du benutzt die App einfach. Prüfen und Protokollieren macht sie selbst.
 app/      Android. Oberfläche (Compose), Datenbank (Room), Hintergrundarbeit, Benachrichtigungen
 engine/   Reines Kotlin. Modell, Regeln, rclone-Befehle, Meldungen lesen, Ablauf. Kein Android
 rclone/   Bau-Skript für das rclone-Programm
-legacy/   Die alte App als eigener Gradle-Bau. Nur zum Nachschlagen, fällt in Etappe 4 weg
 ```
 
-- **Neubau neben Altbau.** Die neue App entsteht als eigenes Modul. Die alte bleibt baubar und dient als Nachschlagewerk. Umgeschaltet wird einmal, in Etappe 4. So bauen wir keine Brücken, die später weggeworfen werden.
+- **Neubau neben Altbau.** Die neue App entstand als eigenes Modul, die alte blieb zum Nachschlagen baubar. Seit dem 23.12.2026 ist der alte Code gelöscht. Er steht nur noch in der Git-Historie.
 - **Eine Schnittstelle zu rclone:** `RcloneClient` mit echter und Test-Fassung. Ein Lauf ist ein rclone-Prozess. Kein Daemon, kein statischer Zustand.
 - **Entscheidungen sind Daten.** Regeln liefern Werte wie `Blocked(LocalFolderEmpty)`, keine Texte. Erst die Oberfläche macht daraus Deutsch oder Englisch.
 - **Unveränderliches Modell** mit Typen statt Zahlen: `TwoWay`, `Upload(delete = false)` statt `6` und `3`.
@@ -204,13 +205,14 @@ Nextcloud 35.0.4 im Container, rclone 1.76.1. Alles hier hat einen automatischen
 |---|---|
 | Wird rclone hart beendet, kann Bisync den letzten gemeinsamen Stand verlieren, und die Probeläufe danach scheitern | Der Motor sichert den Stand vor jedem Lauf und kehrt nach einem Absturz selbst dorthin zurück |
 | Nach einem harten Ende blieb ein beidseitiger Sync bis zu 2 Minuten gesperrt, weil rclone noch laufen könnte | Behoben: Die App sieht nach, ob das alte rclone noch lebt. Wenn nicht, geht es sofort weiter |
-| Android merkt sich nur ab und zu, dass eine App benutzt wird. Geht das Handy am Tag der Installation einfach aus, gilt die App danach als nie benutzt, und nichts läuft, bis man sie öffnet (auf den Google-Images gefunden) | Beim normalen Neustart passiert das nicht. **Etappe 4:** um die Ausnahme von der Akku-Optimierung bitten, sie soll davor schützen (wird gerade gemessen) |
+| Android merkt sich nur ab und zu, dass eine App benutzt wird. Geht das Handy am Tag der Installation einfach aus, gilt die App danach als nie benutzt, und nichts läuft, bis man sie öffnet (auf den Google-Images gefunden) | Beim normalen Neustart passiert das nicht. **Etappe 4:** um die Ausnahme von der Akku-Optimierung bitten. Sie schützt davor (gemessen auf Android 17 und der Beta von 18) |
 | Beim Abbrechen schließt Java die Leitung zu rclone. rclone stirbt dann, bevor es aufräumt | Der Motor schickt nur das Stoppsignal. Android hat dafür eine eigene Fassung, geprüft auf virtuellen Handys |
 | Bisync lässt nach dem Stoppsignal laufende Übertragungen bis zu 30 Sekunden zu Ende laufen und räumt erst dann auf (im Android-Emulator gefunden) | Die App wartet 45 Sekunden statt 10, bevor sie hart beendet. Sonst wäre ein gestoppter Lauf mit großen Dateien 2 Minuten gesperrt |
 | Android verbietet Vordergrunddienste aus dem Hintergrund, ohne einen Fehler zu melden. WorkManager hält den Lauf dann trotzdem für geschützt und stoppt ihn nicht mehr, wenn WLAN oder Netz wegfallen (im Android-Emulator gefunden) | Die App fordert den Dienst nur an, wenn sie sichtbar ist oder von der Akku-Optimierung ausgenommen. Mit Dienst überwacht sie „nur WLAN“ und „nur beim Laden“ selbst. Ohne Dienst läuft ein Sync in Stücken von etwa 10 Minuten. **Etappe 4:** Beim Einrichten um die Akku-Ausnahme bitten, sonst wird eine einzelne Datei, die länger als 10 Minuten braucht, nie fertig |
 | Ab Android 15 verliert eine App im Hintergrund nach Sekunden das Netz, wenn Android sie nicht selbst für einen Auftrag geweckt hat. WorkManager startet fällige Läufe aber auch dann, wenn die App aus anderem Grund wach ist, und verdoppelt nach jedem Abbruch die Pause | Die Pause wächst nur noch um 10 Sekunden je Abbruch. Der Test weckt die App beim Warten nicht mehr |
 | Beendet Android die App mitten im Lauf, hält es den Lauf manchmal weiter für aktiv und startet ihn nicht neu (über 15 Minuten, gefunden auf Android 14, 16, 17 und der Beta von 18) | Während eines Laufs stellt sich die App einen Wecker. Er klingelt nach 3 bis 13 Minuten. Ist die App dann nicht mehr da, wacht sie auf und setzt den Lauf fort |
 | Kann rclone einen Zielordner kurz nicht auflisten, hält es dessen Dateien für fehlend und überschreibt sie ohne Sicherungskopie. Vom Zufallstest gefunden | Fehler in rclone. Unser Bau ändert die Stelle (`rclone/build.gradle.kts`) und bricht ab, wenn sie in einer neuen Version anders aussieht. Gemeldet als [rclone/rclone#10704](https://github.com/rclone/rclone/issues/10704). Ist er dort behoben, fällt unsere Änderung weg |
+| Nextcloud meldet beim Verschieben in den Sicherungsordner manchmal einen Fehler, obwohl es geklappt hat. rclone verschob dann noch einmal, fand nichts mehr und ließ die neue Fassung weg. Ein Server, der vorher das Ziel leert, verlöre dabei sogar die Datei ([CI-Lauf 51228359702](https://github.com/chandrilan/syncline/actions/runs/51228359702)) | Fehler in rclone. Unser Bau ändert auch diese Stelle: rclone sieht erst nach, ob die Datei schon angekommen ist. Noch nicht an rclone gemeldet |
 | Wird ein Lauf mit einem Konflikt freundlich gestoppt, vergisst Bisync manche Löschungen, die noch ausstehen. Der nächste Lauf brachte die gelöschten Dateien zurück (vom Zufallstest gefunden) | Der Motor geht nach jedem unfertigen Lauf auf den Stand davor zurück. Auf Android ist das wichtig, weil Läufe im Hintergrund etwa alle 10 Minuten gestoppt werden |
 | Nach jedem Fehler mitten im Lauf verlangt Bisync einen neuen Abgleich (vom Zufallstest gefunden) | Das ist nicht nötig, der Motor hat den Stand von vor dem Lauf. Er meldet solche Läufe jetzt als gescheitert statt als abgelehnt, und der nächste Lauf macht weiter |
 | Beim Wechsel zwischen WLAN und Mobilfunk enden Verbindungen mit eigenen Meldungen. Unbekannte Meldungen galten nicht als Netzfehler | Liste ergänzt. Dazu wiederholt die App geplante Läufe auch nach unbekannten Fehlern zweimal |
@@ -220,7 +222,7 @@ Nextcloud 35.0.4 im Container, rclone 1.76.1. Alles hier hat einen automatischen
 | Ohne Netz versucht rclone es über vier Minuten weiter | Weniger Wiederholungen, Ende nach rund einer Minute. Der nächste Lauf holt alles nach |
 | Beim ersten beidseitigen Lauf wird bei gleichem Namen die ältere Fassung überschrieben | Sicherungsordner sind für beidseitige Syncs Pflicht |
 | Einseitige Läufe, die löschen dürfen, kennen keine Löschgrenze in Prozent | Vor jedem solchen Lauf plant ein Probelauf die Löschungen. Erlaubt ist danach höchstens die geplante Zahl |
-| Nach etwa zehn falschen Anmeldungen sperrt Nextcloud die Adresse für eine halbe Stunde, auch mit richtigem Passwort | Eigene Meldung. **Etappe 3:** nach abgelehnter Anmeldung nicht von allein wiederholen |
+| Nach etwa zehn falschen Anmeldungen sperrt Nextcloud die Adresse für eine halbe Stunde, auch mit richtigem Passwort | Eigene Meldung. Nach einer abgelehnten Anmeldung läuft für diesen Server nichts mehr von allein |
 
 **Laufzeit mit 10.000 kleinen Dateien** (Testrechner der CI, Nextcloud auf demselben Rechner; ein Handy im WLAN braucht länger)
 

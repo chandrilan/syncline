@@ -17,7 +17,7 @@ import java.time.temporal.ChronoUnit
 /** Collects what belongs in an error report. The file stays in the cache of the app until the user shares or saves it. */
 class Reports(private val app: SynclineApp) {
     /** @param only the id of a task, or null for all */
-    suspend fun write(only: Long?): File = withContext(Dispatchers.IO) {
+    suspend fun text(only: Long?): String = withContext(Dispatchers.IO) {
         val now = Instant.now()
         val since = now.minus(7, ChronoUnit.DAYS).toEpochMilli()
         val database = app.database
@@ -33,11 +33,15 @@ class Reports(private val app: SynclineApp) {
                 events = database.events().of(task.id),
             )
         }
-        val report = Report(facts(), app.storages.config.value.storages, tasks, now, selfTest = app.selfTests.report.value?.lines().orEmpty())
+        Report(facts(), app.storages.config.value.storages, tasks, now, selfTest = app.selfTests.report.value?.lines().orEmpty()).text()
+    }
+
+    /** The report as a file that can be shared. */
+    suspend fun write(text: String): File = withContext(Dispatchers.IO) {
         val folder = File(app.cacheDir, "reports").apply { mkdirs() }
         // Only the latest one, they are quickly made again.
         folder.listFiles().orEmpty().forEach { it.delete() }
-        File(folder, "syncline-report.txt").apply { writeText(report.text()) }
+        File(folder, "syncline-report.txt").apply { writeText(text) }
     }
 
     private suspend fun facts(): List<Pair<String, String>> {

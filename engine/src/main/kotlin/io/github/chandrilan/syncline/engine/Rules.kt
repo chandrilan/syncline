@@ -33,15 +33,20 @@ internal object Rules {
      *
      * @param files the files on both sides, from a dry run
      * @param approved number of deletions the user has seen and allowed
+     * @param keepsBackups whether deleted files can be brought back
      */
-    fun checkDeletes(files: FileCount, target: Side, limitPercent: Int, approved: Int?): BlockReason? = when {
+    fun checkDeletes(files: FileCount, target: Side, limitPercent: Int, approved: Int?, keepsBackups: Boolean): BlockReason? = when {
         files.deletes == 0 || approved != null && files.deletes <= approved -> null
         // Whatever the limit is: an empty source is more likely a mistake than a wish.
         files.source == 0 -> BlockReason.FolderEmpty(target.other)
+        keepsBackups && files.deletes <= FEW_DELETES -> null
         exceeds(files.deletes, files.target, limitPercent) ->
             BlockReason.TooManyDeletes(target, files.deletes, files.target, limitPercent)
         else -> null
     }
+
+    /** In a small folder every deletion is a large share, so a share alone would stop people all the time. */
+    const val FEW_DELETES = 5
 
     fun exceeds(deletes: Int, total: Int, limitPercent: Int): Boolean = deletes * 100L > limitPercent.toLong() * total
 
