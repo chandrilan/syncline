@@ -45,7 +45,8 @@ object Punctuality {
 
     /** Whether a run that nobody started by hand waited unusually long until it was carried out for the first time. */
     fun waitedLong(run: RunEntity, now: Long): Boolean =
-        run.trigger != Trigger.Manual && run.state == RunState.Waiting && run.attempt == 0 && now - run.startedAt > GRACE
+        run.trigger != Trigger.Manual && run.state == RunState.Waiting && run.finishedAt == null && run.attempt == 0 &&
+            now - run.startedAt > GRACE
 
     fun why(dueAt: Long, now: Long, phone: PhoneState, hasConditions: Boolean = false): Cause {
         val bootedLater = phone.bootedAt > dueAt

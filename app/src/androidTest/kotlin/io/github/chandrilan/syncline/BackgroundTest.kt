@@ -177,6 +177,20 @@ class BackgroundTest {
         assertTrue(schedules.get(id)!!.nextAt!! > System.currentTimeMillis())
     }
 
+    /** As after Android ended the app and forgot to start the run again. */
+    @Test
+    fun aRunThatNobodyWillStartIsStarted() = runBlocking {
+        addTask()
+        val owed = app.database.runs().add(
+            RunEntity(taskId = taskId, trigger = Trigger.Schedule, state = RunState.Waiting, startedAt = System.currentTimeMillis()),
+        )
+
+        scheduler.check()
+
+        waitFor("expected the owed run") { it.id == owed && it.state == RunState.Succeeded }
+        assertEquals("first", uploaded.readText())
+    }
+
     /** The run for new photos must not wait until the phone is charged at night. */
     @Test
     fun aRunThatWaitsForTheChargerHoldsUpNoOther() = runBlocking {

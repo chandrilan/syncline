@@ -121,3 +121,11 @@ class WatchWorker(context: Context, parameters: WorkerParameters) : CoroutineWor
         const val TASK = "task"
     }
 }
+
+/** Looks after the runs while one is at work, see [SyncScheduler.check]. */
+class GuardWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
+    override suspend fun doWork(): Result {
+        applicationContext.scheduler.check()
+        return Result.success()
+    }
+}

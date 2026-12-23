@@ -66,6 +66,8 @@ class PunctualityTest {
         assertFalse(Punctuality.waitedLong(run, due + minute))
         assertFalse(Punctuality.waitedLong(run.copy(attempt = 1), due + 2 * hour))
         assertFalse(Punctuality.waitedLong(run.copy(state = RunState.Interrupted), due + 2 * hour))
+        // Android ended the app in the middle of it.
+        assertFalse(Punctuality.waitedLong(run.copy(finishedAt = due + minute), due + 2 * hour))
         assertFalse(Punctuality.waitedLong(run.copy(trigger = Trigger.Manual), due + 2 * hour))
     }
 
