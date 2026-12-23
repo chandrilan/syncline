@@ -36,16 +36,19 @@ class StorageTest {
         val storages = storages("geheim")
         dir.resolve("files/b").createDirectories()
         dir.resolve("files/A ö").createDirectories()
-        assertEquals(Answer.Ok(listOf("A ö", "b")), storages.folders(RemoteFolder("cloud", "")))
+        dir.resolve("files/c.txt").writeText("four")
+        val entries = (storages.list(RemoteFolder("cloud", "")) as Answer.Ok).value
+        assertEquals(listOf("A ö" to true, "b" to true, "c.txt" to false), entries.map { it.name to it.isFolder })
+        assertEquals(4, entries.last().size)
         assertEquals(Answer.Ok(Unit), storages.create(RemoteFolder("cloud", "new/deep")))
         assertTrue(dir.resolve("files/new/deep").exists())
         assertTrue((storages.space("cloud") as Answer.Ok).value.free!! > 0)
-        assertInstanceOf(Answer.Failed::class.java, storages.folders(RemoteFolder("cloud", "nothing here")))
+        assertInstanceOf(Answer.Failed::class.java, storages.list(RemoteFolder("cloud", "nothing here")))
     }
 
     @Test
     fun `without the right password rclone gets nowhere and does not wait for one`() = runBlocking {
-        assertInstanceOf(Answer.Failed::class.java, storages("falsch").folders(RemoteFolder("cloud", "")))
+        assertInstanceOf(Answer.Failed::class.java, storages("falsch").list(RemoteFolder("cloud", "")))
     }
 
     @Test
