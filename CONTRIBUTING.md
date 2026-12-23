@@ -103,5 +103,5 @@ ssh <server> 'cat /opt/docker/fdroid/data/config.yml' | gh secret set FDROID_CON
 gh workflow run fdroid.yml -R chandrilan/syncline
 ```
 
-The workflow replaces `repo_url` in `config.yml` with the Pages address. Keeping the same key means the
+The workflow replaces `repo_url` in `config.yml` with the Pages address and sets the name and description of the repository. Keeping the same key means the
 fingerprint stays the same; devices only need the new address.
