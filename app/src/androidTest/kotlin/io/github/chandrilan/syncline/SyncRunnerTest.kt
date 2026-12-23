@@ -85,18 +85,18 @@ class SyncRunnerTest {
     fun manyDeletionsStopTheRunUntilTheUserAgrees() = runBlocking {
         approve()
         run()
-        for (i in 0 until 5) File(phone.local, "file $i").delete()
+        for (i in 0 until 6) File(phone.local, "file $i").delete()
 
         val refused = run()
 
         assertEquals(refused.toString(), Reason.TooManyDeletes, refused.reason)
-        assertEquals(5, refused.reasonDeletes)
+        assertEquals(6, refused.reasonDeletes)
         assertEquals(8, remoteFiles().size)
 
-        database.tasks().update(database.tasks().get(taskId)!!.copy(approvedDeletes = 5))
+        database.tasks().update(database.tasks().get(taskId)!!.copy(approvedDeletes = 6))
         val agreed = run()
         assertEquals(agreed.toString(), RunState.Succeeded, agreed.state)
-        assertEquals(3, remoteFiles().size)
+        assertEquals(2, remoteFiles().size)
         assertNull(database.tasks().get(taskId)!!.approvedDeletes)
         // What was deleted is still there.
         val backups = File(phone.remote, ".syncline-backup").walk().filter { it.isFile }.map { it.name }.toSet()

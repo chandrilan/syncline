@@ -73,12 +73,22 @@ internal object SyncCommands {
             if (firstRun) addAll(listOf("--resync", "--resync-mode", "newer"))
             if (force) add("--force")
             if (dryRun) add("--dry-run")
+            // First, so that no filter of the user hides it.
+            option("--filter", "+ /$PLACEHOLDER")
             common(task)
         }
     }
 
     fun createRemoteFolder(task: SyncTask): RcloneCommand = command {
         addAll(listOf("mkdir", task.remote.address, "--use-json-log"))
+    }
+
+    fun createPlaceholder(task: SyncTask): RcloneCommand = command {
+        addAll(listOf("touch", task.remote.address.child(PLACEHOLDER), "--use-json-log"))
+    }
+
+    fun deletePlaceholder(task: SyncTask): RcloneCommand = command {
+        addAll(listOf("deletefile", task.remote.address.child(PLACEHOLDER), "--use-json-log"))
     }
 
     private fun MutableList<String>.common(task: SyncTask) {

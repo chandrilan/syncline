@@ -26,6 +26,11 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 
 - The code of the rewritten app is licensed under AGPL-3.0-or-later. Inherited code, including 0.1.x, stays GPL-3.0-or-later or MIT.
 
+### Fixed
+
+- A folder that was emptied on purpose no longer blocks a two-way sync for good: its deletions can be allowed.
+- Up to five deleted files are no reason to stop any more, as long as copies go to the backup folder.
+
 ### Security
 
 - Logins are stored encrypted, with a key that never leaves the phone.
