@@ -1,6 +1,6 @@
 name: Release
 
-# A release is the git tag v<versionName>. The notes come from CHANGELOG.md.
+# A release is the git tag v<versionName>. The notes come from CHANGELOG.md. It is published at once, on F-Droid too.
 # Started by hand it only builds and keeps the APKs, to try the release build.
 on:
   push:
@@ -10,6 +10,8 @@ on:
 
 permissions:
   contents: write
+  # To start the F-Droid workflow.
+  actions: write
 
 jobs:
   release:
@@ -87,10 +89,12 @@ jobs:
           name: syncline-release-apks
           path: ${{ runner.temp }}/apks/*.apk
           retention-days: 7
-      - name: Create draft release
+      - name: Publish the release
         if: env.SIGNED == 'true' && github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "${GITHUB_REF_NAME}" "$RUNNER_TEMP"/apks/*.apk \
-            --draft --verify-tag --title "Syncline ${VERSION}" --notes-file "$RUNNER_TEMP/notes.md"
+            --verify-tag --title "Syncline ${VERSION}" --notes-file "$RUNNER_TEMP/notes.md"
+          # GitHub starts no workflow by itself for a release that a workflow made.
+          gh workflow run fdroid.yml --ref main
