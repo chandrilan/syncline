@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
+import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
 import androidx.work.WorkManager
@@ -92,6 +93,35 @@ class AppTest {
         compose.onNodeWithText("Log in with the browser").assertIsNotEnabled()
         compose.onNodeWithContentDescription("Back").performClick()
         wait("No storage is connected yet.")
+    }
+
+    @Test
+    fun `the first start can be left without any setup`() {
+        compose.activityRule.scenario.close()
+        app.settings.update { it.copy(welcomed = false) }
+        ActivityScenario.launch(MainActivity::class.java).use {
+            wait("Welcome to Syncline")
+            find("Set up later")
+            click("Set up later")
+            wait("All quiet so far")
+            assert(app.settings.settings.value.welcomed)
+        }
+    }
+
+    @Test
+    fun `the first storage and the first folder can wait`() {
+        wait("All quiet so far")
+        compose.onNodeWithContentDescription("New sync").performClick()
+        wait("Connect Nextcloud")
+        find("Set up later")
+        click("Set up later")
+        wait("All quiet so far")
+        runBlocking { app.storages.update { it.with(Storage("cloud", mapOf("type" to "webdav")).titled("My cloud")) } }
+        compose.onNodeWithContentDescription("New sync").performClick()
+        wait("Which folders?")
+        find("Set up later")
+        click("Set up later")
+        wait("All quiet so far")
     }
 
     @Test

@@ -6,6 +6,10 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 
 ## Unreleased
 
+### Added
+
+- The first setup can be skipped: "Set up later" leaves the welcome, the login of the first storage and the choice of the first folder.
+
 ## 0.6.1 - 2026-12-23
 
 Two-way syncs with a folder on an SD card now work, and Syncline names the files that could not be transferred.

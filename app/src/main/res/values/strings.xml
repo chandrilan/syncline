@@ -500,6 +500,7 @@
     <string name="welcome">Welcome to Syncline</string>
     <string name="welcome_text">Your folders on the phone and in the cloud stay the same. For that Syncline needs three things from Android.</string>
     <string name="welcome_next">Connect a storage</string>
+    <string name="set_up_later">Set up later</string>
     <string name="welcome_later">You can allow the rest later.</string>
     <string name="welcome_first">Tap on “All files” first.</string>
     <string name="report_intro">A file with everything needed to find an error. It only leaves the phone if you share it.</string>

@@ -499,6 +499,7 @@
     <string name="welcome">Willkommen bei Syncline</string>
     <string name="welcome_text">Deine Ordner auf dem Handy und in der Cloud bleiben gleich. Dafür braucht Syncline drei Dinge von Android.</string>
     <string name="welcome_next">Speicher verbinden</string>
+    <string name="set_up_later">Später einrichten</string>
     <string name="welcome_later">Alles Weitere kannst du später erlauben.</string>
     <string name="welcome_first">Tippe zuerst auf „Alle Dateien“.</string>
     <string name="report_intro">Eine Datei mit allem, was man zur Fehlersuche braucht. Sie verlässt das Handy nur, wenn du sie teilst.</string>

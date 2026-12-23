@@ -103,9 +103,13 @@ fun SettingsScreen(
     }
 }
 
-/** The first start. Only the access to files is really needed. */
+/**
+ * The first start. Only the access to files is really needed to connect a storage and a folder.
+ *
+ * @param onLater looks at the app first, without any of it
+ */
 @Composable
-fun WelcomeScreen(granted: Set<Permission>, onPermission: (Permission) -> Unit, onNext: () -> Unit) = PlainPage(stringResource(R.string.welcome)) {
+fun WelcomeScreen(granted: Set<Permission>, onPermission: (Permission) -> Unit, onLater: () -> Unit, onNext: () -> Unit) = PlainPage(stringResource(R.string.welcome)) {
     part {
         Text(stringResource(R.string.welcome_text), Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge)
         for (permission in Permission.entries) {
@@ -122,6 +126,7 @@ fun WelcomeScreen(granted: Set<Permission>, onPermission: (Permission) -> Unit, 
         }
         val ready = Permission.Files in granted
         MainButton(stringResource(R.string.welcome_next), onNext, Modifier.padding(top = 12.dp), enabled = ready)
+        OtherButton(stringResource(R.string.set_up_later), onLater)
         Note(stringResource(if (ready) R.string.welcome_later else R.string.welcome_first))
     }
 }

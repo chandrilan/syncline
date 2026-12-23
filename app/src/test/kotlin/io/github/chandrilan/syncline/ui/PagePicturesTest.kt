@@ -119,7 +119,7 @@ class PagePicturesTest : Pictures() {
 
     @Test fun delete() = picture("delete") { DeleteScreen(Examples.music, {}, {}) }
 
-    private fun wizard(step: Int, draft: TaskDraft) = picture("wizard-${step + 1}") { WizardScreen(draft, step, names, emptyList(), {}, {}, {}, {}, {}, {}) }
+    private fun wizard(step: Int, draft: TaskDraft) = picture("wizard-${step + 1}") { WizardScreen(draft, step, names, emptyList(), {}, {}, {}, {}, {}) {} }
     private val draft = TaskDraft("", "/storage/emulated/0/Documents/Scans", "cloud", "Dokumente/Scans", Direction.Upload, delete = true, start = Start.Interval)
 
     @Test fun wizardFolders() = wizard(0, draft.copy(remotePath = null))
@@ -144,7 +144,7 @@ class PagePicturesTest : Pictures() {
 
     @Test fun storages() = picture("storages") { StoragesScreen(listOf(storage), Examples.safe.map { it.task }, mapOf("cloud" to 212_000_000_000), {}, {}, {}, {}) }
     @Test fun storage() = picture("storage") { StoragePage(storage, Examples.safe.map { it.task }, Storages.Space(500_000_000_000, free = 212_000_000_000), null, {}, {}, {}, {}, {}) }
-    @Test fun nextcloud() = picture("connect-nextcloud") { NextcloudScreen("cloud.example.org", Connecting.Browser, {}, {}, {}) }
+    @Test fun nextcloud() = picture("connect-nextcloud") { NextcloudScreen("cloud.example.org", Connecting.Browser, {}, {}) {} }
     @Test fun sftp() = picture("connect-sftp") {
         fun option(name: String, help: String = "", password: Boolean = false) = Provider.Option(name, help, isPassword = password)
         val provider = Provider("sftp", "SSH/SFTP", listOf(option("host"), option("user"), option("port"), option("pass", password = true), option("key_pem")))
@@ -152,7 +152,7 @@ class PagePicturesTest : Pictures() {
     }
 
     @Test fun settings() = picture("settings", Look(size = "h1500dp")) { SettingsScreen(Settings(), setOf(Permission.Files), "0.5.0", {}, {}, {}, {}) }
-    @Test fun welcome() = picture("welcome") { WelcomeScreen(setOf(Permission.Files), {}, {}) }
+    @Test fun welcome() = picture("welcome") { WelcomeScreen(setOf(Permission.Files), {}, {}, {}) }
     @Test fun about() = picture("about") { AboutScreen("0.5.0", "rclone v1.76.1", listOf("LICENSE" to "AGPL", "NOTICE" to "…"), {}, {}) }
     @Test fun report() = picture("report") { ReportScreen("Syncline error report\n\nsync-1, TwoWay\n  phone: /storage/emulated/0/folder-1", {}, {}, {}) }
 

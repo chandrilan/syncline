@@ -261,8 +261,9 @@ private class Pages(
                 entry<Screen.Reliability> { ReliabilityPage() }
                 entry<Screen.Report> { ReportPage(it.task) }
                 entry<Screen.Welcome> {
-                    WelcomeScreen(allowed, allow) {
-                        app.settings.update { it.copy(welcomed = true) }
+                    val leave = { app.settings.update { it.copy(welcomed = true) } }
+                    WelcomeScreen(allowed, allow, onLater = { leave(); go.home(Screen.Main()) }) {
+                        leave()
                         go.home(Screen.Main(Tab.Storages), Screen.Connect(thenNew = true))
                     }
                 }
@@ -572,6 +573,7 @@ private class Pages(
                 browsing = Browsing.Storage
             }),
             onBack = back,
+            onLater = if (step == 0 && folders.isEmpty()) ({ go.home(Screen.Main()) }) else null,
             onNext = {
                 if (step < 2) step += 1 else scope.launch {
                     draft = draft.copy(name = draft.name.ifBlank { draft.localPath.orEmpty().substringAfterLast('/') })
@@ -625,7 +627,7 @@ private class Pages(
         }
         if (key.type == null) {
             var address by rememberSaveable { mutableStateOf(old?.options?.get("url")?.substringBefore("/remote.php").orEmpty()) }
-            NextcloudScreen(address, state, { address = it; app.logins.reset() }, leave) {
+            NextcloudScreen(address, state, { address = it; app.logins.reset() }, leave, onLater = if (key.thenNew) ({ app.logins.reset(); go.home(Screen.Main()) }) else null) {
                 reach(StorageForm.host(mapOf("url" to address))) { app.logins.nextcloud(address, key.replaces, ::browse) }
             }
             return

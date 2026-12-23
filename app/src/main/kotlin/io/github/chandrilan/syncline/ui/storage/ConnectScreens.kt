@@ -69,8 +69,9 @@ sealed interface Connecting {
     data class Done(val name: String) : Connecting
 }
 
+/** @param onLater null if this is not part of the first setup */
 @Composable
-fun NextcloudScreen(address: String, state: Connecting, onAddress: (String) -> Unit, onBack: () -> Unit, onStart: () -> Unit) =
+fun NextcloudScreen(address: String, state: Connecting, onAddress: (String) -> Unit, onBack: () -> Unit, onLater: (() -> Unit)? = null, onStart: () -> Unit) =
     Page(stringResource(R.string.connect_title, "Nextcloud"), onBack, subtitle = stringResource(R.string.connect_nextcloud_text)) {
         val ready = address.isNotBlank() && !isBusy(state)
         part {
@@ -86,6 +87,7 @@ fun NextcloudScreen(address: String, state: Connecting, onAddress: (String) -> U
         part {
             val text = if (state == Connecting.Browser) R.string.connect_browser_again else R.string.connect_browser
             MainButton(stringResource(text), onStart, enabled = ready)
+            if (onLater != null) OtherButton(stringResource(R.string.set_up_later), onLater)
             Note(stringResource(R.string.connect_home_network))
             Note(stringResource(R.string.connect_encrypted))
         }

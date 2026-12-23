@@ -66,11 +66,12 @@ data class StorageName(val name: String, val title: String)
  *
  * @param step from 0 to 2
  * @param onCamera null if it would only be in the way
+ * @param onLater null if this is not part of the first setup
  */
 @Composable
 fun WizardScreen(
     draft: TaskDraft, step: Int, storages: List<StorageName>, others: List<TaskEntity>, onChange: (TaskDraft) -> Unit,
-    onBrowsePhone: () -> Unit, onBrowseStorage: () -> Unit, onCamera: (() -> Unit)?, onBack: () -> Unit, onNext: () -> Unit,
+    onBrowsePhone: () -> Unit, onBrowseStorage: () -> Unit, onCamera: (() -> Unit)?, onBack: () -> Unit, onLater: (() -> Unit)? = null, onNext: () -> Unit,
 ) {
     val title = stringResource(listOf(R.string.which_folders, R.string.which_direction, R.string.when_question)[step])
     PlainPage(
@@ -131,6 +132,7 @@ fun WizardScreen(
                 else -> draft.isComplete
             }
             MainButton(stringResource(R.string.next), onNext, Modifier.padding(top = 8.dp), enabled = ready)
+            if (onLater != null) OtherButton(stringResource(R.string.set_up_later), onLater)
         }
     }
 }
