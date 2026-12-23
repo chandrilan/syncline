@@ -31,6 +31,7 @@ import io.github.chandrilan.syncline.ui.theme.RockColors
 import io.github.chandrilan.syncline.ui.theme.rockColors
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlin.math.sqrt
 
 /**
  * The layers of the start page on the home screen. A tap opens the app, or starts the sync if the widget shows
@@ -103,9 +104,12 @@ class Widget : AppWidgetProvider() {
             return views
         }
 
+        /** So many pixels per picture. From Android 17 on, both together must not take more memory than one and a half screens, or drawing the widget ends the app. */
+        private const val MOST_PIXELS = 600_000f
+
         /** The picture. Half of the size in pixels is enough for soft curves and keeps it small for the launcher. */
         internal fun rock(folders: List<Folder>, colors: RockColors, width: Int, height: Int): Bitmap {
-            val unit = 1.5f
+            val unit = minOf(1.5f, sqrt(MOST_PIXELS / (width * height)))
             val bitmap = createBitmap((width * unit).toInt(), (height * unit).toInt())
             val canvas = Canvas(bitmap)
             canvas.drawColor(colors.sky.toArgb())

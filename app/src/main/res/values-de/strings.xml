@@ -21,9 +21,10 @@
     <string name="reason_baseline_unusable">Beide Seiten müssen neu abgeglichen werden.</string>
     <string name="reason_folders_overlap">Die Ordner überschneiden sich.</string>
     <string name="reason_paths_too_long">Die Ordnerpfade sind zu lang.</string>
-    <string name="reason_needs_preview">Sieh dir vor dem ersten Sync den Probelauf an.</string>
+    <string name="reason_needs_preview">Sieh dir vor dem nächsten Sync den Probelauf an.</string>
     <string name="reason_network">Der Server ist nicht erreichbar.</string>
-    <string name="reason_login_rejected">Der Server hat die Anmeldung abgelehnt. Bis du handelst, läuft nichts mehr von allein.</string>
+    <string name="reason_login_rejected">Die Anmeldung funktioniert nicht mehr. Bis du handelst, läuft nichts mehr von allein.</string>
+    <string name="reason_server_changed">Der Server zeigt einen anderen Schlüssel als bisher. Syncline hat ihm dein Passwort nicht geschickt.</string>
     <string name="reason_too_many_requests">Der Server verlangt eine Pause.</string>
     <string name="reason_local_storage_full">Das Handy ist voll.</string>
     <string name="reason_remote_storage_full">Der Speicher auf dem Server ist voll.</string>
@@ -105,6 +106,7 @@
     <string name="title_needs_preview">Vorschau ansehen</string>
     <string name="title_network">Server nicht erreichbar</string>
     <string name="title_login_rejected">Bitte neu anmelden</string>
+    <string name="title_server_changed">Ist das noch dein Server?</string>
     <string name="title_too_many_requests">Der Server will eine Pause</string>
     <string name="title_local_storage_full">Dein Handy ist voll</string>
     <string name="title_remote_storage_full">Deine Cloud ist voll</string>
@@ -113,12 +115,13 @@
     <string name="title_changed_meanwhile">Dateien waren in Bewegung</string>
     <string name="title_rclone_not_started">Sync ließ sich nicht starten</string>
     <string name="title_other">Nicht fertig geworden</string>
-    <string name="explain_needs_preview">Vor dem ersten Lauf zeigt Syncline, was passieren würde. Bisher wurde nichts geändert.</string>
+    <string name="explain_needs_preview">Vor dem ersten Lauf mit diesen Einstellungen zeigt Syncline, was passieren würde. Bisher wurde nichts geändert.</string>
     <string name="explain_too_many_deletes_phone">Auf dem Handy würden %1$d von %2$d Dateien gelöscht. Das liegt über deiner Grenze von %3$d %%. Bisher ist nichts gelöscht.</string>
     <string name="explain_too_many_deletes_cloud">In der Cloud würden %1$d von %2$d Dateien gelöscht. Das liegt über deiner Grenze von %3$d %%. Bisher ist nichts gelöscht.</string>
     <string name="explain_everything_changed">Keine einzige Datei ist wie beim letzten Mal. Oft steckt eine getauschte SD-Karte oder ein falscher Ordner dahinter.</string>
     <string name="explain_baseline_unusable">Der letzte gemeinsame Stand ist nicht lesbar. Ein neuer Abgleich führt beide Seiten zusammen und löscht nichts. Von zwei Fassungen bleibt die neuere, die ältere kommt in den Sicherungsordner. Kürzlich Gelöschtes kann wieder auftauchen.</string>
-    <string name="explain_login_rejected">Der Server hat die Anmeldung abgelehnt, vielleicht wurde das App-Passwort gelöscht. Bis du handelst, startet nichts von allein, sonst sperrt der Server dich aus.</string>
+    <string name="explain_login_rejected">Der Server hat die Anmeldung abgelehnt, vielleicht wurde das App-Passwort gelöscht. Oder das Handy hat den Schlüssel verloren, der sie schützt. Bis du handelst, startet nichts von allein, sonst sperrt der Server dich aus.</string>
+    <string name="explain_server_changed">Der Server zeigt einen anderen Schlüssel als beim ersten Kontakt. Jemand könnte sich als dein Server ausgeben, deshalb hat Syncline sich nicht angemeldet. Hast du den Server neu eingerichtet, melde dich neu an und leere unter „Erweitert“ das Feld „Schlüssel des Servers“.</string>
     <string name="explain_no_storage_access">Android zeigt Syncline deine Ordner nicht mehr.</string>
     <string name="explain_folder_missing_phone">Der Ordner auf dem Handy wurde verschoben, oder die SD-Karte fehlt. Es wurde nichts gelöscht.</string>
     <string name="explain_folder_missing_cloud">Der Ordner in der Cloud wurde verschoben oder gelöscht. Auf dem Handy wurde nichts gelöscht.</string>
@@ -385,8 +388,8 @@
     <string name="connect_testing">Verbindung wird getestet …</string>
     <string name="connect_failed">Das hat nicht geklappt</string>
     <string name="connect_encrypted">Die Zugangsdaten bleiben verschlüsselt auf dem Handy.</string>
-    <string name="connect_plain_http">Ohne https kann jeder im selben Netz dein Passwort mitlesen.</string>
-    <string name="connect_other_account">Das ist ein anderes Konto oder ein anderer Server. Die beidseitigen Syncs dieses Speichers zeigen dir vorher eine neue Vorschau.</string>
+    <string name="connect_plain_http">Ohne Verschlüsselung kann jeder im selben Netz dein Passwort mitlesen.</string>
+    <string name="connect_other_account">Das ist ein anderes Konto oder ein anderer Server. Syncs dieses Speichers, die löschen dürfen, zeigen dir vorher eine neue Vorschau.</string>
     <string name="my_nextcloud">Meine Nextcloud</string>
     <string name="field_url">Adresse</string>
     <string name="field_host">Server</string>
@@ -397,6 +400,7 @@
     <string name="field_key_pem">Privater Schlüssel</string>
     <string name="field_key_pass">Passwort des Schlüssels</string>
     <string name="field_domain">Domäne</string>
+    <string name="field_host_keys">Schlüssel des Servers</string>
     <string name="field_provider">Anbieter</string>
     <string name="field_endpoint">Endpunkt</string>
     <string name="field_access_key">Zugriffsschlüssel</string>
@@ -423,6 +427,8 @@
     <string name="storage_rename">Umbenennen</string>
     <string name="storage_rename_text">Deine Syncs bleiben verbunden</string>
     <string name="storage_remove">Entfernen</string>
+    <string name="storage_remove_nextcloud">Löscht die Zugangsdaten auf dem Handy und das App-Passwort in deiner Nextcloud. Deine Dateien bleiben</string>
+    <string name="storage_password_left">Entfernt. Deine Nextcloud war nicht erreichbar, lösche das App-Passwort dort bitte selbst: Einstellungen, Sicherheit.</string>
     <string name="storage_remove_text">Löscht nur die Zugangsdaten auf dem Handy</string>
     <string name="storage_remove_used">Geht erst, wenn kein Sync ihn mehr benutzt</string>
     <string name="storage_remove_title">%1$s entfernen?</string>
@@ -604,7 +610,7 @@
     <string name="filter_pattern">Muster %1$s</string>
     <string name="filter_add">Regel hinzufügen</string>
     <string name="filter_add_short">Hinzufügen</string>
-    <string name="filter_remove">Diese Regel entfernen</string>
+    <string name="filter_remove">Regel entfernen: %1$s</string>
     <string name="filter_none">Keine Regeln: Alles kommt mit.</string>
     <string name="filter_as_text">Als Text bearbeiten</string>
     <string name="filter_order">Die erste Regel, die auf eine Datei passt, entscheidet.</string>

@@ -38,7 +38,7 @@ import io.github.chandrilan.syncline.R
 import io.github.chandrilan.syncline.ui.theme.LocalRock
 
 /** Longer lines are hard to read, on tablets the content stays in the middle. */
-val ContentWidth: Dp = 640.dp
+val ContentWidth: Dp = 600.dp
 
 /**
  * A page below the start page: a colored head with the most important thing, then the rest.

@@ -49,8 +49,11 @@ fun TaskEntity.options(): SyncOptions = SyncOptions(maxDeletePercent, approvedDe
 fun TaskEntity.approvalKey(): String =
     listOf(localPath, remote, remotePath.trim('/'), direction.name, delete.toString(), filters.trim()).joinToString("\u0000")
 
-/** The first run of a two-way task merges two folders that never met, so the user has to see it first. */
-fun TaskEntity.needsPreview(): Boolean = direction == Direction.TwoWay && approvedSetup != approvalKey()
+/** The first run of a two-way task merges two folders that never met, and other tasks may delete. The user has to see both first. */
+fun TaskEntity.needsPreview(): Boolean = (direction == Direction.TwoWay || delete) && approvedSetup != approvalKey()
+
+/** The task after its folders lead to other files. Whatever the user agreed to was about the old ones. */
+fun TaskEntity.askAgain(): TaskEntity = copy(approvedSetup = null, approvedDeletes = null)
 
 /** Fills in how a run ended. */
 fun RunEntity.finished(outcome: SyncOutcome, now: Long): RunEntity {
@@ -98,6 +101,7 @@ private fun RunEntity.because(problem: Problem): RunEntity = copy(
 fun Problem.asReason(): Reason = when (this) {
     Problem.Network -> Reason.Network
     Problem.LoginRejected -> Reason.LoginRejected
+    Problem.ServerChanged -> Reason.ServerChanged
     Problem.TooManyRequests -> Reason.TooManyRequests
     Problem.LocalStorageFull -> Reason.LocalStorageFull
     Problem.RemoteStorageFull -> Reason.RemoteStorageFull

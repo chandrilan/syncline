@@ -1,12 +1,10 @@
 package io.github.chandrilan.syncline.sync
 
 import android.app.AlarmManager
-import android.app.PendingIntent
 import android.app.job.JobInfo
 import android.app.job.JobScheduler
 import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.os.Build
 import android.os.PersistableBundle
 import android.os.SystemClock
@@ -20,6 +18,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkRequest
+import androidx.work.await
 import androidx.work.workDataOf
 import io.github.chandrilan.syncline.data.Direction
 import io.github.chandrilan.syncline.data.RunEntity
@@ -44,6 +43,8 @@ import kotlin.time.Duration.Companion.seconds
  * The only place that asks Android to do something later: runs, schedules and watching for new files.
  * Everything planned goes through WorkManager, which keeps it across restarts. Runs started by hand become
  * user initiated data transfers from Android 14 on, which have no time limit.
+ *
+ * Never wait for WorkManager with a blocked thread. It works on the same few threads as the app, one per processor.
  */
 class SyncScheduler(
     private val context: Context,
@@ -121,12 +122,37 @@ class SyncScheduler(
         AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + GUARD_DELAY_MILLIS, guardIntent(),
     )
 
-    private fun guardIntent() =
-        PendingIntent.getBroadcast(context, 0, Intent(context, GuardReceiver::class.java), PendingIntent.FLAG_IMMUTABLE)
+    private fun guardIntent() = GuardReceiver.intent(context, GuardReceiver.RUN)
 
-    /** Called when the guard wakes the app. */
+    /** Called when an alarm wakes the app. */
     suspend fun check() {
-        if (resume() || database.runs().isAnyRunning()) guard()
+        if (startOverdue() || resume() || database.runs().isAnyRunning()) guard()
+    }
+
+    /**
+     * Has the app woken some minutes after the next schedule is due, in case Android forgets to start it. The beta of
+     * Android 18 sometimes sets no alarm for work that waits for a time, and it then waits until someone opens the app.
+     */
+    private suspend fun wakeForNext() {
+        val next = database.schedules().all().filter { it.enabled }.mapNotNull { it.nextAt }.minOrNull()
+        if (next == null) GuardReceiver.forget(context, GuardReceiver.SCHEDULE) else GuardReceiver.wake(context, GuardReceiver.SCHEDULE, next)
+    }
+
+    /**
+     * Starts schedules that are due but that Android did not start.
+     *
+     * @return whether there were any
+     */
+    private suspend fun startOverdue(): Boolean {
+        suspend fun overdue() = database.schedules().all().filter { ScheduleTimes.isOverdue(it, Instant.now()) }
+        val any = overdue().isNotEmpty()
+        // Android may have woken the app for just that schedule.
+        if (any) delay(START_SECONDS.seconds)
+        val forgotten = overdue()
+        for (schedule in forgotten) makeUp(schedule)
+        // Also if the alarm came for a schedule that was started in time.
+        wakeForNext()
+        return forgotten.isNotEmpty()
     }
 
     /**
@@ -158,7 +184,7 @@ class SyncScheduler(
 
     /** Stops the running run of the task and forgets the waiting ones. */
     suspend fun stop(taskId: Long) = lock.withLock {
-        work.cancelAllWorkByTag(taskTag(taskId)).result.get()
+        work.cancelAllWorkByTag(taskTag(taskId)).await()
         for (run in database.runs().unfinished(taskId)) {
             jobs()?.cancel(run.id.toInt())
             if (run.state == RunState.Waiting) database.runs().update(run.copy(state = RunState.Interrupted, finishedAt = System.currentTimeMillis()))
@@ -166,7 +192,7 @@ class SyncScheduler(
     }
 
     private suspend fun drop(run: RunEntity) {
-        work.cancelUniqueWork(runName(run.id)).result.get()
+        work.cancelUniqueWork(runName(run.id)).await()
         jobs()?.cancel(run.id.toInt())
         database.runs().update(run.copy(state = RunState.Interrupted, finishedAt = System.currentTimeMillis()))
     }
@@ -178,7 +204,7 @@ class SyncScheduler(
             jobs()?.allPendingJobs.orEmpty().map { it.id.toLong() }
     }
 
-    private fun enqueue(run: RunEntity, delay: Duration) {
+    private suspend fun enqueue(run: RunEntity, delay: Duration) {
         val constraints = Constraints.Builder()
             // Without a network the run waits for one.
             .setRequiredNetworkType(if (run.wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED)
@@ -195,7 +221,7 @@ class SyncScheduler(
             .setBackoffCriteria(BackoffPolicy.LINEAR, WorkRequest.MIN_BACKOFF_MILLIS, TimeUnit.MILLISECONDS)
             .build()
         // Appended, because the run that asks for its own retry is still at work.
-        work.enqueueUniqueWork(runName(run.id), ExistingWorkPolicy.APPEND_OR_REPLACE, request).result.get()
+        work.enqueueUniqueWork(runName(run.id), ExistingWorkPolicy.APPEND_OR_REPLACE, request).await()
     }
 
     /** Their own namespace, or their ids could clash with those of WorkManager. */
@@ -236,7 +262,8 @@ class SyncScheduler(
 
     suspend fun remove(schedule: ScheduleEntity) {
         database.schedules().delete(schedule)
-        work.cancelUniqueWork(scheduleName(schedule.id)).result.get()
+        work.cancelUniqueWork(scheduleName(schedule.id)).await()
+        wakeForNext()
     }
 
     /** Called when a schedule is due. */
@@ -255,18 +282,21 @@ class SyncScheduler(
 
     /** After the clock or the time zone changed. */
     suspend fun planAgain() {
-        for (schedule in database.schedules().all()) {
-            // Planning anew forgets a start that Android still owes, as after a night switched off.
-            val paused = database.tasks().get(schedule.taskId)?.paused == true
-            if (!paused && ScheduleTimes.isOverdue(schedule, Instant.now())) start(schedule)
-            plan(schedule, ExistingWorkPolicy.REPLACE)
-        }
+        for (schedule in database.schedules().all()) makeUp(schedule)
+    }
+
+    /** Plans anew. That forgets a start that Android still owes, as after a night switched off, so it comes first. */
+    private suspend fun makeUp(schedule: ScheduleEntity) {
+        val paused = database.tasks().get(schedule.taskId)?.paused == true
+        if (!paused && ScheduleTimes.isOverdue(schedule, Instant.now())) start(schedule)
+        plan(schedule, ExistingWorkPolicy.REPLACE)
     }
 
     private suspend fun plan(schedule: ScheduleEntity, policy: ExistingWorkPolicy) {
         if (!schedule.enabled) {
-            work.cancelUniqueWork(scheduleName(schedule.id)).result.get()
+            work.cancelUniqueWork(scheduleName(schedule.id)).await()
             database.schedules().update(schedule.copy(nextAt = null))
+            wakeForNext()
             return
         }
         val now = Instant.now()
@@ -276,15 +306,16 @@ class SyncScheduler(
             .setInputData(workDataOf(ScheduleWorker.SCHEDULE to schedule.id))
             .setInitialDelay(next - now.toEpochMilli(), TimeUnit.MILLISECONDS)
             .build()
-        work.enqueueUniqueWork(scheduleName(schedule.id), policy, request).result.get()
+        wakeForNext()
+        work.enqueueUniqueWork(scheduleName(schedule.id), policy, request).await()
     }
 
     // New files
 
     /** Starts or stops watching the local folder, as the task says. */
-    fun watch(task: TaskEntity, policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE) {
+    suspend fun watch(task: TaskEntity, policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE) {
         if (!task.watch) {
-            work.cancelUniqueWork(watchName(task.id)).result.get()
+            work.cancelUniqueWork(watchName(task.id)).await()
             return
         }
         // Android reports changes of the whole shared storage, not of one folder. A run that finds nothing
@@ -298,7 +329,7 @@ class SyncScheduler(
             .setInputData(workDataOf(WatchWorker.TASK to task.id))
             .setConstraints(constraints)
             .build()
-        work.enqueueUniqueWork(watchName(task.id), policy, request).result.get()
+        work.enqueueUniqueWork(watchName(task.id), policy, request).await()
     }
 
     /** Called when something changed in the shared storage. */
@@ -343,15 +374,16 @@ class SyncScheduler(
         val task = database.tasks().get(taskId) ?: return
         stop(taskId)
         runner.forgetCommonState(task)
-        if (askFirst) database.tasks().update(task.copy(approvedSetup = null))
+        if (askFirst) database.tasks().update(task.askAgain())
     }
 
     suspend fun delete(task: TaskEntity) {
         stop(task.id)
-        work.cancelUniqueWork(watchName(task.id)).result.get()
+        work.cancelUniqueWork(watchName(task.id)).await()
         for (schedule in database.schedules().all().filter { it.taskId == task.id }) remove(schedule)
         database.tasks().forgetFollowUp(task.id)
         database.tasks().delete(task)
+        runner.forget(task)
         notifications.forget(task.id)
     }
 
@@ -378,14 +410,12 @@ class SyncScheduler(
         notifications.tidy(database.tasks().all().map { it.id }.toSet())
         for (schedule in database.schedules().all().filter { it.enabled }) {
             val planned = work.getWorkInfosForUniqueWorkFlow(scheduleName(schedule.id)).first().any { !it.state.isFinished }
-            if (planned) continue
-            // Forgotten together with a start that was due in the meantime.
-            val paused = database.tasks().get(schedule.taskId)?.paused == true
-            if (!paused && ScheduleTimes.isOverdue(schedule, Instant.now())) start(schedule)
-            plan(schedule, ExistingWorkPolicy.REPLACE)
+            if (!planned) makeUp(schedule)
         }
+        // Android forgets alarms when it restarts.
+        wakeForNext()
         val daily = PeriodicWorkRequestBuilder<WatcherWorker>(1, TimeUnit.DAYS).build()
-        work.enqueueUniquePeriodicWork("watcher", ExistingPeriodicWorkPolicy.KEEP, daily).result.get()
+        work.enqueueUniquePeriodicWork("watcher", ExistingPeriodicWorkPolicy.KEEP, daily).await()
         for (task in database.tasks().all().filter { it.watch }) watch(task, ExistingWorkPolicy.KEEP)
         resume()
     }

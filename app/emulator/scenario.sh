@@ -53,6 +53,18 @@ await() {
   done
 }
 
+# Ends the app and rclone like Android does when it needs the memory, and makes sure that they are gone. Up to Android 13
+# "run-as" may not do that, there it takes the root access of the virtual phone.
+kill_app() {
+  pids=$("$adb" shell pidof librclone.so $pkg | tr -d '\r')
+  [ -n "$pids" ] || fail "neither the app nor rclone is running"
+  "$adb" shell run-as $pkg kill -9 $pids 2> /dev/null || "$adb" shell su 0 kill -9 $pids || true
+  sleep 1
+  for pid in $pids; do
+    if "$adb" shell "[ -d /proc/$pid ]"; then fail "process $pid of the app is still there"; fi
+  done
+}
+
 # What Android says about the jobs of the app: what they wait for, how much time they have left.
 why_waiting() {
   "$adb" shell dumpsys jobscheduler $pkg > "$work/jobs.log" || true
@@ -119,6 +131,39 @@ app --es cmd run --el id "$task" > /dev/null
 await "Manual Succeeded" 180
 same || fail "not equal after the first sync: $(cat "$work/check.log")"
 
+# Android freezes an app that nobody uses after about a minute. Only Android itself can start the run then.
+say "A planned run while nobody looks"
+make_files unseen 5
+"$adb" push "$work/unseen/." $folder > /dev/null
+now=$("$adb" shell date +%H:%M | tr -d '\r')
+minute=$(echo "$now" | awk -F: '{ print ($1 * 60 + $2 + 4) % 1440 }')
+app --es cmd daily --el id "$task" --ei minute "$minute" > /dev/null
+started=$(date +%s)
+"$adb" shell input keyevent KEYCODE_HOME
+await_files 1200 "Schedule Succeeded"
+echo "MEASURED finished $(($(date +%s) - started)) s after it was planned for 4 minutes later"
+same || fail "not equal after the planned run: $(tail -20 "$work/check.log")"
+say "PASSED: a planned run started while nobody looked"
+
+# Some builds of Android lose the job of a planned run. Then only the alarm of the app is left.
+say "Android forgets a planned run"
+make_files forgotten 5
+"$adb" push "$work/forgotten/." $folder > /dev/null
+now=$("$adb" shell date +%H:%M | tr -d '\r')
+minute=$(echo "$now" | awk -F: '{ print ($1 * 60 + $2 + 2) % 1440 }')
+app --es cmd daily --el id "$task" --ei minute "$minute" > /dev/null
+started=$(date +%s)
+"$adb" shell input keyevent KEYCODE_HOME
+kill_app
+"$adb" shell cmd jobscheduler cancel $pkg
+if "$adb" shell dumpsys jobscheduler $pkg | grep -E "^ *JOB .*$pkg"; then fail "Android still knows jobs of the app, so this proves nothing"; fi
+"$adb" logcat -c
+await_files 1200 "Schedule Succeeded"
+"$adb" logcat -d | grep -m1 "Start proc.*GuardReceiver" || fail "something else than the alarm woke the app, so this proves nothing"
+echo "MEASURED finished $(($(date +%s) - started)) s after it was planned for 2 minutes later"
+same || fail "not equal after the forgotten run: $(tail -20 "$work/check.log")"
+say "PASSED: a forgotten run was made up for"
+
 say "The self-test of the app"
 "$adb" shell am start -W -n $pkg/io.github.chandrilan.syncline.MainActivity > /dev/null
 app --es cmd selftest --es remote nextcloud > /dev/null
@@ -150,7 +195,7 @@ while [ $round -le "${SCENARIO_KILLS:-1}" ]; do
   "$adb" shell input keyevent KEYCODE_HOME
   run=$(app --es cmd run --el id "$task")
   await "^$run Manual Running null [0-9]+ [1-9][0-9]+$" 180 2
-  "$adb" shell run-as $pkg sh -c "'kill -9 \$(pidof librclone.so) \$(pidof $pkg)'" || true
+  kill_app
   started=$(date +%s)
   sleep 3
   if [ -n "${SCENARIO_SHORT:-}" ]; then why_waiting; fi
@@ -196,7 +241,7 @@ say "Kill and restart"
 # Android runs the jobs of an app more rarely the less it is used, so this belongs to every result.
 bucket() { "$adb" shell am get-standby-bucket $pkg | tr -d '\r'; }
 echo "MEASURED standby bucket before the restart: $(bucket)"
-"$adb" shell run-as $pkg sh -c "'kill -9 \$(pidof librclone.so) \$(pidof $pkg)'" || true
+kill_app
 # Like the menu of the phone. "adb reboot" cuts it off instead, see the last step.
 restart
 echo "MEASURED standby bucket after the restart: $(bucket)"
@@ -220,8 +265,8 @@ stops=$("$adb" logcat -d | grep -c "WM-SystemJobService: onStopJob" || true)
 echo "MEASURED $((files * 2)) files finished in $(($(date +%s) - started)) s after the restart, rclone used up to $peak KB, Android stopped a job $stops times"
 await "Schedule Succeeded" 120
 count=$(cloud lsf -R --files-only "nextcloud:$remote" | wc -l)
-# 20 old, 300 for each time the app was killed, the new ones from each side, one deleted on each side.
-expected=$((18 + 300 * ${SCENARIO_KILLS:-1} + 2 * files))
+# 20 old, 5 unseen, 5 forgotten, 300 for each time the app was killed, the new ones from each side, one deleted on each side.
+expected=$((28 + 300 * ${SCENARIO_KILLS:-1} + 2 * files))
 [ "$count" -eq "$expected" ] || fail "$count files instead of $expected"
 say "PASSED: a killed run was made up for after a restart"
 "$adb" shell 'find /sdcard/.syncline-backup -name old-2.bin' | grep -q old-2 || fail "deleted on the server, but no copy kept on the phone"
@@ -369,6 +414,52 @@ connect
 await_files 600 "^$run Manual Succeeded"
 same || fail "not equal after being offline: $(tail -20 "$work/check.log")"
 say "PASSED: a run without network was made up for"
+
+say "The tile in the quick settings"
+tile=$pkg/io.github.chandrilan.syncline.outside.SyncTile
+make_files tile 5
+"$adb" push "$work/tile/." $folder > /dev/null
+"$adb" shell cmd statusbar add-tile $tile
+"$adb" shell cmd statusbar expand-settings
+sleep 5
+"$adb" shell cmd statusbar click-tile $tile
+await_files 180 "Manual Succeeded"
+"$adb" shell cmd statusbar collapse
+same || fail "not equal after the tile: $(tail -20 "$work/check.log")"
+say "PASSED: the tile started the syncs"
+
+say "Without the permission for notifications"
+"$adb" shell pm revoke $pkg android.permission.POST_NOTIFICATIONS
+make_files quiet 5
+"$adb" push "$work/quiet/." $folder > /dev/null
+run=$(app --es cmd run --el id "$task")
+await "^$run Manual Succeeded" 180
+same || fail "not equal without notifications: $(tail -20 "$work/check.log")"
+"$adb" shell pm grant $pkg android.permission.POST_NOTIFICATIONS
+say "PASSED: it also works without notifications"
+
+say "A planned run while the phone sleeps deeply"
+make_files doze 5
+"$adb" push "$work/doze/." $folder > /dev/null
+now=$("$adb" shell date +%H:%M | tr -d '\r')
+minute=$(echo "$now" | awk -F: '{ print ($1 * 60 + $2 + 2) % 1440 }')
+app --es cmd daily --el id "$task" --ei minute "$minute" > /dev/null
+"$adb" shell dumpsys battery unplug
+"$adb" shell input keyevent KEYCODE_SLEEP
+# Deep sleep is switched off on phones without a sensor for motion, and on these images.
+"$adb" shell dumpsys deviceidle enable deep
+"$adb" shell dumpsys deviceidle force-idle
+sleep 180
+asleep=$("$adb" shell dumpsys deviceidle get deep | tr -d '\r')
+[ "$asleep" = IDLE ] || [ "$asleep" = IDLE_MAINTENANCE ] || fail "the phone does not sleep, so this proves nothing: $asleep"
+echo "MEASURED files that came to the server while the phone slept: $(cloud lsf "nextcloud:$remote" | grep -c '^doze' || true) of 5"
+"$adb" shell dumpsys deviceidle unforce
+"$adb" shell dumpsys deviceidle disable deep
+"$adb" shell dumpsys battery reset
+"$adb" shell input keyevent KEYCODE_WAKEUP
+await_files 900 "Schedule Succeeded"
+same || fail "not equal after deep sleep: $(tail -20 "$work/check.log")"
+say "PASSED: a run was made up for after deep sleep"
 
 # Android notes only now and then how much an app is used. If the phone loses power before, an app installed that day
 # counts as never used, and its jobs wait until it is opened. Seen after "adb reboot" on the images with Google's apps.

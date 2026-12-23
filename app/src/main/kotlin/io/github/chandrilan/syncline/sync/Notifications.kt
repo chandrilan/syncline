@@ -158,6 +158,7 @@ class Notifications(private val context: Context, private val tellSuccess: () ->
         Reason.NeedsPreview -> R.string.reason_needs_preview
         Reason.Network -> R.string.reason_network
         Reason.LoginRejected -> R.string.reason_login_rejected
+        Reason.ServerChanged -> R.string.reason_server_changed
         Reason.TooManyRequests -> R.string.reason_too_many_requests
         Reason.LocalStorageFull -> R.string.reason_local_storage_full
         Reason.RemoteStorageFull -> R.string.reason_remote_storage_full
@@ -189,6 +190,6 @@ class Notifications(private val context: Context, private val tellSuccess: () ->
         fun progressId(run: Long): Int = -run.toInt() - 1
 
         private val NEEDS_MORE_THAN_A_RETRY =
-            setOf(Reason.NeedsPreview, Reason.TooManyDeletes, Reason.EverythingChanged, Reason.BaselineUnusable)
+            setOf(Reason.NeedsPreview, Reason.ServerChanged, Reason.TooManyDeletes, Reason.EverythingChanged, Reason.BaselineUnusable)
     }
 }

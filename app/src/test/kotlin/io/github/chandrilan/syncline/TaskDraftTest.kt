@@ -55,6 +55,15 @@ class TaskDraftTest {
     }
 
     @Test
+    fun `deletions are only allowed in the folders that the user saw`() {
+        val task = draft.copy(direction = Direction.Upload, delete = true).toTask().copy(approvedDeletes = 500)
+        val same = draft.copy(direction = Direction.Upload, delete = true)
+        assertEquals(500, same.copy(name = "x").toTask(task).approvedDeletes)
+        assertNull(same.copy(remotePath = "Other").toTask(task).approvedDeletes)
+        assertNull(same.copy(localPath = "/storage/emulated/0/Other").toTask(task).approvedDeletes)
+    }
+
+    @Test
     fun `every problem has a way out and none starts with deleting`() {
         for (reason in Reason.entries) for (direction in Direction.entries) {
             val fixes = fixes(reason, direction)

@@ -3,6 +3,7 @@ package io.github.chandrilan.syncline.ui.setup
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -76,7 +77,7 @@ fun WizardScreen(
         title,
         bar = {
             BackButton(onBack, stringResource(R.string.back))
-            Text("", Modifier.weight(1f))
+            Spacer(Modifier.weight(1f))
             StepDots(step, 4, stringResource(R.string.step, step + 1, 4))
         },
     ) {

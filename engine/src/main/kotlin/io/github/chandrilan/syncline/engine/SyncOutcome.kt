@@ -66,6 +66,9 @@ public sealed interface Problem {
     public data object Network : Problem
     public data object LoginRejected : Problem
 
+    /** The key of an SFTP server is not the one of the first connection. It may be another server that wants the password. */
+    public data object ServerChanged : Problem
+
     /** The server asks to wait. Nextcloud does so after several wrong logins, even if the next one is right. */
     public data object TooManyRequests : Problem
     public data object LocalStorageFull : Problem

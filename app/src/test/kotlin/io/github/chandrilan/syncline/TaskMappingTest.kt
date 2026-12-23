@@ -15,11 +15,13 @@ import io.github.chandrilan.syncline.engine.SyncMode
 import io.github.chandrilan.syncline.engine.SyncOutcome
 import io.github.chandrilan.syncline.engine.SyncReport
 import io.github.chandrilan.syncline.sync.approvalKey
+import io.github.chandrilan.syncline.sync.askAgain
 import io.github.chandrilan.syncline.sync.finished
 import io.github.chandrilan.syncline.sync.needsPreview
 import io.github.chandrilan.syncline.sync.toSyncTask
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -59,6 +61,18 @@ class TaskMappingTest {
     @Test
     fun oneWayTasksNeedNoPreview() {
         assertFalse(task.copy(direction = Direction.Upload).needsPreview())
+    }
+
+    @Test
+    fun oneWayTasksThatDeleteNeedAPreviewOfTheirFolders() {
+        val deletes = task.copy(direction = Direction.Upload, delete = true)
+        assertTrue(deletes.needsPreview())
+        val approved = deletes.copy(approvedSetup = deletes.approvalKey(), approvedDeletes = 9)
+        assertFalse(approved.needsPreview())
+        assertTrue(approved.copy(remotePath = "Other").needsPreview())
+        // Another account under the same name.
+        assertTrue(approved.askAgain().needsPreview())
+        assertNull(approved.askAgain().approvedDeletes)
     }
 
     @Test

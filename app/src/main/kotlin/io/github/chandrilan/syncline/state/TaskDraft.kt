@@ -43,7 +43,7 @@ data class TaskDraft(
         require(isComplete) { "the draft is not complete" }
         val base = old ?: TaskEntity(name = "", localPath = "", remote = "", remotePath = "", direction = Direction.Upload)
         val direction = requireNotNull(direction)
-        return base.copy(
+        val new = base.copy(
             name = name.trim().ifEmpty { localPath!!.substringAfterLast('/') },
             localPath = localPath!!, remote = remote, remotePath = remotePath!!.trim('/'),
             direction = direction, delete = delete && direction != Direction.TwoWay,
@@ -51,6 +51,8 @@ data class TaskDraft(
             maxDeletePercent = maxDeletePercent, followUp = followUp,
             watch = start == Start.NewFiles, watchWifiOnly = wifiOnly, watchChargingOnly = chargingOnly,
         )
+        // The user allowed deletions in the old folders, not in these.
+        return if (new.approvalKey() == base.approvalKey()) new else new.copy(approvedDeletes = null)
     }
 
     /** @param old the schedule that is changed, if there was one */

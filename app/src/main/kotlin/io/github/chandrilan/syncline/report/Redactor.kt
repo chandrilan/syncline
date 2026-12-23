@@ -28,7 +28,7 @@ class Redactor(private val words: Set<String> = WORDS) {
         known.putIfAbsent(name, placeholder)
     }
 
-    /** A path. Keeps how deep it is, what a file ends in and rclone's mark for conflicts. */
+    /** A path. Keeps how deep it is, what a file ends in and rclone's mark for conflicts. A storage card has a number of its own, which goes as well. */
     fun path(path: String, isFolder: Boolean = false): String {
         val start = START.find(path)?.value.orEmpty()
         val names = path.removePrefix(start).split('/')
@@ -61,7 +61,9 @@ class Redactor(private val words: Set<String> = WORDS) {
     private fun words(text: String): String = WORD.replace(text) { match ->
         val word = match.value
         when {
-            word.contains('.') -> name(Kind.Server, word)
+            isAddress(word) -> name(Kind.Server, word)
+            // A time, for example.
+            word.contains(':') -> word.split(':').joinToString(":", transform = ::words)
             word.all { it in '0'..'9' } -> if (word.length <= LONGEST_NUMBER) word else "#"
             word.lowercase() in words -> word
             word.lowercase().trimEnd { it in '0'..'9' }.let { it.isNotEmpty() && it in words && word.length - it.length <= 1 } -> word
@@ -77,12 +79,15 @@ class Redactor(private val words: Set<String> = WORDS) {
             requireNotNull(Redactor::class.java.getResourceAsStream("/io/github/chandrilan/syncline/report/words.txt")).bufferedReader().readLines().filterTo(HashSet()) { it.isNotEmpty() }
         }
 
-        /** An address of four numbers, or anything made of letters and digits. */
-        private val WORD = Regex("""\d{1,3}(?:\.\d{1,3}){3}|[\p{L}\p{N}\p{M}]+""")
+        /** Whether what [WORD] found is the address of a device: `192.0.2.7`, `2001:db8::7` or that of its network card. */
+        private fun isAddress(word: String) = '.' in word || "::" in word || word.count { it == ':' } >= 5
+
+        /** Something that may be an address, or anything made of letters and digits. */
+        private val WORD = Regex("""(?<![\p{L}\p{N}:])[0-9A-Fa-f]{0,4}(?::[0-9A-Fa-f]{0,4}){2,7}(?:\.\d{1,3}){0,3}(?![\p{L}\p{N}])|\d{1,3}(?:\.\d{1,3}){3}|[\p{L}\p{N}\p{M}]+""")
         private val AMOUNT = Regex("""(\d{1,4}(ms|[hms]|[KMGT]i?B?|B|x))+""")
         private const val LONGEST_NUMBER = 6
         private val CONFLICT = Regex("""\.conflict\d+""")
-        private val START = Regex("""^/storage/(emulated/0|[^/]+)(/|$)""")
+        private val START = Regex("""^/storage/(emulated/0(/|$))?""")
         private val KEPT = setOf(".", "..", "Safety abort", ".syncline-backup", "DCIM", "Camera", "Documents", "Download", "Music", "Pictures", "Movies")
         private val ENDINGS = setOf(
             "jpg", "jpeg", "png", "gif", "heic", "webp", "dng", "mp4", "mov", "mkv", "mp3", "m4a", "flac", "ogg", "opus", "wav", "pdf", "txt", "md", "doc", "docx", "xls",

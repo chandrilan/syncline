@@ -118,6 +118,7 @@ fun reasonTitle(reason: Reason): Int = when (reason) {
     Reason.NeedsPreview -> R.string.title_needs_preview
     Reason.Network -> R.string.title_network
     Reason.LoginRejected -> R.string.title_login_rejected
+    Reason.ServerChanged -> R.string.title_server_changed
     Reason.TooManyRequests -> R.string.title_too_many_requests
     Reason.LocalStorageFull -> R.string.title_local_storage_full
     Reason.RemoteStorageFull -> R.string.title_remote_storage_full

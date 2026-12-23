@@ -69,7 +69,7 @@ fun Filters(filters: String, wrong: String?, onChange: (String) -> Unit) {
                     )
                 }
                 IconButton({ onChange((lines.take(i) + lines.drop(i + 1)).joinToString("\n")) }, Modifier.size(48.dp)) {
-                    Icon(Icons.Close, stringResource(R.string.filter_remove))
+                    Icon(Icons.Close, stringResource(R.string.filter_remove, text(rule)))
                 }
             }
         }

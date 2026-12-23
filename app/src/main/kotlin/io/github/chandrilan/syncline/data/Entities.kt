@@ -152,6 +152,9 @@ enum class Reason {
     Network, LoginRejected, TooManyRequests, LocalStorageFull, RemoteStorageFull, PermissionDenied,
     ChangeTimeRejected, ChangedMeanwhile, RcloneNotStarted, Other,
 
+    /** An SFTP server showed another key than at first. */
+    ServerChanged,
+
     /** The run went well, but a comparison still found files that differ, [RunEntity.reasonTotal] of them. */
     SidesDiffer,
 }

@@ -154,6 +154,7 @@ internal class RunReader(private val task: SyncTask, private val dryRun: Boolean
     fun problem(): Problem {
         fun any(vararg parts: String) = errors.any { text -> parts.any { text.contains(it, ignoreCase = true) } }
         return when {
+            any("host key mismatch", "no key is pinned") -> Problem.ServerChanged
             any("429 Too Many Requests") -> Problem.TooManyRequests
             any("401 Unauthorized", "Username or password was incorrect", "unable to authenticate", "InvalidAccessKeyId", "SignatureDoesNotMatch") -> Problem.LoginRejected
             any("no space left on device") -> Problem.LocalStorageFull

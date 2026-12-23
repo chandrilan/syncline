@@ -107,5 +107,17 @@ class ReportTest {
     fun `numbers stay as long as they say nothing`() {
         assertEquals("409 of 12345 in 1m30s, 10MiB", Redactor().text("409 of 12345 in 1m30s, 10MiB"))
         assertEquals("server-1 #", Redactor().text("192.168.1.20 01715551234"))
+        assertEquals("at 10:00:01 on path1:12:3", Redactor().text("at 10:00:01 on path1:12:3"))
+    }
+
+    @Test
+    fun `no device can be found again`() {
+        for (address in listOf("2001:4860:4860::8888", "2001:1234:5678:9012:3456:7890:1234:5678", "fe80::1", "2a02:8109:b6::12", "::ffff:192.168.1.20", "12:34:56:78:90:12")) {
+            assertEquals("dial tcp [server-1]:443: connection refused", Redactor().text("dial tcp [$address]:443: connection refused"), address)
+        }
+        val redactor = Redactor()
+        assertEquals("/storage/folder-1/DCIM/file-1.jpg", redactor.path("/storage/1234-5678/DCIM/a.jpg"))
+        assertEquals("copy /storage/folder-1/DCIM", redactor.text("copy /storage/1234-5678/DCIM"))
+        assertEquals("/storage/emulated/0/folder-2/", redactor.path("/storage/emulated/0/Notes/"))
     }
 }

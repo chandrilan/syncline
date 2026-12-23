@@ -4,13 +4,13 @@ import android.app.Application
 import android.os.Build
 import android.os.Environment
 import android.provider.Settings
-import io.github.chandrilan.syncline.data.Direction
 import io.github.chandrilan.syncline.data.SyncDatabase
 import io.github.chandrilan.syncline.data.TaskEntity
 import io.github.chandrilan.syncline.data.Trigger
 import io.github.chandrilan.syncline.engine.AndroidPaths
 import io.github.chandrilan.syncline.engine.Backups
 import io.github.chandrilan.syncline.engine.SyncEngine
+import io.github.chandrilan.syncline.engine.rclone.PinnedServers
 import io.github.chandrilan.syncline.engine.storage.NextcloudLogin
 import io.github.chandrilan.syncline.engine.storage.Storages
 import io.github.chandrilan.syncline.outside.SyncTile
@@ -58,29 +58,40 @@ class SynclineApp : Application() {
     val scheduler: SyncScheduler by lazy {
         SyncScheduler(this, database, runner, notifications, storages::text, watcher)
     }
-    val runner by lazy { SyncRunner(database, engine, runLogs, watcher, onSuccess = ::tidyBackups) }
+    val runner by lazy { SyncRunner(database, engine, runLogs, watcher, needsLogin = { storages.config.value[it]?.needsLogin == true }, onSuccess = ::tidyBackups) }
 
     /** Notes how reliable the app is. */
     val watcher: Watcher by lazy { Watcher(database, { phoneState(this) }, { conditions(this).first() }, LateNotes(this, notifications)) }
     val selfTests: SelfTests by lazy { SelfTests(this, rclone) }
 
     val runLogs: RunLogs by lazy { RunLogs(File(filesDir, "logs")) }
-    private val rclone by lazy { AndroidRclone.create(this, config, mapOf("RCLONE_CONFIG_PASS" to vault.password)) }
+    private val rclone by lazy {
+        PinnedServers(AndroidRclone.create(this, config, mapOf("RCLONE_CONFIG_PASS" to password())), { storages.config.value }) { storages.adopt(it, PinnedServers.KEYS) }
+    }
+    /** Of rclone.conf. Opened first, as that may lead to a new password. */
+    private fun password(): String {
+        storages.config
+        return vault.password
+    }
     private val config by lazy { File(filesDir, "rclone.conf") }
     private val vault by lazy { Vault(File(filesDir, "rclone.key")) }
 
     /** The storages that are set up. */
-    val storages: ConfigStore by lazy { ConfigStore(config) { vault.password } }
+    val storages: ConfigStore by lazy { ConfigStore(config, vault) }
 
     /** Asks a storage something, apart from runs. */
     val remotes: Storages by lazy { Storages(rclone) }
     val settings: SettingsStore by lazy { SettingsStore(this) }
     val overview: Overview by lazy { Overview(database, conditions(this), runner.live) }
 
-    private val connector by lazy { Connector(storages, remotes::list, ::loginChanged) }
+    private val connector by lazy { Connector(storages, remotes::list) { old, sameAccount ->
+        loginChanged(old.name, sameAccount)
+        // A run that is still going on uses the old password. It would fail, and stop all others.
+        if (!database.runs().isAnyRunning()) nextcloud.revoke(old)
+    } }
+    private val nextcloud by lazy { NextcloudLogin("Syncline (${Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL})") }
     val logins: Logins by lazy {
-        val device = "Syncline (${Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL})"
-        Logins(background, storages, connector, NextcloudLogin(device)) { host ->
+        Logins(background, storages, connector, nextcloud) { host ->
             val usual = getString(R.string.my_nextcloud)
             if (storages.config.value.storages.none { it.title == usual }) usual else getString(R.string.nextcloud_named, host.orEmpty()).trim()
         }
@@ -88,12 +99,25 @@ class SynclineApp : Application() {
     val transfer: Transfer by lazy { Transfer(storages, database, scheduler, remotes::providers) }
     val reports: Reports by lazy { Reports(this) }
 
+    /**
+     * Removes a storage and the app password that was made for it.
+     *
+     * @return false if the server still accepts that password
+     */
+    suspend fun removeStorage(name: String): Boolean {
+        val storage = storages.config.value[name] ?: return true
+        // Not if a sync was added in the meantime.
+        if (database.tasks().all().any { it.remote == name }) return true
+        storages.update { it.without(name) }
+        return nextcloud.revoke(storage)
+    }
+
     /** Tasks that waited for the new login go on at once. */
-    private suspend fun loginChanged(remote: String, sameAccount: Boolean) {
+    internal suspend fun loginChanged(remote: String, sameAccount: Boolean) {
         val tasks = database.tasks().all().filter { it.remote == remote }
         database.tasks().setLoginRejected(remote, false)
         // Other files than before: compared with the last common state, all of them would count as deleted.
-        if (!sameAccount) for (task in tasks) if (task.direction == Direction.TwoWay) scheduler.mergeAgain(task.id, askFirst = true)
+        if (!sameAccount) for (task in tasks) scheduler.mergeAgain(task.id, askFirst = true)
         val schedules = database.schedules().all()
         for (task in tasks.filter { it.loginRejected && !it.paused }) {
             val schedule = schedules.firstOrNull { it.taskId == task.id }
@@ -125,7 +149,10 @@ class SynclineApp : Application() {
     override fun onCreate() {
         super.onCreate()
         notifications.createChannels()
-        background.launch { scheduler.reconcile() }
+        background.launch {
+            for (storage in storages.config.value.storages) if (storage.needsLogin) database.tasks().setLoginRejected(storage.name, true)
+            scheduler.reconcile()
+        }
         background.launch { keepOutsideUpToDate() }
     }
 

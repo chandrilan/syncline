@@ -391,7 +391,7 @@ private class Pages(
     /** The page for a new login of a storage that exists. */
     private fun login(name: String): Screen.Connect {
         val storage = app.storages.config.value[name]
-        val nextcloud = storage?.options?.get("vendor") == "nextcloud" && "/remote.php/dav/files/" in storage.options["url"].orEmpty()
+        val nextcloud = storage?.options?.get("vendor") == "nextcloud" && (storage.needsLogin || "/remote.php/dav/files/" in storage.options["url"].orEmpty())
         return Screen.Connect(if (nextcloud) null else storage?.type ?: "webdav", replaces = name)
     }
 
@@ -667,10 +667,7 @@ private class Pages(
             onLogin = { go.open(login(name)) },
             onRename = { title -> app.background.launch { app.storages.update { config -> config[name]?.let { config.with(it.titled(title)) } ?: config } } },
             onRemove = {
-                app.background.launch {
-                    // Not if a sync was added in the meantime.
-                    if (app.database.tasks().all().none { it.remote == name }) app.storages.update { it.without(name) }
-                }
+                app.background.launch { if (!app.removeStorage(name)) actions.tell(R.string.storage_password_left) }
                 go.closeAll()
             },
         )

@@ -17,7 +17,7 @@ Stand: 23.12.2026 · veröffentlicht: 0.6.0
 | ✅ | **3. Neuer Android-Teil** | Läuft pünktlich im Hintergrund, übersteht Abbruch und Neustart | intern | 🟦🟦🟦 | 7 von 7 |
 | 🔨 | **4. Neue Oberfläche** | Eine richtig schicke, einfache App, in der alles bedienbar ist. Der alte Code ist weg | 0.5 | 🟦🟦🟦 | 5 von 11 |
 | 🔨 | **5. Probebetrieb** | 🏁 **Daily Driver** | 0.9 | 🟦🟦 + 2 Wochen | 0 von 4 |
-| ⬜ | **6. Feinschliff** | Fertige App, auch für andere | 1.0 | 🟦🟦 | 0 von 6 |
+| 🔨 | **6. Feinschliff** | Fertige App, auch für andere | 1.0 | 🟦🟦 | 1 von 6 |
 
 ✅ fertig und geprüft · 🔨 in Arbeit · 👉 als Nächstes · ⬜ offen.
 🟦 klein: eine einzelne Änderung · 🟦🟦 mittel: mehrere Änderungen mit Tests · 🟦🟦🟦 groß: ein ganzer Umbau. Größen sind geschätzt.
@@ -113,13 +113,13 @@ Du benutzt die App einfach. Prüfen und Protokollieren macht sie selbst.
 
 **Fertig, wenn:** Zwei Wochen ohne Datenverlust und ohne unerklärten verpassten Lauf, laut Bericht der App. Dann ist Syncline dein Daily Driver.
 
-### ⬜ Etappe 6: Feinschliff (1.0)
+### 🔨 Etappe 6: Feinschliff (1.0)
 
 | | Aufgabe | Arbeit |
 |:-:|---|---|
 | ⬜ | Design-Durchgang: Bewegung, Tablet, Vorlesefunktion, große Schrift | 🟦🟦 |
-| ⬜ | `docs/ANDROID-API-MATRIX.md` vollständig, Android 18 berücksichtigt | 🟦🟦 |
-| ⬜ | Sicherheitsdurchsicht | 🟦 |
+| 🔨 | `docs/ANDROID-API-MATRIX.md` vollständig, Android 18 berücksichtigt. Alles, was sich mit der Doku und auf dem Rechner klären lässt, ist geklärt. Es fehlen Versuche auf dem virtuellen und deinem Handy, und Android 18 ist noch nicht fertig | 🟦🟦 |
+| ✅ | Sicherheitsdurchsicht. Der ganze neue Code ist durchgesehen, jede gefundene Lücke mit Test behoben. Die Tests mit echten Servern und auf virtuellen Handys mit Android 13 und 17 sind grün ([CI-Lauf 51273517738](https://github.com/chandrilan/syncline/actions/runs/51273517738)). Verliert Android den Schlüssel für die Zugangsdaten, startet die App trotzdem, behält alle Syncs und bittet um eine neue Anmeldung (`ConfigStoreTest`). Ein entfernter Speicher gibt sein App-Passwort an die Nextcloud zurück (`RefusalTest`) | 🟦 |
 | ⬜ | Tempo und Akku mit deiner echten Ordnergröße messen und verbessern | 🟦🟦 |
 | 🔨 | Kurzanleitung und F-Droid-Seite, Deutsch und Englisch | 🟦 |
 | ⬜ | Keine bekannten Datenverlust-Fehler offen, Tag `v1.0.0` | 🟦 |
@@ -208,9 +208,12 @@ Nextcloud 35.0.4 im Container, rclone 1.76.1. Alles hier hat einen automatischen
 | Android merkt sich nur ab und zu, dass eine App benutzt wird. Geht das Handy am Tag der Installation einfach aus, gilt die App danach als nie benutzt, und nichts läuft, bis man sie öffnet (auf den Google-Images gefunden) | Beim normalen Neustart passiert das nicht. **Etappe 4:** um die Ausnahme von der Akku-Optimierung bitten. Sie schützt davor (gemessen auf Android 17 und der Beta von 18) |
 | Beim Abbrechen schließt Java die Leitung zu rclone. rclone stirbt dann, bevor es aufräumt | Der Motor schickt nur das Stoppsignal. Android hat dafür eine eigene Fassung, geprüft auf virtuellen Handys |
 | Bisync lässt nach dem Stoppsignal laufende Übertragungen bis zu 30 Sekunden zu Ende laufen und räumt erst dann auf (im Android-Emulator gefunden) | Die App wartet 45 Sekunden statt 10, bevor sie hart beendet. Sonst wäre ein gestoppter Lauf mit großen Dateien 2 Minuten gesperrt |
+| Starteten zwei Aufträge im selben Moment, konnte die App hängen bleiben: Sie wartete auf Androids Auftragsverwaltung und hielt dabei die Arbeitsfäden besetzt, die diese selbst braucht. Nach einer Minute beendete Android die App, danach holte sie den Lauf nach. Je weniger Prozessorkerne, desto wahrscheinlicher (virtuelles Handy mit zwei Kernen, [CI-Lauf 51236157153](https://github.com/chandrilan/syncline/actions/runs/51236157153)) | Die App wartet jetzt, ohne einen Arbeitsfaden zu besetzen. `SafetyNetTest` stellt den Fall nach |
+| Auf Android 13 durfte der Ablauftest die App nicht beenden und merkte es nicht. Der Schritt „Android beendet die App mitten im Lauf“ war dort grün, ohne etwas zu beweisen. Der Neustart des Geräts hat Läufe trotzdem mittendrin abgebrochen | `scenario.sh` beendet die App dort mit den Rechten des virtuellen Handys und prüft, ob sie wirklich weg ist |
 | Android verbietet Vordergrunddienste aus dem Hintergrund, ohne einen Fehler zu melden. WorkManager hält den Lauf dann trotzdem für geschützt und stoppt ihn nicht mehr, wenn WLAN oder Netz wegfallen (im Android-Emulator gefunden) | Die App fordert den Dienst nur an, wenn sie sichtbar ist oder von der Akku-Optimierung ausgenommen. Mit Dienst überwacht sie „nur WLAN“ und „nur beim Laden“ selbst. Ohne Dienst läuft ein Sync in Stücken von etwa 10 Minuten. **Etappe 4:** Beim Einrichten um die Akku-Ausnahme bitten, sonst wird eine einzelne Datei, die länger als 10 Minuten braucht, nie fertig |
 | Ab Android 15 verliert eine App im Hintergrund nach Sekunden das Netz, wenn Android sie nicht selbst für einen Auftrag geweckt hat. WorkManager startet fällige Läufe aber auch dann, wenn die App aus anderem Grund wach ist, und verdoppelt nach jedem Abbruch die Pause | Die Pause wächst nur noch um 10 Sekunden je Abbruch. Der Test weckt die App beim Warten nicht mehr |
 | Beendet Android die App mitten im Lauf, hält es den Lauf manchmal weiter für aktiv und startet ihn nicht neu (über 15 Minuten, gefunden auf Android 14, 16, 17 und der Beta von 18) | Während eines Laufs stellt sich die App einen Wecker. Er klingelt nach 3 bis 13 Minuten. Ist die App dann nicht mehr da, wacht sie auf und setzt den Lauf fort |
+| Die Beta 2 von Android 18 vergisst manchmal Arbeit, die erst später starten soll. Zweimal wartete der letzte Teil des Selbsttests über 13 Minuten, weil Android sich dafür keinen Wecker gestellt hatte. Auch geplante Syncs trifft es: In zwei Läufen war der Sync 16 Minuten nach seiner Zeit noch nicht gestartet ([Test 51309005374](https://github.com/chandrilan/syncline/actions/runs/51309005374)) | Die App stellt sich für den nächsten geplanten Sync selbst einen ungenauen Wecker, 5 bis 15 Minuten nach der Zeit. Hat Android den Sync dann nicht gestartet, holt sie ihn nach. Eine Berechtigung braucht das nicht |
 | Kann rclone einen Zielordner kurz nicht auflisten, hält es dessen Dateien für fehlend und überschreibt sie ohne Sicherungskopie. Vom Zufallstest gefunden | Fehler in rclone. Unser Bau ändert die Stelle (`rclone/build.gradle.kts`) und bricht ab, wenn sie in einer neuen Version anders aussieht. Gemeldet als [rclone/rclone#10704](https://github.com/rclone/rclone/issues/10704). Ist er dort behoben, fällt unsere Änderung weg |
 | Nextcloud meldet beim Verschieben in den Sicherungsordner manchmal einen Fehler, obwohl es geklappt hat. rclone verschob dann noch einmal, fand nichts mehr und ließ die neue Fassung weg. Ein Server, der vorher das Ziel leert, verlöre dabei sogar die Datei ([CI-Lauf 51228359702](https://github.com/chandrilan/syncline/actions/runs/51228359702)) | Fehler in rclone. Unser Bau ändert auch diese Stelle: rclone sieht erst nach, ob die Datei schon angekommen ist. Noch nicht an rclone gemeldet |
 | Für das Handy sind `foto.jpg` und `Foto.jpg` dieselbe Datei, für die Cloud zwei. rclone wusste das nicht. Änderte jemand in der Cloud nur Groß- und Kleinschreibung, verschwand die Datei auf beiden Seiten und lag nur noch im Sicherungsordner. Betrifft 0.5.0 (gefunden bei der Suche nach Sonderfällen, Abschnitt 6) | Unser Bau von rclone vergleicht Namen jetzt so wie Android, auch `Straße` mit `STRASSE`. Von zwei solchen Dateien in der Cloud bleibt die zweite dort und wird nicht mitgenommen |

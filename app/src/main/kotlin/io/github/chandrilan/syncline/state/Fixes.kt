@@ -29,6 +29,7 @@ fun fixes(reason: Reason, direction: Direction): List<Fix> {
         Reason.BaselineUnusable -> listOf(Fix.MergeAgain, Fix.Report)
         Reason.SidesDiffer -> listOfNotNull(Fix.MergeAgain.takeIf { twoWay }, Fix.Retry, Fix.Log, Fix.Report)
         Reason.LoginRejected -> listOf(Fix.Login, Fix.Retry)
+        Reason.ServerChanged -> listOf(Fix.Login, Fix.Log)
         Reason.NoStorageAccess -> listOf(Fix.AllowAccess)
         Reason.FolderMissing, Reason.FolderUnreadable -> listOf(Fix.Retry, Fix.Edit)
         Reason.NotAFolder, Reason.FolderReadOnly, Reason.FoldersOverlap, Reason.PathsTooLong, Reason.ChangeTimeRejected -> listOf(Fix.Edit)
