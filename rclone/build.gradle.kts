@@ -59,7 +59,7 @@ abstract class BuildRclone @Inject constructor(private val exec: ExecOperations)
      *
      * And it repeats a move on a WebDAV server that answered with an error. Nextcloud sometimes does so although it
      * moved the file. The second attempt then finds nothing to move, and the new version is not uploaded. A server that
-     * empties the destination first even loses the file.
+     * empties the destination first even loses the file. Reported as https://github.com/rclone/rclone/issues/10719.
      *
      * On Android it also replaces the characters in file names that the shared storage refuses, as rclone does on Windows.
      * The option for that is no way out: bisync names its lists after it and would not find those of earlier runs.
