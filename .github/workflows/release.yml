@@ -17,6 +17,10 @@ on:
         description: Full id of the commit on main to build. Empty for the newest.
         type: string
         default: ''
+      without_ci:
+        description: Publish although CI has not passed yet. Only if the owner wants it.
+        type: boolean
+        default: false
 
 # Two at once could publish the same version.
 concurrency:
@@ -41,6 +45,7 @@ jobs:
       - name: Read the version
         env:
           GH_TOKEN: ${{ github.token }}
+          WITHOUT_CI: ${{ inputs.without_ci }}
         run: |
           VERSION="$(sed -n 's/^ *versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)"
           if [ -z "$VERSION" ]; then echo "No versionName in app/build.gradle.kts" >&2; exit 1; fi
@@ -65,7 +70,9 @@ jobs:
                 exit 1
               fi
               GREEN="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$COMMIT&status=success" --jq .total_count)"
-              if [ "$GREEN" = 0 ]; then
+              if [ "$GREEN" = 0 ] && [ "$WITHOUT_CI" = true ]; then
+                echo "::warning::Published without waiting for CI on $COMMIT"
+              elif [ "$GREEN" = 0 ]; then
                 echo "CI has not passed for $COMMIT" >&2
                 exit 1
               fi
