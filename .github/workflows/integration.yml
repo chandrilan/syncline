@@ -20,6 +20,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # Run by Google with the same files. Maven Central refuses some of the many jobs (status 429).
+  SYNCLINE_MAVEN_MIRROR: https://maven-central.storage-download.googleapis.com/maven2/
+
 jobs:
   test:
     name: ${{ matrix.tests }}
