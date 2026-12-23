@@ -394,7 +394,7 @@
     <string name="connect_testing">Testing the connection…</string>
     <string name="connect_failed">It did not work</string>
     <string name="connect_encrypted">Your login stays encrypted on the phone.</string>
-    <string name="connect_plain_http">Without https anyone in the same network can read your password.</string>
+    <string name="connect_plain_http">Without encryption anyone in the same network can read your password.</string>
     <string name="connect_other_account">This is another account or server. The two-way syncs of this storage show you a new preview first.</string>
     <string name="my_nextcloud">My Nextcloud</string>
     <string name="field_url">Address</string>

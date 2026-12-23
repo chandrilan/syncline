@@ -45,6 +45,15 @@ class ProviderTest {
     }
 
     @Test
+    fun `knows what nobody else should see`() {
+        for (name in listOf("pass", "secret_access_key", "api_secret", "access_token", "private_key", "master_keys", "connection_string", "sas_url", "key", "passphrase", "sse_customer_key")) {
+            assertTrue(Provider.Option(name).isSecret, name)
+        }
+        for (name in listOf("user", "host", "access_key_id", "public_key", "account", "key_exchange", "host_keys")) assertFalse(Provider.Option(name).isSecret, name)
+        assertFalse(Provider.Option("ask_password", type = "bool").isSecret)
+    }
+
+    @Test
     fun `storages with a login in the browser are left out`() {
         assertTrue(s3.usesCredentials)
         assertFalse(Provider("drive", "", listOf(Provider.Option("token"))).usesCredentials)

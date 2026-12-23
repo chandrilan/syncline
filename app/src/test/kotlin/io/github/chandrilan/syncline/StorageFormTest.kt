@@ -40,6 +40,8 @@ class StorageFormTest {
     fun `a new login does not show the old password`() {
         val old = Storage("a", mapOf("type" to "webdav", "url" to "https://c.example", "user" to "me", "pass" to "xyz", "bearer_token" to "t", Storage.TITLE to "Mine"))
         assertEquals(mapOf("url" to "https://c.example", "user" to "me"), StorageForm.values(webdav, old))
+        val gofile = Provider("gofile", "Gofile", listOf(option("access_token"), option("account_id")))
+        assertEquals(mapOf("account_id" to "7"), StorageForm.values(gofile, Storage("b", mapOf("type" to "gofile", "access_token" to "xyz", "account_id" to "7"))))
     }
 
     @Test
@@ -60,8 +62,10 @@ class StorageFormTest {
     }
 
     @Test
-    fun `warns of plain http`() {
-        assertTrue(StorageForm.isPlainHttp(mapOf("url" to "HTTP://nas")))
-        assertFalse(StorageForm.isPlainHttp(mapOf("url" to "https://nas")))
+    fun `warns when others can read the password`() {
+        assertTrue(StorageForm.isUnprotected("webdav", mapOf("url" to "HTTP://nas")))
+        assertFalse(StorageForm.isUnprotected("webdav", mapOf("url" to "https://nas")))
+        assertTrue(StorageForm.isUnprotected("ftp", mapOf("host" to "nas")))
+        assertFalse(StorageForm.isUnprotected("ftp", mapOf("host" to "nas", "explicit_tls" to "true")))
     }
 }

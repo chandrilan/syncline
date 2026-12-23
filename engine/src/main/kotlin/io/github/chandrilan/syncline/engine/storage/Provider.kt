@@ -31,6 +31,8 @@ public data class Provider(
         /** The first sentence of rclone's explanation. */
         val title: String get() = help.substringBefore('\n').trim().removeSuffix(".")
 
+        /** Whether it opens the storage. rclone itself only marks some of these as passwords. */
+        val isSecret: Boolean get() = isPassword || type != "bool" && isSecret(name)
 
         public fun isFor(kind: String?): Boolean = matches(onlyFor, kind)
 
@@ -84,7 +86,11 @@ public data class Provider(
     public companion object {
         private val json = Json { ignoreUnknownKeys = true; coerceInputValues = true }
 
+        private val SECRET =
+            Regex("secret|token|pass|private|(master|api|customer)_key|key_pem|access_grant|connection_string|sas_url|authorization|headers|^key$|^2fa$")
 
+        /** Whether an option of this name is one that nobody else should see. */
+        public fun isSecret(option: String): Boolean = SECRET.containsMatchIn(option)
 
         public fun parse(text: String): List<Provider> = json.decodeFromString(text)
 

@@ -42,8 +42,8 @@ object StorageForm {
 
     /** What the form starts with when a storage gets a new login. Passwords stay out. */
     fun values(provider: Provider, storage: Storage): Map<String, String> {
-        val secret = provider.options.filter { it.isPassword || it.isSensitive && it.name in SECRETS }.mapTo(mutableSetOf()) { it.name }
-        return storage.options.filterKeys { it != "type" && it != Storage.TITLE && it !in secret && it !in SECRETS }
+        val secret = provider.options.filter { it.isSecret }.mapTo(mutableSetOf()) { it.name }
+        return storage.options.filterKeys { it != "type" && it != Storage.TITLE && it !in secret && !Provider.isSecret(it) }
     }
 
     /** The server, for the title and to find out whether it is at home. */
@@ -57,7 +57,10 @@ object StorageForm {
         }
     }
 
-    fun isPlainHttp(values: Map<String, String>): Boolean = listOf("url", "endpoint").any { values[it].orEmpty().trim().startsWith("http://", ignoreCase = true) }
+    /** Whether the password would travel so that others can read it. */
+    fun isUnprotected(type: String, values: Map<String, String>): Boolean =
+        listOf("url", "endpoint").any { values[it].orEmpty().trim().startsWith("http://", ignoreCase = true) } ||
+            type == "ftp" && listOf("tls", "explicit_tls").none { values[it] == "true" }
 
     /**
      * Whether a new login leads to the same files. If not, the last common state belongs to other files, and a two-way
@@ -66,5 +69,4 @@ object StorageForm {
     fun isSameAccount(old: Storage, new: Storage): Boolean = PLACE.all { old.options[it].orEmpty().trimEnd('/') == new.options[it].orEmpty().trimEnd('/') }
 
     private val PLACE = listOf("type", "url", "host", "port", "user", "domain", "provider", "endpoint", "region", "account", "username")
-    private val SECRETS = setOf("pass", "password", "bearer_token", "key_pem", "key_file_pass", "secret_access_key", "session_token", "key", "token", "2fa")
 }
