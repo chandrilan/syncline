@@ -17,9 +17,13 @@ import io.github.chandrilan.syncline.sync.needsPreview
 import io.github.chandrilan.syncline.sync.options
 import io.github.chandrilan.syncline.sync.toSyncTask
 import io.github.chandrilan.syncline.ui.FakeKeyStore
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -29,6 +33,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
+import java.util.concurrent.CyclicBarrier
 
 /** What the real app remembers, forgets and lets in. Only rclone is missing. */
 @RunWith(RobolectricTestRunner::class)
@@ -99,5 +104,18 @@ class SafetyNetTest {
         val export = Export(storages = file, tasks = listOf(Export.Task(1, draft), Export.Task(2, draft.copy(remote = "phone")))).encrypt("password")
         assertEquals(Transfer.Result.Done(1, 1, listOf("phone")), transfer.import(export, "password"))
         assertEquals(setOf("type", "url"), app.storages.config.value["dav"]!!.options.keys)
+    }
+
+    @Test
+    fun `work that asks for more work at the same time does not block the app`() = runBlocking {
+        val threads = maxOf(2, Runtime.getRuntime().availableProcessors())
+        val all = CyclicBarrier(threads)
+        val jobs = List(threads) { id ->
+            app.background.launch {
+                all.await()
+                app.scheduler.watch(task.copy(id = 1_000L + id, watch = true))
+            }
+        }
+        assertNotNull("WorkManager waits for the threads that wait for it", withTimeoutOrNull(30_000) { jobs.joinAll() })
     }
 }

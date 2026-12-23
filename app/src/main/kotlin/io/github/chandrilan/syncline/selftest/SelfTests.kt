@@ -9,6 +9,7 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
+import androidx.work.await
 import io.github.chandrilan.syncline.R
 import io.github.chandrilan.syncline.SynclineApp
 import io.github.chandrilan.syncline.engine.AndroidPaths
@@ -82,19 +83,19 @@ class SelfTests(private val app: SynclineApp, private val rclone: RcloneClient) 
 
     /** Starts a new test. Android lets it finish when the app is closed. */
     suspend fun start(storage: String, share: String) = withContext(Dispatchers.IO) {
-        work.cancelUniqueWork(BACKGROUND).result.get()
-        work.cancelUniqueWork(MAIN).result.get()
+        work.cancelUniqueWork(BACKGROUND).await()
+        work.cancelUniqueWork(MAIN).await()
         synchronized(this@SelfTests) {
             store(SelfTestReport(System.currentTimeMillis(), storage, share, Scratch.newKey(), volumes()))
         }
         val request = OneTimeWorkRequestBuilder<SelfTestWorker>().setConstraints(ONLINE).build()
-        work.enqueueUniqueWork(MAIN, ExistingWorkPolicy.REPLACE, request).result.get()
+        work.enqueueUniqueWork(MAIN, ExistingWorkPolicy.REPLACE, request).await()
     }
 
     suspend fun stop() = withContext(Dispatchers.IO) {
         update { it.copy(stopped = true) }
-        work.cancelUniqueWork(MAIN).result.get()
-        work.cancelUniqueWork(BACKGROUND).result.get()
+        work.cancelUniqueWork(MAIN).await()
+        work.cancelUniqueWork(BACKGROUND).await()
     }
 
     private fun volumes(): List<SelfTestReport.Volume> =
@@ -127,7 +128,7 @@ class SelfTests(private val app: SynclineApp, private val rclone: RcloneClient) 
         if (connected) {
             val request = OneTimeWorkRequestBuilder<SelfTestBackgroundWorker>().setConstraints(ONLINE)
                 .setInitialDelay(BACKGROUND_DELAY_MINUTES, TimeUnit.MINUTES).setBackoffCriteria(BackoffPolicy.LINEAR, 1, TimeUnit.MINUTES).build()
-            work.enqueueUniqueWork(BACKGROUND, ExistingWorkPolicy.REPLACE, request).result.get()
+            work.enqueueUniqueWork(BACKGROUND, ExistingWorkPolicy.REPLACE, request).await()
         }
     }
 

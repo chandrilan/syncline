@@ -16,6 +16,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkRequest
+import androidx.work.await
 import androidx.work.workDataOf
 import io.github.chandrilan.syncline.data.Direction
 import io.github.chandrilan.syncline.data.RunEntity
@@ -38,6 +39,8 @@ import kotlin.time.Duration.Companion.seconds
  * The only place that asks Android to do something later: runs, schedules and watching for new files.
  * Everything planned goes through WorkManager, which keeps it across restarts. Runs started by hand become
  * user initiated data transfers from Android 14 on, which have no time limit.
+ *
+ * Never wait for WorkManager with a blocked thread. It works on the same few threads as the app, one per processor.
  */
 class SyncScheduler(
     private val context: Context,
@@ -103,9 +106,9 @@ class SyncScheduler(
      * Android's list, ready to start, but nothing makes Android look at that list while the phone lies idle. Seen on
      * Android 14 and on the beta of 18, where it stayed like that for more than 15 minutes.
      */
-    private fun guard(policy: ExistingWorkPolicy) {
+    private suspend fun guard(policy: ExistingWorkPolicy) {
         val request = OneTimeWorkRequestBuilder<GuardWorker>().setInitialDelay(GUARD_DELAY_MINUTES, TimeUnit.MINUTES).build()
-        work.enqueueUniqueWork(GUARD_NAME, policy, request).result.get()
+        work.enqueueUniqueWork(GUARD_NAME, policy, request).await()
     }
 
     /** Called when the guard wakes the app. It stays on duty as long as something is running. */
@@ -144,7 +147,7 @@ class SyncScheduler(
 
     /** Stops the running run of the task and forgets the waiting ones. */
     suspend fun stop(taskId: Long) = lock.withLock {
-        work.cancelAllWorkByTag(taskTag(taskId)).result.get()
+        work.cancelAllWorkByTag(taskTag(taskId)).await()
         for (run in database.runs().unfinished(taskId)) {
             jobs()?.cancel(run.id.toInt())
             if (run.state == RunState.Waiting) database.runs().update(run.copy(state = RunState.Interrupted, finishedAt = System.currentTimeMillis()))
@@ -152,7 +155,7 @@ class SyncScheduler(
     }
 
     private suspend fun drop(run: RunEntity) {
-        work.cancelUniqueWork(runName(run.id)).result.get()
+        work.cancelUniqueWork(runName(run.id)).await()
         jobs()?.cancel(run.id.toInt())
         database.runs().update(run.copy(state = RunState.Interrupted, finishedAt = System.currentTimeMillis()))
     }
@@ -164,7 +167,7 @@ class SyncScheduler(
             jobs()?.allPendingJobs.orEmpty().map { it.id.toLong() }
     }
 
-    private fun enqueue(run: RunEntity, delay: Duration) {
+    private suspend fun enqueue(run: RunEntity, delay: Duration) {
         val constraints = Constraints.Builder()
             // Without a network the run waits for one.
             .setRequiredNetworkType(if (run.wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED)
@@ -181,7 +184,7 @@ class SyncScheduler(
             .setBackoffCriteria(BackoffPolicy.LINEAR, WorkRequest.MIN_BACKOFF_MILLIS, TimeUnit.MILLISECONDS)
             .build()
         // Appended, because the run that asks for its own retry is still at work.
-        work.enqueueUniqueWork(runName(run.id), ExistingWorkPolicy.APPEND_OR_REPLACE, request).result.get()
+        work.enqueueUniqueWork(runName(run.id), ExistingWorkPolicy.APPEND_OR_REPLACE, request).await()
     }
 
     /** Their own namespace, or their ids could clash with those of WorkManager. */
@@ -222,7 +225,7 @@ class SyncScheduler(
 
     suspend fun remove(schedule: ScheduleEntity) {
         database.schedules().delete(schedule)
-        work.cancelUniqueWork(scheduleName(schedule.id)).result.get()
+        work.cancelUniqueWork(scheduleName(schedule.id)).await()
     }
 
     /** Called when a schedule is due. */
@@ -251,7 +254,7 @@ class SyncScheduler(
 
     private suspend fun plan(schedule: ScheduleEntity, policy: ExistingWorkPolicy) {
         if (!schedule.enabled) {
-            work.cancelUniqueWork(scheduleName(schedule.id)).result.get()
+            work.cancelUniqueWork(scheduleName(schedule.id)).await()
             database.schedules().update(schedule.copy(nextAt = null))
             return
         }
@@ -262,15 +265,15 @@ class SyncScheduler(
             .setInputData(workDataOf(ScheduleWorker.SCHEDULE to schedule.id))
             .setInitialDelay(next - now.toEpochMilli(), TimeUnit.MILLISECONDS)
             .build()
-        work.enqueueUniqueWork(scheduleName(schedule.id), policy, request).result.get()
+        work.enqueueUniqueWork(scheduleName(schedule.id), policy, request).await()
     }
 
     // New files
 
     /** Starts or stops watching the local folder, as the task says. */
-    fun watch(task: TaskEntity, policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE) {
+    suspend fun watch(task: TaskEntity, policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE) {
         if (!task.watch) {
-            work.cancelUniqueWork(watchName(task.id)).result.get()
+            work.cancelUniqueWork(watchName(task.id)).await()
             return
         }
         // Android reports changes of the whole shared storage, not of one folder. A run that finds nothing
@@ -284,7 +287,7 @@ class SyncScheduler(
             .setInputData(workDataOf(WatchWorker.TASK to task.id))
             .setConstraints(constraints)
             .build()
-        work.enqueueUniqueWork(watchName(task.id), policy, request).result.get()
+        work.enqueueUniqueWork(watchName(task.id), policy, request).await()
     }
 
     /** Called when something changed in the shared storage. */
@@ -334,7 +337,7 @@ class SyncScheduler(
 
     suspend fun delete(task: TaskEntity) {
         stop(task.id)
-        work.cancelUniqueWork(watchName(task.id)).result.get()
+        work.cancelUniqueWork(watchName(task.id)).await()
         for (schedule in database.schedules().all().filter { it.taskId == task.id }) remove(schedule)
         database.tasks().forgetFollowUp(task.id)
         database.tasks().delete(task)
@@ -370,7 +373,7 @@ class SyncScheduler(
             plan(schedule, ExistingWorkPolicy.REPLACE)
         }
         val daily = PeriodicWorkRequestBuilder<WatcherWorker>(1, TimeUnit.DAYS).build()
-        work.enqueueUniquePeriodicWork("watcher", ExistingPeriodicWorkPolicy.KEEP, daily).result.get()
+        work.enqueueUniquePeriodicWork("watcher", ExistingPeriodicWorkPolicy.KEEP, daily).await()
         for (task in database.tasks().all().filter { it.watch }) watch(task, ExistingWorkPolicy.KEEP)
         resume()
     }
