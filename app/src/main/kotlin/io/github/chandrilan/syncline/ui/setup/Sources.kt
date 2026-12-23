@@ -5,13 +5,14 @@ import android.os.Environment
 import android.os.storage.StorageManager
 import io.github.chandrilan.syncline.R
 import io.github.chandrilan.syncline.data.Reason
+import io.github.chandrilan.syncline.engine.BACKUP_FOLDER
 import io.github.chandrilan.syncline.engine.Problem
 import io.github.chandrilan.syncline.engine.RemoteFolder
 import io.github.chandrilan.syncline.engine.storage.Storages
 import io.github.chandrilan.syncline.sync.asReason
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /** The folders of the phone and its SD card, with their real paths. The first name is that of a whole volume. */
 class PhoneFolders(context: Context) : FolderSource {
@@ -28,7 +29,8 @@ class PhoneFolders(context: Context) : FolderSource {
         if (!Environment.isExternalStorageManager()) return@withContext Listing.Failed(Reason.NoStorageAccess)
         if (path.isEmpty()) return@withContext Listing.Folders(volumes.map { it.first })
         val files = File(path.joinToString("/")).listFiles() ?: return@withContext Listing.Failed(Reason.FolderUnreadable)
-        Listing.Folders(files.filter { it.isDirectory && !it.name.startsWith(".") }.map { it.name }.sortedWith(String.CASE_INSENSITIVE_ORDER))
+        val (folders, others) = files.filter { !it.name.startsWith(".") }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }).partition { it.isDirectory }
+        Listing.Folders(folders.map { it.name }, others.map { it.name to it.length() })
     }
 
     override suspend fun create(path: List<String>): Boolean = withContext(Dispatchers.IO) { File(path.joinToString("/")).mkdir() }
@@ -39,8 +41,11 @@ class PhoneFolders(context: Context) : FolderSource {
 
 /** The folders of a storage. */
 class StorageFolders(private val storages: Storages, private val remote: String, private val hasShares: Boolean) : FolderSource {
-    override suspend fun list(path: List<String>): Listing = when (val answer = storages.folders(folder(path))) {
-        is Storages.Answer.Ok -> Listing.Folders(answer.value.filter { it != ".syncline-backup" })
+    override suspend fun list(path: List<String>): Listing = when (val answer = storages.list(folder(path))) {
+        is Storages.Answer.Ok -> {
+            val (folders, files) = answer.value.filter { it.name != BACKUP_FOLDER }.partition { it.isFolder }
+            Listing.Folders(folders.map { it.name }, files.map { it.name to it.size })
+        }
         is Storages.Answer.Failed -> Listing.Failed(answer.problem.asReason(), (answer.problem as? Problem.Other)?.message)
     }
 

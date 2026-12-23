@@ -13,7 +13,7 @@ import kotlinx.coroutines.sync.withLock
  * @param onReplaced called when a storage got a new login, and whether it still leads to the same files
  */
 class Connector(
-    private val store: ConfigStore, private val list: suspend (RemoteFolder) -> Storages.Answer<List<String>>,
+    private val store: ConfigStore, private val list: suspend (RemoteFolder) -> Storages.Answer<*>,
     private val onReplaced: suspend (name: String, sameAccount: Boolean) -> Unit,
 ) {
     private val lock = Mutex()

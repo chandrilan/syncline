@@ -20,6 +20,10 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 - Export and import of the whole setup, protected by a password, and import of an rclone.conf.
 - Pause a sync, or let one start after another.
 - Live progress in the notification, with a stop button.
+- The start page shows how far a sync is, how long it will take and which file is moving where.
+- Hold a folder on the start page to sync, pause, change or delete it.
+- Filters are put together from sentences. The patterns of rclone are still there for those who want them.
+- Choosing a folder also shows the files in it.
 - A widget and a tile for the quick settings.
 
 ### Changed
@@ -30,7 +34,12 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 
 - A folder that was emptied on purpose no longer blocks a two-way sync for good: its deletions can be allowed.
 - Up to five deleted files are no reason to stop any more, as long as copies go to the backup folder.
+
 - The login to a Nextcloud shows at once that it is searching, and more taps no longer start it over.
+- Creating a folder shows at once that it is working.
+- A new sync whose preview would delete files can be started, instead of leading back to the first step.
+- Deleting a sync also takes away its notifications.
+- A saved error report is no longer empty if Android closed the app in the meantime.
 
 ### Security
 

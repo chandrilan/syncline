@@ -4,6 +4,7 @@ import io.github.chandrilan.syncline.data.Reason
 import io.github.chandrilan.syncline.data.RunEntity
 import io.github.chandrilan.syncline.data.RunState
 import io.github.chandrilan.syncline.data.TaskEntity
+import io.github.chandrilan.syncline.engine.rclone.RcloneStats
 import io.github.chandrilan.syncline.sync.needsPreview
 
 /** What a task is doing, in the terms of the user. */
@@ -11,7 +12,9 @@ sealed interface FolderStatus {
     /** Set up, but nothing has run yet. */
     data object New : FolderStatus
     data class UpToDate(val at: Long) : FolderStatus
-    data class Running(val run: RunEntity) : FolderStatus
+
+    /** @property live what is moving right now, null before rclone has said anything */
+    data class Running(val run: RunEntity, val live: RcloneStats? = null) : FolderStatus
 
     /** Goes on by itself. */
     data class Waiting(val reason: WaitReason) : FolderStatus
@@ -53,10 +56,10 @@ object Statuses {
      * @param startsByItself whether a schedule or new files start the task
      * @param conflicts files with several versions in the local folder
      */
-    fun of(task: TaskEntity, runs: List<RunEntity>, startsByItself: Boolean, conflicts: Int, now: Conditions): FolderStatus {
+    fun of(task: TaskEntity, runs: List<RunEntity>, startsByItself: Boolean, conflicts: Int, now: Conditions, live: Map<Long, RcloneStats> = emptyMap()): FolderStatus {
         val run = runs.firstOrNull { it.state == RunState.Running } ?: runs.maxByOrNull { it.id }
         return when {
-            run?.state == RunState.Running -> FolderStatus.Running(run)
+            run?.state == RunState.Running -> FolderStatus.Running(run, live[run.id])
             task.loginRejected -> FolderStatus.NeedsYou(Reason.LoginRejected, run)
             task.needsPreview() && run?.state != RunState.Failed -> {
                 // Another problem, such as a missing folder, has to be solved first. The preview would show it anyway.

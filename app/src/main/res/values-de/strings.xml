@@ -116,8 +116,6 @@
     <string name="explain_needs_preview">Vor dem ersten Lauf zeigt Syncline, was passieren würde. Bisher wurde nichts geändert.</string>
     <string name="explain_too_many_deletes_phone">Auf dem Handy würden %1$d von %2$d Dateien gelöscht. Das liegt über deiner Grenze von %3$d %%. Bisher ist nichts gelöscht.</string>
     <string name="explain_too_many_deletes_cloud">In der Cloud würden %1$d von %2$d Dateien gelöscht. Das liegt über deiner Grenze von %3$d %%. Bisher ist nichts gelöscht.</string>
-    <string name="explain_folder_empty_phone">Im Ordner auf dem Handy liegt keine Datei mehr. Damit in der Cloud nichts verschwindet, wurde angehalten.</string>
-    <string name="explain_folder_empty_cloud">Im Ordner in der Cloud liegt keine Datei mehr. Damit auf dem Handy nichts verschwindet, wurde angehalten.</string>
     <string name="explain_everything_changed">Keine einzige Datei ist wie beim letzten Mal. Oft steckt eine getauschte SD-Karte oder ein falscher Ordner dahinter.</string>
     <string name="explain_baseline_unusable">Der letzte gemeinsame Stand ist nicht lesbar. Ein neuer Abgleich führt beide Seiten zusammen und löscht nichts. Von zwei Fassungen bleibt die neuere, die ältere kommt in den Sicherungsordner. Kürzlich Gelöschtes kann wieder auftauchen.</string>
     <string name="explain_login_rejected">Der Server hat die Anmeldung abgelehnt, vielleicht wurde das App-Passwort gelöscht. Bis du handelst, startet nichts von allein, sonst sperrt der Server dich aus.</string>
@@ -148,10 +146,6 @@
     <string name="fix_preview">Vorschau ansehen</string>
     <string name="fix_look">Dateien ansehen</string>
     <string name="fix_bring_back">Fehlende Dateien wiederherstellen</string>
-    <plurals name="fix_allow_deletes">
-        <item quantity="one">%1$d Datei löschen</item>
-        <item quantity="other">%1$d Dateien löschen</item>
-    </plurals>
     <string name="fix_go_on">Stimmt so, weitermachen</string>
     <string name="fix_merge">Neu abgleichen</string>
     <string name="fix_retry">Noch einmal versuchen</string>
@@ -305,7 +299,6 @@
     <string name="camera_preset">Kamera sichern</string>
     <string name="camera_preset_text">Alles vorausgefüllt: neue Fotos hochladen, nie löschen</string>
     <string name="camera_name">Kamera</string>
-    <string name="or_choose">Oder selbst wählen</string>
     <string name="on_the_phone">Auf dem Handy</string>
     <string name="choose_folder">Ordner wählen</string>
     <string name="which_direction">Welche Richtung?</string>
@@ -510,6 +503,59 @@
     <string name="widget_text">Zeigt auf einen Blick, ob alles sicher ist</string>
     <string name="widget_choose">Was soll das Widget zeigen?</string>
     <string name="widget_all">Alle Ordner</string>
+    <string name="filter_skip">Auslassen</string>
+    <string name="filter_always">Immer mitnehmen</string>
+    <string name="filter_only">Nur das mitnehmen</string>
+    <string name="filter_take">Mitnehmen</string>
+    <string name="filter_kind_ending">Dateityp</string>
+    <string name="filter_kind_folder">Ordner</string>
+    <string name="filter_kind_start">Beginnt mit</string>
+    <string name="filter_kind_contains">Enthält</string>
+    <string name="filter_kind_name">Genauer Name</string>
+    <string name="filter_kind_pattern">Muster</string>
+    <string name="filter_ending">Dateien vom Typ %1$s</string>
+    <string name="filter_folder">Ordner „%1$s“</string>
+    <string name="filter_start">Dateien, die mit „%1$s“ beginnen</string>
+    <string name="filter_contains">Dateien mit „%1$s“ im Namen</string>
+    <string name="filter_name">Dateien namens „%1$s“</string>
+    <string name="filter_everything">Alles andere</string>
+    <string name="filter_pattern">Muster %1$s</string>
+    <string name="filter_add">Regel hinzufügen</string>
+    <string name="filter_add_short">Hinzufügen</string>
+    <string name="filter_remove">Diese Regel entfernen</string>
+    <string name="filter_none">Keine Regeln: Alles kommt mit.</string>
+    <string name="filter_as_text">Als Text bearbeiten</string>
+    <string name="filter_order">Die erste Regel, die auf eine Datei passt, entscheidet.</string>
+    <string name="filter_result">Wird zu: %1$s</string>
+    <string name="filter_hint_ending">Zum Beispiel jpg, mp4</string>
+    <string name="filter_hint_folder">Zum Beispiel Cache</string>
+    <string name="filter_hint_name">Zum Beispiel IMG_</string>
+    <string name="filter_hint_pattern">Zum Beispiel *.{jpg,png}</string>
+    <string name="filter_wildcards">* steht für beliebige Zeichen in einem Namen\n** reicht auch in Unterordner\n? steht für genau ein Zeichen\n{jpg,png} heißt: eines davon\n/ am Anfang: nur ganz oben im Ordner</string>
+    <string name="limit_note">Bis zu fünf Dateien werden ohne Nachfrage gelöscht, solange Kopien im Sicherungsordner bleiben.</string>
+    <string name="explain_folder_empty_phone">Im Ordner auf dem Handy liegt keine Datei mehr. Damit in der Cloud nichts verschwindet, wurde angehalten. Hast du die Dateien selbst gelöscht, kannst du das hier übernehmen.</string>
+    <string name="explain_folder_empty_cloud">Im Ordner in der Cloud liegt keine Datei mehr. Damit auf dem Handy nichts verschwindet, wurde angehalten. Hast du die Dateien selbst gelöscht, kannst du das hier übernehmen.</string>
+    <plurals name="fix_allow_deletes">
+        <item quantity="one">%1$d Datei auch auf der anderen Seite löschen</item>
+        <item quantity="other">%1$d Dateien auch auf der anderen Seite löschen</item>
+    </plurals>
     <string name="connect_searching">Server wird gesucht …</string>
     <string name="connect_no_nextcloud">Unter dieser Adresse antwortet keine Nextcloud. Stimmt die Schreibweise, und ist sie über https erreichbar?</string>
+    <string name="creating">Wird angelegt …</string>
+    <string name="files_here">Dateien in diesem Ordner</string>
+    <string name="presets">Schnellstart</string>
+    <plurals name="left_minutes">
+        <item quantity="one">noch etwa %1$d Min.</item>
+        <item quantity="other">noch etwa %1$d Min.</item>
+    </plurals>
+    <plurals name="left_hours">
+        <item quantity="one">noch etwa %1$d Std.</item>
+        <item quantity="other">noch etwa %1$d Std.</item>
+    </plurals>
+    <string name="left_moment">gleich fertig</string>
+    <string name="bytes_of">%1$s von %2$s</string>
+    <string name="moving_now">Gerade unterwegs</string>
+    <string name="to_the_phone">Zum Handy</string>
+    <string name="to_the_cloud">Zur Cloud</string>
+    <string name="more_actions">Weitere Aktionen</string>
 </resources>

@@ -3,11 +3,15 @@ package io.github.chandrilan.syncline.ui.setup
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -22,12 +26,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.chandrilan.syncline.R
 import io.github.chandrilan.syncline.data.Reason
 import io.github.chandrilan.syncline.ui.parts.BackButton
 import io.github.chandrilan.syncline.ui.parts.Group
+import io.github.chandrilan.syncline.ui.parts.Heading
 import io.github.chandrilan.syncline.ui.parts.Icons
 import io.github.chandrilan.syncline.ui.parts.Item
 import io.github.chandrilan.syncline.ui.parts.MainButton
@@ -37,6 +44,7 @@ import io.github.chandrilan.syncline.ui.parts.PlainPage
 import io.github.chandrilan.syncline.ui.parts.explain
 import io.github.chandrilan.syncline.ui.parts.part
 import io.github.chandrilan.syncline.ui.parts.reasonTitle
+import io.github.chandrilan.syncline.ui.parts.size
 import kotlinx.coroutines.launch
 
 /** Where folders can be chosen from: the phone or a storage. */
@@ -56,7 +64,8 @@ interface FolderSource {
 }
 
 sealed interface Listing {
-    data class Folders(val names: List<String>) : Listing
+    /** @property files only to recognize the folder, with their size in bytes */
+    data class Folders(val names: List<String>, val files: List<Pair<String, Long>> = emptyList()) : Listing
     data class Failed(val reason: Reason, val message: String? = null) : Listing
 }
 
@@ -66,10 +75,13 @@ fun BrowseScreen(title: String, source: FolderSource, onBack: () -> Unit, onChoo
     var path by rememberSaveable { mutableStateOf(source.start) }
     var attempt by remember { mutableIntStateOf(0) }
     var listing by remember { mutableStateOf<Listing?>(null) }
+    var created by remember { mutableStateOf<List<String>?>(null) }
     var creating by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(path, attempt) {
         listing = null
-        listing = source.list(path)
+        // Just made, so there is no need to wait for the answer that it is empty.
+        listing = if (path == created) Listing.Folders(emptyList()) else source.list(path)
+        created = null
     }
     val up = { if (path.size <= source.start.size) onBack() else path = path.dropLast(1) }
     BackHandler(onBack = up)
@@ -103,33 +115,65 @@ fun BrowseScreen(title: String, source: FolderSource, onBack: () -> Unit, onChoo
                         if (choice != null) OtherButton(stringResource(R.string.new_folder), { creating = true })
                     }
                 }
+                if (now.files.isNotEmpty()) part("files") { Heading(stringResource(R.string.files_here)) }
+                items(minOf(now.files.size, MOST_FILES), key = { "file $it" }) { FileRow(now.files[it].first, now.files[it].second) }
+                val more = now.files.size - MOST_FILES
+                if (more > 0) part("more") { Note(pluralStringResource(R.plurals.more_files, more, more)) }
             }
         }
     }
     if (creating) NewFolder(onDismiss = { creating = false }, create = { source.create(path + it) }) { name ->
         creating = false
+        created = path + name
         path = path + name
     }
 }
 
+private const val MOST_FILES = 200
+
+@Composable
+private fun FileRow(name: String, bytes: Long) {
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }.padding(horizontal = 24.dp, vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Document, null, tint = color)
+        Text(name, Modifier.weight(1f), color = color, style = MaterialTheme.typography.bodyMedium)
+        if (bytes >= 0) Text(size(bytes), color = color, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun NewFolder(onDismiss: () -> Unit, create: suspend (String) -> Boolean, onCreated: (String) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     var failed by remember { mutableStateOf(false) }
+    var working by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val clean = name.trim()
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.new_folder)) },
         text = {
-            OutlinedTextField(
-                name, { name = it; failed = false }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.name)) }, singleLine = true, isError = failed,
-                supportingText = if (failed) ({ Text(stringResource(R.string.new_folder_failed)) }) else null,
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    name, { name = it; failed = false }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.name)) }, singleLine = true, isError = failed,
+                    enabled = !working, supportingText = if (failed) ({ Text(stringResource(R.string.new_folder_failed)) }) else null,
+                )
+                if (working) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
+            }
         },
         confirmButton = {
-            TextButton({ scope.launch { if (create(clean)) onCreated(clean) else failed = true } }, enabled = clean.isNotEmpty() && '/' !in clean && clean != "." && clean != "..") {
-                Text(stringResource(R.string.create))
+            val make = {
+                working = true
+                scope.launch {
+                    if (create(clean)) onCreated(clean) else failed = true
+                    working = false
+                }
+                Unit
+            }
+            TextButton(make, enabled = !working && clean.isNotEmpty() && '/' !in clean && clean != "." && clean != "..") {
+                Text(stringResource(if (working) R.string.creating else R.string.create))
             }
         },
         dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },

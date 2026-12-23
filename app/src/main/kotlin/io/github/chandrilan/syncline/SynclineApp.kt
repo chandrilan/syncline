@@ -46,8 +46,9 @@ class SynclineApp : Application() {
     val database: SyncDatabase by lazy { SyncDatabase.open(this) }
     val notifications: Notifications by lazy { Notifications(this) { settings.settings.value.tellSuccess } }
     val scheduler: SyncScheduler by lazy {
-        SyncScheduler(this, database, SyncRunner(database, engine, runLogs), notifications, storages::text)
+        SyncScheduler(this, database, runner, notifications, storages::text)
     }
+    private val runner by lazy { SyncRunner(database, engine, runLogs) }
 
     val runLogs: RunLogs by lazy { RunLogs(File(filesDir, "logs")) }
     private val rclone by lazy { AndroidRclone.create(this, config, mapOf("RCLONE_CONFIG_PASS" to vault.password)) }
@@ -60,9 +61,9 @@ class SynclineApp : Application() {
     /** Asks a storage something, apart from runs. */
     val remotes: Storages by lazy { Storages(rclone) }
     val settings: SettingsStore by lazy { SettingsStore(this) }
-    val overview: Overview by lazy { Overview(database, conditions(this)) }
+    val overview: Overview by lazy { Overview(database, conditions(this), runner.live) }
 
-    private val connector by lazy { Connector(storages, remotes::folders, ::loginChanged) }
+    private val connector by lazy { Connector(storages, remotes::list, ::loginChanged) }
     val logins: Logins by lazy {
         val device = "Syncline (${Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL})"
         Logins(background, storages, connector, NextcloudLogin(device)) { host ->

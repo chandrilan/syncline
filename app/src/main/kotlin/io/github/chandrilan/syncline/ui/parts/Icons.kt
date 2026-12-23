@@ -28,6 +28,8 @@ object Icons {
     val Pause = icon("M9 6v12M15 6v12")
     val Eye = icon("M3 12q9-11 18 0q-9 11-18 0M12 10.5a1.5 1.5 0 1 0 0.01 0")
     val Shield = icon("M12 3l8 3v6q0 6-8 9q-8-3-8-9V6z")
+    val Phone = icon("M8.5 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-7a2 2 0 0 1 -2 -2V5a2 2 0 0 1 2 -2zM11.5 17.8h1")
+    val Close = icon("M7 7l10 10M17 7L7 17")
     val Drive = icon("M4 14h16v5H4zM6 14l2-9h8l2 9M16 16.5v0.01")
     val Folder = icon("M3 7q0-2 2-2h4l2 2h8q2 0 2 2v8q0 2-2 2H5q-2 0-2-2z")
     val Edit = icon("M5 19l1-4L16 5l3 3L9 18z")

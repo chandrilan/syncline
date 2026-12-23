@@ -24,8 +24,7 @@ fun fixes(reason: Reason, direction: Direction): List<Fix> {
     return when (reason) {
         Reason.NeedsPreview -> listOf(Fix.Preview)
         Reason.TooManyDeletes -> listOfNotNull(Fix.LookAtFiles, Fix.BringBack.takeIf { twoWay }, Fix.AllowDeletes, Fix.Edit.takeIf { !twoWay })
-        // bisync never continues from an empty side, so allowing it would not help.
-        Reason.FolderEmpty -> if (twoWay) listOf(Fix.BringBack, Fix.Retry) else listOf(Fix.Retry, Fix.AllowDeletes, Fix.Edit)
+        Reason.FolderEmpty -> if (twoWay) listOf(Fix.BringBack, Fix.AllowDeletes, Fix.Retry) else listOf(Fix.Retry, Fix.AllowDeletes, Fix.Edit)
         Reason.EverythingChanged -> listOf(Fix.LookAtFiles, Fix.GoOn, Fix.Edit)
         Reason.BaselineUnusable -> listOf(Fix.MergeAgain, Fix.Report)
         Reason.LoginRejected -> listOf(Fix.Login, Fix.Retry)

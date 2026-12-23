@@ -9,6 +9,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,10 +42,13 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.chandrilan.syncline.R
 import io.github.chandrilan.syncline.data.Direction
 import io.github.chandrilan.syncline.data.RunEntity
+import io.github.chandrilan.syncline.engine.Side
+import io.github.chandrilan.syncline.engine.rclone.RcloneStats
 import io.github.chandrilan.syncline.state.Fix
 import io.github.chandrilan.syncline.state.Folder
 import io.github.chandrilan.syncline.state.FolderStatus
@@ -66,13 +71,14 @@ import io.github.chandrilan.syncline.ui.parts.moment
 import io.github.chandrilan.syncline.ui.parts.part
 import io.github.chandrilan.syncline.ui.parts.ruleName
 import io.github.chandrilan.syncline.ui.parts.shortPath
+import io.github.chandrilan.syncline.ui.parts.size
 import io.github.chandrilan.syncline.ui.parts.startText
 import io.github.chandrilan.syncline.ui.parts.statusText
 import io.github.chandrilan.syncline.ui.parts.summary
 import io.github.chandrilan.syncline.ui.theme.LocalMotion
 
 /** What can be done on the page of a folder, apart from the fixes. */
-enum class FolderAction { Sync, Stop, Pause, Resume, Solve, Preview, Edit, History, Details, Merge }
+enum class FolderAction { Sync, Stop, Pause, Resume, Solve, Preview, Edit, History, Details, Merge, Delete }
 
 /**
  * One folder: what it is doing, what the user can do, and how it is set up.
@@ -97,6 +103,8 @@ fun FolderScreen(
             Column(Modifier.padding(top = 6.dp), Arrangement.spacedBy(10.dp)) { WhatNow(folder, onAction, onFix) }
         },
     ) {
+        val moving = (folder.status as? FolderStatus.Running)?.live?.transferring.orEmpty()
+        if (moving.isNotEmpty()) part("moving") { Group(title = stringResource(R.string.moving_now)) { for (file in moving) Moving(file, task.direction) } }
         part {
             Group {
                 Fact(stringResource(R.string.phone), shortPath(task.localPath), line = false)
@@ -133,6 +141,22 @@ fun FolderScreen(
             }
         }
         part { Item(Icons.Document, stringResource(R.string.all_details), stringResource(R.string.all_details_text)) { onAction(FolderAction.Details) } }
+    }
+}
+
+/** One file on its way: which one, where to and how far. */
+@Composable
+private fun Moving(file: RcloneStats.Transfer, direction: Direction) {
+    val toPhone = (file.to ?: if (direction == Direction.Download) Side.Local else Side.Remote) == Side.Local
+    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }.padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        Icon(if (toPhone) Icons.Down else Icons.Up, stringResource(if (toPhone) R.string.to_the_phone else R.string.to_the_cloud))
+        Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
+            Text(file.name.substringAfterLast('/'), maxLines = 1, overflow = TextOverflow.MiddleEllipsis, style = MaterialTheme.typography.titleSmall)
+            if (file.size > 0) LinearProgressIndicator({ (file.bytes.toFloat() / file.size).coerceIn(0f, 1f) }, Modifier.fillMaxWidth())
+            Text(
+                stringResource(R.string.bytes_of, size(file.bytes), size(file.size)), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+            )
+        }
     }
 }
 

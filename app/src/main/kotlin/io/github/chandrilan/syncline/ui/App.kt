@@ -123,13 +123,13 @@ import io.github.chandrilan.syncline.ui.storage.ProvidersScreen
 import io.github.chandrilan.syncline.ui.storage.StoragePage
 import io.github.chandrilan.syncline.ui.storage.StoragesScreen
 import io.github.chandrilan.syncline.ui.theme.LocalMotion
+import java.io.File
+import java.io.IOException
+import java.nio.file.Paths
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.io.IOException
-import java.nio.file.Paths
 
 /** Wider than this, the tabs and a page fit side by side: tablets and unfolded phones. */
 private val TWO_PANES = 840.dp
@@ -281,11 +281,17 @@ private class Pages(
     fun Tabs(sharing: SharedTransitionScope?) {
         val config by app.storages.config.collectAsStateWithLifecycle()
         val main = go.main
+        val scope = rememberCoroutineScope()
         BackHandler(enabled = main.tab != Tab.Folders && go.details.isEmpty()) { go.home(Screen.Main()) }
         MainScreen(main.tab, { go.home(Screen.Main(it)) }, ::startNew) { bottom ->
             when (main.tab) {
                 Tab.Folders -> HomeScreen(
                     folders, { go.home(main, Screen.Folder(it.task.id)) }, { go.home(main, Screen.Settings) }, bottomSpace = bottom, layerModifier = { Modifier.shared(sharing, it.task.id) },
+                    onAction = { folder, action ->
+                        // On a tablet another folder may be open.
+                        if (go.details.isNotEmpty()) go.home(main)
+                        scope.launch { act(folder.task.id, action) }
+                    },
                 )
                 Tab.History -> {
                     val runs by remember { app.database.runs().observeHistory(HISTORY) }.collectAsStateWithLifecycle(emptyList())
@@ -328,22 +334,23 @@ private class Pages(
             folder, config[folder.task.remote]?.title ?: folder.task.remote,
             last.firstOrNull { !it.preview && it.state != RunState.Running && it.state != RunState.Waiting },
             folders.firstOrNull { it.task.id == folder.task.followUp }?.task?.name, onBack,
-            onAction = { action ->
-                when (action) {
-                    FolderAction.Sync -> actions.sync(id)
-                    FolderAction.Stop -> actions.stop(id)
-                    FolderAction.Pause -> actions.setPaused(id, true)
-                    FolderAction.Resume -> actions.setPaused(id, false)
-                    FolderAction.Solve -> go.open(Screen.Conflict(id))
-                    FolderAction.Preview -> scope.launch { go.open(Screen.Preview(id, actions.preview(id))) }
-                    FolderAction.Edit -> go.open(Screen.Edit(id))
-                    FolderAction.History -> go.home(Screen.Main(Tab.History, id))
-                    FolderAction.Details -> go.open(Screen.Details(id))
-                    FolderAction.Merge -> scope.launch { go.open(Screen.Preview(id, actions.mergeAgain(id))) }
-                }
-            },
+            onAction = { scope.launch { act(id, it) } },
             onFix = { fix(it, (folder.status as? FolderStatus.NeedsYou)?.run) }, headModifier = Modifier.shared(sharing, id),
         )
+    }
+
+    private suspend fun act(id: Long, action: FolderAction) = when (action) {
+        FolderAction.Sync -> actions.sync(id)
+        FolderAction.Stop -> actions.stop(id)
+        FolderAction.Pause -> actions.setPaused(id, true)
+        FolderAction.Resume -> actions.setPaused(id, false)
+        FolderAction.Solve -> go.open(Screen.Conflict(id))
+        FolderAction.Preview -> go.open(Screen.Preview(id, actions.preview(id)))
+        FolderAction.Edit -> go.open(Screen.Edit(id))
+        FolderAction.History -> go.home(Screen.Main(Tab.History, id))
+        FolderAction.Details -> go.open(Screen.Details(id))
+        FolderAction.Merge -> go.open(Screen.Preview(id, actions.mergeAgain(id)))
+        FolderAction.Delete -> go.open(Screen.Delete(id))
     }
 
     /** Carries out the solution of a problem. */
@@ -532,8 +539,13 @@ private class Pages(
                         Fix.Log -> go.open(Screen.Details(now.first, now.second))
                         Fix.Report -> go.open(Screen.Report(now.first))
                         Fix.MakeRoom -> context.startActivity(Intent(StorageManager.ACTION_MANAGE_STORAGE))
-                        // Everything else is solved by other folders or another direction.
-                        else -> {
+                        Fix.AllowDeletes, Fix.GoOn -> {
+                            actions.begin(now.first, now.second, draft, allowDeletes = true)
+                            go.home(Screen.Main())
+                        }
+                        Fix.LookAtFiles -> go.open(Screen.Run(now.second))
+                        // Solved by other folders or another direction.
+                        Fix.Edit, Fix.BringBack, Fix.MergeAgain, Fix.Preview -> {
                             back()
                             step = 0
                         }
@@ -545,14 +557,14 @@ private class Pages(
         }
         WizardScreen(
             draft, minOf(step, 2), config.storages.map { StorageName(it.name, it.title) }, folders.map { it.task }, { draft = it }, { browsing = Browsing.Phone }, { browsing = Browsing.Storage },
-            onCamera = {
+            onCamera = if (draft.localPath != null || folders.any { it.task.localPath == CAMERA }) null else ({
                 draft = draft.copy(
                     name = cameraName, localPath = CAMERA, remotePath = draft.remotePath, direction = Direction.Upload, delete = false,
                     start = Start.NewFiles,
                 )
                 // Only where to is still open.
                 browsing = Browsing.Storage
-            },
+            }),
             onBack = back,
             onNext = {
                 if (step < 2) step += 1 else scope.launch {
@@ -597,6 +609,7 @@ private class Pages(
         }
         /** Android asks before an app may talk to the home network. */
         fun reach(host: String?, block: () -> Unit) {
+            app.logins.search()
             scope.launch {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN && withContext(Dispatchers.IO) { context.needsLocalNetwork(host) }) {
                     next = block
@@ -610,7 +623,6 @@ private class Pages(
                 reach(StorageForm.host(mapOf("url" to address))) { app.logins.nextcloud(address, key.replaces, ::browse) }
             }
             return
-            app.logins.search()
         }
         val provider = providers()?.firstOrNull { it.type == key.type } ?: return Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface))
         // Passwords are not among what Android stores, so they are gone if it closes the app in between.
@@ -640,7 +652,7 @@ private class Pages(
             onCheck = {
                 if (check != Check.Running) scope.launch {
                     check = Check.Running
-                    check = when (val answer = app.remotes.folders(RemoteFolder(name, ""))) {
+                    check = when (val answer = app.remotes.list(RemoteFolder(name, ""))) {
                         is Storages.Answer.Ok -> Check.Ok
                         is Storages.Answer.Failed -> Check.Failed(answer.problem.asReason(), (answer.problem as? Problem.Other)?.message)
                     }

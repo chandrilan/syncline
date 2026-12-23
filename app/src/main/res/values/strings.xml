@@ -117,8 +117,6 @@
     <string name="explain_needs_preview">Before the first run Syncline shows what would happen. Nothing has been changed yet.</string>
     <string name="explain_too_many_deletes_phone" tools:ignore="PluralsCandidate">%1$d of %2$d files would be deleted on the phone. That is above your limit of %3$d %%. Nothing has been deleted yet.</string>
     <string name="explain_too_many_deletes_cloud" tools:ignore="PluralsCandidate">%1$d of %2$d files would be deleted in the cloud. That is above your limit of %3$d %%. Nothing has been deleted yet.</string>
-    <string name="explain_folder_empty_phone">There are no files in the folder on the phone any more. Syncline stopped so that nothing disappears in the cloud.</string>
-    <string name="explain_folder_empty_cloud">There are no files in the folder in the cloud any more. Syncline stopped so that nothing disappears on the phone.</string>
     <string name="explain_everything_changed">Not a single file is as it was last time. Often the reason is a swapped SD card or a wrong folder.</string>
     <string name="explain_baseline_unusable">The last common state cannot be read. A new merge brings both sides together and deletes nothing. Of two versions the newer one stays, the older one goes to the backup folder. Files you deleted recently may come back.</string>
     <string name="explain_login_rejected">The server refused the login, maybe the app password was deleted. Until you act nothing starts by itself, or the server would lock you out.</string>
@@ -149,10 +147,6 @@
     <string name="fix_preview">Show preview</string>
     <string name="fix_look">Show files</string>
     <string name="fix_bring_back">Bring back missing files</string>
-    <plurals name="fix_allow_deletes">
-        <item quantity="one">Delete %1$d file</item>
-        <item quantity="other">Delete %1$d files</item>
-    </plurals>
     <string name="fix_go_on">It is right, go on</string>
     <string name="fix_merge">Merge again</string>
     <string name="fix_retry">Try again</string>
@@ -306,7 +300,6 @@
     <string name="camera_preset">Back up the camera</string>
     <string name="camera_preset_text">All filled in: upload new photos, never delete</string>
     <string name="camera_name">Camera</string>
-    <string name="or_choose">Or choose yourself</string>
     <string name="on_the_phone">On the phone</string>
     <string name="choose_folder">Choose folder</string>
     <string name="which_direction">Which direction?</string>
@@ -511,6 +504,59 @@
     <string name="widget_text">Shows at a glance whether everything is safe</string>
     <string name="widget_choose">What should the widget show?</string>
     <string name="widget_all">All folders</string>
+    <string name="filter_skip">Leave out</string>
+    <string name="filter_always">Always take</string>
+    <string name="filter_only">Only take these</string>
+    <string name="filter_take">Take</string>
+    <string name="filter_kind_ending">File type</string>
+    <string name="filter_kind_folder">Folder</string>
+    <string name="filter_kind_start">Starts with</string>
+    <string name="filter_kind_contains">Contains</string>
+    <string name="filter_kind_name">Exact name</string>
+    <string name="filter_kind_pattern">Pattern</string>
+    <string name="filter_ending">Files of type %1$s</string>
+    <string name="filter_folder">Folder “%1$s”</string>
+    <string name="filter_start">Files that start with “%1$s”</string>
+    <string name="filter_contains">Files with “%1$s” in the name</string>
+    <string name="filter_name">Files named “%1$s”</string>
+    <string name="filter_everything">Everything else</string>
+    <string name="filter_pattern">Pattern %1$s</string>
+    <string name="filter_add">Add a rule</string>
+    <string name="filter_add_short">Add</string>
+    <string name="filter_remove">Remove this rule</string>
+    <string name="filter_none">No rules: everything comes along.</string>
+    <string name="filter_as_text">Edit as text</string>
+    <string name="filter_order">The first rule that fits a file decides.</string>
+    <string name="filter_result">Becomes: %1$s</string>
+    <string name="filter_hint_ending">For example jpg, mp4</string>
+    <string name="filter_hint_folder">For example Cache</string>
+    <string name="filter_hint_name">For example IMG_</string>
+    <string name="filter_hint_pattern">For example *.{jpg,png}</string>
+    <string name="filter_wildcards">* stands for any characters within a name\n** also reaches into subfolders\n? stands for exactly one character\n{jpg,png} means one of these\n/ at the start: only at the top of the folder</string>
+    <string name="limit_note">Up to five files are deleted without asking, as long as copies stay in the backup folder.</string>
+    <string name="explain_folder_empty_phone">The folder on the phone holds no file any more. So that nothing vanishes in the cloud, the sync stopped. If you deleted the files yourself, you can carry that over here.</string>
+    <string name="explain_folder_empty_cloud">The folder in the cloud holds no file any more. So that nothing vanishes on the phone, the sync stopped. If you deleted the files yourself, you can carry that over here.</string>
+    <plurals name="fix_allow_deletes">
+        <item quantity="one">Delete %1$d file on the other side too</item>
+        <item quantity="other">Delete %1$d files on the other side too</item>
+    </plurals>
     <string name="connect_searching">Looking for the server …</string>
     <string name="connect_no_nextcloud">No Nextcloud answers at this address. Is it spelled correctly, and can it be reached with https?</string>
+    <string name="creating">Creating …</string>
+    <string name="files_here">Files in this folder</string>
+    <string name="presets">Quick start</string>
+    <plurals name="left_minutes">
+        <item quantity="one">about %1$d min. left</item>
+        <item quantity="other">about %1$d min. left</item>
+    </plurals>
+    <plurals name="left_hours">
+        <item quantity="one">about %1$d hr. left</item>
+        <item quantity="other">about %1$d hr. left</item>
+    </plurals>
+    <string name="left_moment">almost done</string>
+    <string name="bytes_of">%1$s of %2$s</string>
+    <string name="moving_now">On its way right now</string>
+    <string name="to_the_phone">To the phone</string>
+    <string name="to_the_cloud">To the cloud</string>
+    <string name="more_actions">More actions</string>
 </resources>
