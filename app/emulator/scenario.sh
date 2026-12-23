@@ -131,6 +131,20 @@ app --es cmd run --el id "$task" > /dev/null
 await "Manual Succeeded" 180
 same || fail "not equal after the first sync: $(cat "$work/check.log")"
 
+# Android freezes an app that nobody uses after about a minute. Only Android itself can start the run then.
+say "A planned run while nobody looks"
+make_files unseen 5
+"$adb" push "$work/unseen/." $folder > /dev/null
+now=$("$adb" shell date +%H:%M | tr -d '\r')
+minute=$(echo "$now" | awk -F: '{ print ($1 * 60 + $2 + 4) % 1440 }')
+app --es cmd daily --el id "$task" --ei minute "$minute" > /dev/null
+started=$(date +%s)
+"$adb" shell input keyevent KEYCODE_HOME
+await_files 1200 "Schedule Succeeded"
+echo "MEASURED finished $(($(date +%s) - started)) s after it was planned for 4 minutes later"
+same || fail "not equal after the planned run: $(tail -20 "$work/check.log")"
+say "PASSED: a planned run started while nobody looked"
+
 say "The self-test of the app"
 "$adb" shell am start -W -n $pkg/io.github.chandrilan.syncline.MainActivity > /dev/null
 app --es cmd selftest --es remote nextcloud > /dev/null
