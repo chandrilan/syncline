@@ -12,10 +12,18 @@ public data class Storage(val name: String, val options: Map<String, String>) {
     /** What the user calls it. Kept as an option that rclone ignores, so a new title does not touch any task. */
     val title: String get() = options[TITLE]?.ifBlank { null } ?: name
 
+    /** Whether the phone lost its login, see [forgotten]. */
+    val needsLogin: Boolean get() = FORGOTTEN in options
+
+    /** What is known about a storage without its login. Nothing in it is secret. */
+    public fun forgotten(): Storage = Storage(name, options.filterKeys { it == "type" || it == "vendor" || it == TITLE } + (FORGOTTEN to "true"))
+
     public fun titled(title: String): Storage = copy(options = options + (TITLE to title.replace(Regex("[\r\n]"), " ").trim()))
 
     public companion object {
         public const val TITLE: String = "syncline_title"
+        /** Kept as an option that rclone ignores, like the title. */
+        public const val FORGOTTEN: String = "syncline_forgotten"
         private val VALID = Regex("""[\p{L}\p{N}_.+@][\p{L}\p{N}_.+@ -]*""")
 
         /** rclone's rule for names. */

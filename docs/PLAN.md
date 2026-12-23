@@ -117,7 +117,7 @@ Du benutzt die App einfach. Prüfen und Protokollieren macht sie selbst.
 |:-:|---|---|
 | ⬜ | Design-Durchgang: Bewegung, Tablet, Vorlesefunktion, große Schrift | 🟦🟦 |
 | 🔨 | `docs/ANDROID-API-MATRIX.md` vollständig, Android 18 berücksichtigt. Alles, was sich mit der Doku und auf dem Rechner klären lässt, ist geklärt. Es fehlen Versuche auf dem virtuellen und deinem Handy, und Android 18 ist noch nicht fertig | 🟦🟦 |
-| 🔨 | Sicherheitsdurchsicht. Der ganze neue Code ist durchgesehen, jede gefundene Lücke mit Test behoben. Die Tests mit echten Servern und auf virtuellen Handys mit Android 13 und 17 sind grün ([CI-Lauf 51241197684](https://github.com/chandrilan/syncline/actions/runs/51241197684)). Es fehlt eine Lösung für den Fall, dass Android den Schlüssel für die Zugangsdaten verliert: Dann startet die App nicht mehr | 🟦 |
+| 🔨 | Sicherheitsdurchsicht. Der ganze neue Code ist durchgesehen, jede gefundene Lücke mit Test behoben. Die Tests mit echten Servern und auf virtuellen Handys mit Android 13 und 17 sind grün ([CI-Lauf 51241197684](https://github.com/chandrilan/syncline/actions/runs/51241197684)). Verliert Android den Schlüssel für die Zugangsdaten, startet die App trotzdem, behält alle Syncs und bittet um eine neue Anmeldung (`ConfigStoreTest`) | 🟦 |
 | ⬜ | Tempo und Akku mit deiner echten Ordnergröße messen und verbessern | 🟦🟦 |
 | 🔨 | Kurzanleitung und F-Droid-Seite, Deutsch und Englisch | 🟦 |
 | ⬜ | Keine bekannten Datenverlust-Fehler offen, Tag `v1.0.0` | 🟦 |

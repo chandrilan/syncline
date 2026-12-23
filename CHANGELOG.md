@@ -31,6 +31,7 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 ### Security
 
 - Logins are stored encrypted, with a key that never leaves the phone.
+  If Android loses the key, your syncs stay and Syncline asks you to log in again.
 - Importing an rclone.conf or an export only brings storages. Settings that would start a program are left out.
 - The logins of 0.1.0 are encrypted at the first start.
 - A form warns if others in the network could read the password, also for FTP.

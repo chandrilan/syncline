@@ -7,19 +7,21 @@ import io.github.chandrilan.syncline.engine.storage.Storages
 import io.github.chandrilan.syncline.state.StorageForm
 import io.github.chandrilan.syncline.storage.ConfigStore
 import io.github.chandrilan.syncline.storage.Connector
+import io.github.chandrilan.syncline.storage.Vault
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import javax.crypto.spec.SecretKeySpec
 
 class ConnectorTest {
     @TempDir
     lateinit var folder: File
     private val replaced = mutableListOf<Pair<String, Boolean>>()
     private var answer: Storages.Answer<List<String>> = Storages.Answer.Ok(emptyList())
-    private val store by lazy { ConfigStore(File(folder, "rclone.conf")) { "password" } }
+    private val store by lazy { ConfigStore(File(folder, "rclone.conf"), Vault(File(folder, "key")) { SecretKeySpec(ByteArray(32), "AES") }) }
     private val connector by lazy { Connector(store, { answer }) { name, same -> replaced += name to same } }
 
     private fun login(password: String, user: String = "me") = Storage("cloud", mapOf("type" to "webdav", "url" to "https://c.example", "user" to user, "pass" to password))
@@ -73,6 +75,6 @@ class ConnectorTest {
     @Test
     fun `a test that was cut off leaves nothing behind`() {
         store.update { it.with(login("1").copy(name = ConfigStore.TRIAL)) }
-        assertEquals(0, ConfigStore(File(folder, "rclone.conf")) { "password" }.config.value.storages.size)
+        assertEquals(0, ConfigStore(File(folder, "rclone.conf"), Vault(File(folder, "key")) { SecretKeySpec(ByteArray(32), "AES") }).config.value.storages.size)
     }
 }

@@ -46,7 +46,7 @@ fun StoragesScreen(
     if (storages.isEmpty()) part { Note(stringResource(R.string.storages_none)) }
     for (storage in storages) part("storage ${storage.name}") {
         val own = tasks.filter { it.remote == storage.name }
-        val rejected = own.any { it.loginRejected }
+        val rejected = storage.needsLogin || own.any { it.loginRejected }
         val count = pluralStringResource(R.plurals.storage_folders, own.size, own.size)
         val space = free[storage.name]
         val text = when {
@@ -101,7 +101,7 @@ fun StoragePage(
 ) {
     var renaming by rememberSaveable { mutableStateOf(false) }
     var removing by rememberSaveable { mutableStateOf(false) }
-    val rejected = tasks.any { it.loginRejected }
+    val rejected = storage.needsLogin || tasks.any { it.loginRejected }
     val subtitle = stringResource(if (rejected) R.string.storage_login_needed else R.string.storage_connected)
     Page(storage.title, onBack, subtitle = subtitle, turn = rejected, head = if (!rejected) null else ({
         MainButton(stringResource(R.string.fix_login), onLogin, Modifier.padding(top = 16.dp), onTurn = true)

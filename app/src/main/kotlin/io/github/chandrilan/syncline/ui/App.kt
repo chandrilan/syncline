@@ -383,7 +383,7 @@ private class Pages(
     /** The page for a new login of a storage that exists. */
     private fun login(name: String): Screen.Connect {
         val storage = app.storages.config.value[name]
-        val nextcloud = storage?.options?.get("vendor") == "nextcloud" && "/remote.php/dav/files/" in storage.options["url"].orEmpty()
+        val nextcloud = storage?.options?.get("vendor") == "nextcloud" && (storage.needsLogin || "/remote.php/dav/files/" in storage.options["url"].orEmpty())
         return Screen.Connect(if (nextcloud) null else storage?.type ?: "webdav", replaces = name)
     }
 

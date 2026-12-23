@@ -38,6 +38,8 @@ class SyncRunner(
     private val engine: SyncEngine,
     private val logs: RunLogs? = null,
     private val watcher: Watcher? = null,
+    /** Whether the phone lost the login of a storage. */
+    private val needsLogin: (remote: String) -> Boolean = { false },
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val running = ConcurrentHashMap.newKeySet<Long>()
@@ -102,7 +104,7 @@ class SyncRunner(
         database.runs().update(run)
 
         val refused = when {
-            task.loginRejected && run.trigger != Trigger.Manual -> Reason.LoginRejected
+            needsLogin(task.remote) || task.loginRejected && run.trigger != Trigger.Manual -> Reason.LoginRejected
             !run.preview && task.needsPreview() -> Reason.NeedsPreview
             else -> null
         }

@@ -26,7 +26,9 @@ platform vulnerabilities are not supported.
 ## Known limits
 
 - Version 0.1.x stores the rclone configuration in app-private storage without additional encryption. The rewritten app
-  encrypts it, with a password that is protected by the Android Keystore.
+  encrypts it, with a password that is protected by the Android Keystore. If the phone loses that key,
+  the logins cannot be read any more by anyone, and the app asks for them again. Only the names and kinds of the storages
+  are kept readable for that, in app-private storage.
 - The bundled rclone binary is built from source in CI from the version pinned in `rclone/go.mod`
   (for releases of the old app in `legacy/gradle.properties`).
 - For SFTP, Syncline remembers the key of the server at the first connection. It cannot tell whether that first one was right.

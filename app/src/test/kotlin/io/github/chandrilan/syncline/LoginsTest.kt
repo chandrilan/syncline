@@ -6,6 +6,7 @@ import io.github.chandrilan.syncline.engine.storage.Storages
 import io.github.chandrilan.syncline.storage.ConfigStore
 import io.github.chandrilan.syncline.storage.Connector
 import io.github.chandrilan.syncline.storage.Logins
+import io.github.chandrilan.syncline.storage.Vault
 import io.github.chandrilan.syncline.ui.storage.Connecting
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.net.InetSocketAddress
+import javax.crypto.spec.SecretKeySpec
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -44,7 +46,7 @@ class LoginsTest {
     }
 
     private fun connect(result: String): Connecting = runBlocking {
-        val store = ConfigStore(File(folder, "rclone.conf")) { "password" }
+        val store = ConfigStore(File(folder, "rclone.conf"), Vault(File(folder, "key")) { SecretKeySpec(ByteArray(32), "AES") })
         val connector = Connector(store, { Storages.Answer.Ok(emptyList()) }) { _, _ -> }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, e -> crashes += e })
         val logins = Logins(scope, store, connector, NextcloudLogin("test", pause = 5.milliseconds)) { "Cloud" }

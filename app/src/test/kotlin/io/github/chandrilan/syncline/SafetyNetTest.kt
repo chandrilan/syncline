@@ -4,11 +4,14 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.work.Configuration
 import androidx.work.WorkManager
 import io.github.chandrilan.syncline.data.Direction
+import io.github.chandrilan.syncline.data.Reason
 import io.github.chandrilan.syncline.data.TaskEntity
+import io.github.chandrilan.syncline.data.Trigger
 import io.github.chandrilan.syncline.engine.Inspection.Common
 import io.github.chandrilan.syncline.engine.storage.Provider
 import io.github.chandrilan.syncline.engine.storage.Storage
 import io.github.chandrilan.syncline.state.Start
+import io.github.chandrilan.syncline.state.StorageForm
 import io.github.chandrilan.syncline.state.TaskDraft
 import io.github.chandrilan.syncline.storage.Export
 import io.github.chandrilan.syncline.storage.Transfer
@@ -89,6 +92,16 @@ class SafetyNetTest {
         val new = app.database.tasks().get(old.id)!!
         assertNull(new.approvedDeletes)
         assertTrue(new.needsPreview())
+    }
+
+    @Test
+    fun `without the login nothing runs, not even by hand`() = runBlocking {
+        app.storages.update { it.with(Storage("cloud", mapOf("type" to "webdav", "pass" to "x")).forgotten()) }
+        val task = add(task)
+        val run = app.scheduler.request(task.id, Trigger.Manual, preview = true)
+        app.scheduler.perform(run)
+        assertEquals(Reason.LoginRejected, app.database.runs().get(run)!!.reason)
+        assertFalse(StorageForm.isSameAccount(app.storages.config.value["cloud"]!!, Storage("cloud", mapOf("type" to "webdav"))))
     }
 
     @Test

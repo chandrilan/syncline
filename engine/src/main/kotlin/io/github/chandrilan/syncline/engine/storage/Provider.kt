@@ -79,7 +79,7 @@ public data class Provider(
      * from there (`global.…`), and some options name a program that it starts. A file must not get that far.
      */
     private fun clean(storage: Storage): Storage {
-        val known = options.mapTo(mutableSetOf("type", Storage.TITLE)) { it.name } - USELESS
+        val known = options.mapTo(mutableSetOf("type", Storage.TITLE, Storage.FORGOTTEN)) { it.name } - USELESS
         return storage.copy(options = storage.options.filterKeys { it in known })
     }
 

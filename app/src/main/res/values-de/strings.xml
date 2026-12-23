@@ -23,7 +23,7 @@
     <string name="reason_paths_too_long">Die Ordnerpfade sind zu lang.</string>
     <string name="reason_needs_preview">Sieh dir vor dem nächsten Sync den Probelauf an.</string>
     <string name="reason_network">Der Server ist nicht erreichbar.</string>
-    <string name="reason_login_rejected">Der Server hat die Anmeldung abgelehnt. Bis du handelst, läuft nichts mehr von allein.</string>
+    <string name="reason_login_rejected">Die Anmeldung funktioniert nicht mehr. Bis du handelst, läuft nichts mehr von allein.</string>
     <string name="reason_server_changed">Der Server zeigt einen anderen Schlüssel als bisher. Syncline hat ihm dein Passwort nicht geschickt.</string>
     <string name="reason_too_many_requests">Der Server verlangt eine Pause.</string>
     <string name="reason_local_storage_full">Das Handy ist voll.</string>
@@ -122,7 +122,7 @@
     <string name="explain_folder_empty_cloud">Im Ordner in der Cloud liegt keine Datei mehr. Damit auf dem Handy nichts verschwindet, wurde angehalten.</string>
     <string name="explain_everything_changed">Keine einzige Datei ist wie beim letzten Mal. Oft steckt eine getauschte SD-Karte oder ein falscher Ordner dahinter.</string>
     <string name="explain_baseline_unusable">Der letzte gemeinsame Stand ist nicht lesbar. Ein neuer Abgleich führt beide Seiten zusammen und löscht nichts. Von zwei Fassungen bleibt die neuere, die ältere kommt in den Sicherungsordner. Kürzlich Gelöschtes kann wieder auftauchen.</string>
-    <string name="explain_login_rejected">Der Server hat die Anmeldung abgelehnt, vielleicht wurde das App-Passwort gelöscht. Bis du handelst, startet nichts von allein, sonst sperrt der Server dich aus.</string>
+    <string name="explain_login_rejected">Der Server hat die Anmeldung abgelehnt, vielleicht wurde das App-Passwort gelöscht. Oder das Handy hat den Schlüssel verloren, der sie schützt. Bis du handelst, startet nichts von allein, sonst sperrt der Server dich aus.</string>
     <string name="explain_server_changed">Der Server zeigt einen anderen Schlüssel als beim ersten Kontakt. Jemand könnte sich als dein Server ausgeben, deshalb hat Syncline sich nicht angemeldet. Hast du den Server neu eingerichtet, melde dich neu an und leere unter „Erweitert“ das Feld „Schlüssel des Servers“.</string>
     <string name="explain_no_storage_access">Android zeigt Syncline deine Ordner nicht mehr.</string>
     <string name="explain_folder_missing_phone">Der Ordner auf dem Handy wurde verschoben, oder die SD-Karte fehlt. Es wurde nichts gelöscht.</string>

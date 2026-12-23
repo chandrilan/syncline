@@ -43,7 +43,7 @@ object StorageForm {
     /** What the form starts with when a storage gets a new login. Passwords stay out. */
     fun values(provider: Provider, storage: Storage): Map<String, String> {
         val secret = provider.options.filter { it.isSecret }.mapTo(mutableSetOf()) { it.name }
-        return storage.options.filterKeys { it != "type" && it != Storage.TITLE && it !in secret && !Provider.isSecret(it) }
+        return storage.options.filterKeys { it != "type" && it != Storage.TITLE && it != Storage.FORGOTTEN && it !in secret && !Provider.isSecret(it) }
     }
 
     /** The server, for the title and to find out whether it is at home. */
@@ -66,7 +66,7 @@ object StorageForm {
      * Whether a new login leads to the same files. If not, the last common state belongs to other files, and a two-way
      * sync would take everything for deleted.
      */
-    fun isSameAccount(old: Storage, new: Storage): Boolean = PLACE.all { old.options[it].orEmpty().trimEnd('/') == new.options[it].orEmpty().trimEnd('/') }
+    fun isSameAccount(old: Storage, new: Storage): Boolean = !old.needsLogin && PLACE.all { old.options[it].orEmpty().trimEnd('/') == new.options[it].orEmpty().trimEnd('/') }
 
     private val PLACE = listOf("type", "url", "host", "port", "user", "domain", "provider", "endpoint", "region", "account", "username")
 }

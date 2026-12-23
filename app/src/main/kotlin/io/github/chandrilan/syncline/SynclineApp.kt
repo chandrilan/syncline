@@ -51,7 +51,7 @@ class SynclineApp : Application() {
     val database: SyncDatabase by lazy { SyncDatabase.open(this) }
     val notifications: Notifications by lazy { Notifications(this) { settings.settings.value.tellSuccess } }
     val scheduler: SyncScheduler by lazy {
-        SyncScheduler(this, database, SyncRunner(database, engine, runLogs, watcher), notifications, storages::text, watcher)
+        SyncScheduler(this, database, SyncRunner(database, engine, runLogs, watcher, needsLogin = { storages.config.value[it]?.needsLogin == true }), notifications, storages::text, watcher)
     }
 
     /** Notes how reliable the app is. */
@@ -60,13 +60,18 @@ class SynclineApp : Application() {
 
     val runLogs: RunLogs by lazy { RunLogs(File(filesDir, "logs")) }
     private val rclone by lazy {
-        PinnedServers(AndroidRclone.create(this, config, mapOf("RCLONE_CONFIG_PASS" to vault.password)), { storages.config.value }) { storages.adopt(it, PinnedServers.KEYS) }
+        PinnedServers(AndroidRclone.create(this, config, mapOf("RCLONE_CONFIG_PASS" to password())), { storages.config.value }) { storages.adopt(it, PinnedServers.KEYS) }
+    }
+    /** Of rclone.conf. Opened first, as that may lead to a new password. */
+    private fun password(): String {
+        storages.config
+        return vault.password
     }
     private val config by lazy { File(filesDir, "rclone.conf") }
     private val vault by lazy { Vault(File(filesDir, "rclone.key")) }
 
     /** The storages that are set up. */
-    val storages: ConfigStore by lazy { ConfigStore(config) { vault.password } }
+    val storages: ConfigStore by lazy { ConfigStore(config, vault) }
 
     /** Asks a storage something, apart from runs. */
     val remotes: Storages by lazy { Storages(rclone) }
@@ -113,7 +118,10 @@ class SynclineApp : Application() {
     override fun onCreate() {
         super.onCreate()
         notifications.createChannels()
-        background.launch { scheduler.reconcile() }
+        background.launch {
+            for (storage in storages.config.value.storages) if (storage.needsLogin) database.tasks().setLoginRejected(storage.name, true)
+            scheduler.reconcile()
+        }
         background.launch { keepOutsideUpToDate() }
     }
 
