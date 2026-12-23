@@ -83,4 +83,4 @@ Die genaue Schleife („alle gated Änderungen der nächsten Version aktivieren�
 
 ## 6. Bekannte offene Fragen (werden gemessen, nicht vermutet)
 
-1. Beta von Android 18: Wird die App nach langer Hintergrundarbeit beendet, startet Android den Auftrag mindestens 15 Minuten lang nicht neu. Ohne die lange Arbeit davor geht es nach 40 Sekunden weiter. Vermutung: das Zeitkontingent für Hintergrundarbeit.
+1. Beendet Android die App mitten im Lauf, steht der Auftrag wieder startbereit in der Liste, wird auf einem ruhenden Handy aber teils über 15 Minuten lang nicht gestartet (Android 14 und Beta von 18, nicht jedes Mal). Dagegen weckt sich die App während eines Laufs selbst (`GuardWorker`). Offen: der Nachweis auf allen Versionen, `scenario.sh` beendet die App dafür mittendrin.

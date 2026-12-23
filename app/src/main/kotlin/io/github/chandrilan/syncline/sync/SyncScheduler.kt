@@ -21,6 +21,7 @@ import io.github.chandrilan.syncline.data.ScheduleEntity
 import io.github.chandrilan.syncline.data.SyncDatabase
 import io.github.chandrilan.syncline.data.TaskEntity
 import io.github.chandrilan.syncline.data.Trigger
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -28,6 +29,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * The only place that asks Android to do something later: runs, schedules and watching for new files.
@@ -71,6 +73,7 @@ class SyncScheduler(
 
     /** Carries out a run that Android just started, then plans what follows. */
     suspend fun perform(runId: Long) {
+        guard(ExistingWorkPolicy.KEEP)
         val result = runner.execute(runId) ?: return
         val retryIn = result.retryIn
         if (retryIn != null) {
@@ -81,6 +84,50 @@ class SyncScheduler(
         val news = Policy.isProblem(result.run) && Policy.isNews(result.run, database.runs().lastNews(result.task.id, runId))
         if (news) database.runs().setTold(runId)
         notifications.report(result.task, result.run, news)
+    }
+
+    /**
+     * Wakes the app some minutes after a run began. If Android ends the app in the middle of it, the run stays on
+     * Android's list, ready to start, but nothing makes Android look at that list while the phone lies idle. Seen on
+     * Android 14 and on the beta of 18, where it stayed like that for more than 15 minutes.
+     */
+    private fun guard(policy: ExistingWorkPolicy) {
+        val request = OneTimeWorkRequestBuilder<GuardWorker>().setInitialDelay(GUARD_DELAY_MINUTES, TimeUnit.MINUTES).build()
+        work.enqueueUniqueWork(GUARD_NAME, policy, request).result.get()
+    }
+
+    /** Called when the guard wakes the app. It stays on duty as long as something is running. */
+    suspend fun check() {
+        val resumed = resume()
+        // Appended, because the work that calls this has the same name.
+        if (resumed || database.runs().isAnyRunning()) guard(ExistingWorkPolicy.APPEND_OR_REPLACE)
+    }
+
+    /**
+     * Starts runs again that are owed but that nobody will start.
+     *
+     * @return whether there were any
+     */
+    suspend fun resume(): Boolean {
+        runner.recover()
+        if (database.runs().waiting().isEmpty()) return false
+        // Android may have woken the app for just that run.
+        delay(START_SECONDS.seconds)
+        return lock.withLock {
+            val lost = database.runs().waiting().filter { !isPlanned(it) }
+            for (run in lost) {
+                jobs()?.cancel(run.id.toInt())
+                enqueue(run, Duration.ZERO)
+            }
+            lost.isNotEmpty()
+        }
+    }
+
+    /** Whether WorkManager has the run, or a data transfer that has a reason to wait. */
+    private suspend fun isPlanned(run: RunEntity): Boolean {
+        if (work.getWorkInfosByTagFlow(runName(run.id)).first().any { !it.state.isFinished }) return true
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return false
+        return jobs()?.getPendingJobReason(run.id.toInt()) == JobScheduler.PENDING_JOB_REASON_CONSTRAINT_CONNECTIVITY
     }
 
     /** Stops the running run of the task and forgets the waiting ones. */
@@ -278,6 +325,7 @@ class SyncScheduler(
             if (!planned) plan(schedule, ExistingWorkPolicy.REPLACE)
         }
         for (task in database.tasks().all().filter { it.watch }) watch(task, ExistingWorkPolicy.KEEP)
+        resume()
     }
 
     private fun taskTag(id: Long) = "task-$id"
@@ -289,6 +337,9 @@ class SyncScheduler(
 
     private companion object {
         const val RUN_NAME = "run-"
+        const val GUARD_NAME = "guard"
+        const val GUARD_DELAY_MINUTES = 5L
+        const val START_SECONDS = 10
         const val WATCH_DELAY_SECONDS = 30L
         const val WATCH_MAX_DELAY_MINUTES = 5L
     }
