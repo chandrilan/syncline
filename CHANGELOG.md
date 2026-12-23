@@ -6,6 +6,10 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 
 ## Unreleased
 
+## 0.7.2 - 2026-12-23
+
+Connecting a Nextcloud at home is faster. If Android asks whether Syncline may reach devices in the home network, allow it.
+
 ### Changed
 
 - Connecting a Nextcloud opens the browser sooner if the server cannot be reached over IPv6.
