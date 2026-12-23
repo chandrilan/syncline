@@ -30,6 +30,7 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 
 - A folder that was emptied on purpose no longer blocks a two-way sync for good: its deletions can be allowed.
 - Up to five deleted files are no reason to stop any more, as long as copies go to the backup folder.
+- The login to a Nextcloud shows at once that it is searching, and more taps no longer start it over.
 
 ### Security
 

@@ -605,10 +605,11 @@ private class Pages(
         }
         if (key.type == null) {
             var address by rememberSaveable { mutableStateOf(old?.options?.get("url")?.substringBefore("/remote.php").orEmpty()) }
-            NextcloudScreen(address, state, { address = it }, leave) {
+            NextcloudScreen(address, state, { address = it; app.logins.reset() }, leave) {
                 reach(StorageForm.host(mapOf("url" to address))) { app.logins.nextcloud(address, key.replaces, ::browse) }
             }
             return
+            app.logins.search()
         }
         val provider = providers()?.firstOrNull { it.type == key.type } ?: return Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface))
         // Passwords are not among what Android stores, so they are gone if it closes the app in between.
