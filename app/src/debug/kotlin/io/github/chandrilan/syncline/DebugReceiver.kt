@@ -47,6 +47,7 @@ class DebugReceiver : BroadcastReceiver() {
                     wifiOnly = intent.getBooleanExtra("wifi", false),
                     chargingOnly = intent.getBooleanExtra("charging", false)),
             ).toString()
+            "selftest" -> app.selfTests.start(intent.getStringExtra("remote")!!, share = "").let { "ok" }
             // The latest run of the task.
             "latest" -> app.database.runs().latest(id)
                 ?.let {

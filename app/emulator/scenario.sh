@@ -117,6 +117,28 @@ app --es cmd run --el id "$task" > /dev/null
 await "Manual Succeeded" 180
 same || fail "not equal after the first sync: $(cat "$work/check.log")"
 
+say "The self-test of the app"
+"$adb" shell am start -W -n $pkg/io.github.chandrilan.syncline.MainActivity > /dev/null
+app --es cmd selftest --es remote nextcloud > /dev/null
+# $1 what the report has to hold, $2 seconds. Reads the file, as a question to the app would wake it.
+await_report() {
+  end=$(($(date +%s) + $2))
+  while :; do
+    report=$("$adb" shell run-as $pkg cat files/self-test.json 2> /dev/null || true)
+    if echo "$report" | grep -qE "$1"; then return; fi
+    if [ "$(date +%s)" -gt $end ]; then why_waiting; fail "waited for '$1' in the self-test: $report"; fi
+    sleep 5
+  done
+}
+await_report '"done":[0-9]' 300
+if echo "$report" | grep -q '"verdict":"Failed"'; then fail "the self-test found: $report"; fi
+# Its last part has to start by itself, two minutes after the app was put away.
+"$adb" shell input keyevent KEYCODE_HOME
+await_report '"background":\{[^}]*"verdict"' 900
+echo "$report" | grep -qE '"background":\{[^}]*"verdict":"Passed"' || fail "the self-test in the background: $report"
+echo "MEASURED self-test: $(echo "$report" | grep -oE '"check":"[A-Za-z]+","verdict":"[A-Za-z]+"' | cut -d'"' -f4,8 | tr '"\n' '= ')"
+say "PASSED: the self-test, also in the background"
+
 # Android ends apps whenever it needs their memory. No restart of the phone comes to help here.
 say "Android ends the app in the middle of a run"
 round=1
