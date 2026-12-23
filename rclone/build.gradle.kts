@@ -64,6 +64,11 @@ abstract class BuildRclone @Inject constructor(private val exec: ExecOperations)
      * On Android it also replaces the characters in file names that the shared storage refuses, as rclone does on Windows.
      * The option for that is no way out: bisync names its lists after it and would not find those of earlier runs.
      *
+     * Nor does the shared storage tell names apart that differ only in case. rclone must know that, or it deletes a file
+     * right after giving it a new case. Android compares like Unicode does: "Straße" is "STRASSE", and invisible characters
+     * do not count. rclone's own comparison knows neither. And when a file gets a new case on one side and a new content
+     * on the other, bisync must not take the old name for a deletion, or the winner of the conflict vanishes.
+     *
      * @return a go.mod that uses the copy
      */
     private fun patchedModule(): File {
@@ -143,6 +148,30 @@ abstract class BuildRclone @Inject constructor(private val exec: ExecOperations)
                 "const OS = Base | EncodeWin | EncodeBackSlash | EncodeCtl | EncodeDel\n",
         )
 
+        open("backend/local/local.go")
+        replace("return runtime.GOOS == \"windows\" ||", "return runtime.GOOS == \"android\" || runtime.GOOS == \"windows\" ||")
+        file.writeText(text)
+        copy.resolve("lib/casefold").mkdirs()
+        copy.resolve("lib/casefold/casefold.go").writeText(CASEFOLD)
+        val import = "\t\"github.com/rclone/rclone/lib/casefold\"\n"
+        open("fs/march/march.go")
+        replace("m.transforms, strings.ToLower)", "m.transforms, casefold.Fold)")
+        replace("\t\"strings\"\n", "")
+        replace("\t\"github.com/rclone/rclone/lib/transform\"\n", import + "\t\"github.com/rclone/rclone/lib/transform\"\n")
+        file.writeText(text)
+        open("cmd/bisync/deltas.go")
+        replace("s = strings.ToLower(s)", "s = casefold.Fold(s)")
+        replace("\tb.updateAliases(ctx, ds1, ds2)\n", "\tb.updateAliases(ctx, ds1, ds2)\n\tb.forgetOldCases(ctx, ds1, ds2)\n")
+        text += FORGET_OLD_CASES
+        replace("\t\"github.com/rclone/rclone/lib/terminal\"\n", import + "\t\"github.com/rclone/rclone/lib/terminal\"\n")
+        file.writeText(text)
+        open("fs/operations/operations.go")
+        replace("srcPath = strings.ToLower(srcPath)", "srcPath = casefold.Fold(srcPath)")
+        replace("dstPath = strings.ToLower(dstPath)", "dstPath = casefold.Fold(dstPath)")
+        replace("strings.EqualFold(dstFilePath, srcFilePath)", "casefold.Fold(dstFilePath) == casefold.Fold(srcFilePath)")
+        replace("\t\"github.com/rclone/rclone/lib/random\"\n", import + "\t\"github.com/rclone/rclone/lib/random\"\n")
+        file.writeText(text)
+
         val root = moduleDir.get().asFile
         root.resolve("go.sum").copyTo(temporaryDir.resolve("go.sum"), overwrite = true)
         // A relative path, because it ends up in the program, which must not depend on where it was built.
@@ -174,6 +203,59 @@ abstract class BuildRclone @Inject constructor(private val exec: ExecOperations)
 
     companion object {
         const val PAGE_SIZE = 16384
+
+        val FORGET_OLD_CASES = """
+
+            // forgetOldCases drops the deletion of a name that lives on with another case, if the other side changed the file too.
+            func (b *bisyncRun) forgetOldCases(ctx context.Context, ds1, ds2 *deltaSet) {
+            	if !fs.GetConfig(ctx).IgnoreCaseSync {
+            		return
+            	}
+            	forget := func(ds, other *deltaSet, ls *fileList) {
+            		present := map[string]bool{}
+            		for _, name := range ls.list {
+            			present[casefold.Fold(name)] = true
+            		}
+            		changed := map[string]bool{}
+            		for name, d := range other.deltas {
+            			if d.is(deltaOther) {
+            				changed[casefold.Fold(name)] = true
+            			}
+            		}
+            		for name, d := range ds.deltas {
+            			if key := casefold.Fold(name); d.is(deltaDeleted) && present[key] && changed[key] {
+            				delete(ds.deltas, name)
+            			}
+            		}
+            	}
+            	forget(ds1, ds2, b.march.ls1)
+            	forget(ds2, ds1, b.march.ls2)
+            }
+        """.trimIndent() + "\n"
+
+        val CASEFOLD = """
+            // Package casefold compares names like the shared storage of Android does.
+            package casefold
+
+            import (
+            	"strings"
+            	"unicode"
+
+            	"golang.org/x/text/cases"
+            	"golang.org/x/text/unicode/norm"
+            )
+
+            // Fold returns the same for all names that Android takes for one.
+            func Fold(s string) string {
+            	s = strings.Map(func(r rune) rune {
+            		if unicode.In(r, unicode.Variation_Selector, unicode.Other_Default_Ignorable_Code_Point, unicode.Join_Control) || r == 0xAD || r == 0x2060 || r == 0xFEFF {
+            			return -1
+            		}
+            		return r
+            	}, s)
+            	return norm.NFC.String(cases.Fold().String(norm.NFD.String(s)))
+            }
+        """.trimIndent() + "\n"
     }
 }
 

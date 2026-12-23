@@ -43,9 +43,8 @@ class NamesTest {
         assertEquals(SyncReport(), world.syncDone(mode.of(world)))
     }
 
-    /** Here rclone has to be told what our build does on Android by itself, which SharedStorageTest proves. */
     @Test
-    fun `S8 names that Android refuses`() = World(environment = mapOf("RCLONE_LOCAL_ENCODING" to "Slash,LtGt,DoubleQuote,Colon,Question,Asterisk,Pipe,BackSlash,Ctl,Del,Dot")).use { world ->
+    fun `S8 names that Android refuses`() = World(environment = World.likeAndroid).use { world ->
         val names = listOf("Teil 1: Was?/\"neu\" <a|b> *.txt", "tab\tand ：.txt", "a:b", "plain")
         val onPhone = listOf("Teil 1： Was？/＂neu＂ ＜a｜b＞ ＊.txt", "tab␉and ‛：.txt", "a：b", "plain")
         fun run() = world.syncUnchecked(world.task(world.twoWay)).also { assertEquals(true, it is SyncOutcome.Done) { "$it\n" + world.log() } }.report

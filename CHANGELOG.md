@@ -13,6 +13,9 @@ This is still a pre-release. Keep a backup of anything important.
 
 If a sync of 0.5.0 failed because of a file name, start it again after the update. Your syncs and settings stay as they are.
 
+If you have renamed files by changing only upper and lower case, look into the backup folder (`.syncline-backup`): 0.5.0 may have
+moved them there.
+
 ### Added
 
 - A self-test in the settings. It tries out syncing on your phone and with your storage, using throwaway files only.
@@ -25,6 +28,10 @@ If a sync of 0.5.0 failed because of a file name, start it again after the updat
 
 ### Fixed
 
+- Renaming a file or folder so that only upper and lower case change, such as `photo.jpg` to `Photo.jpg`, no longer deletes it. Before,
+  it disappeared from both sides and was left in the backup folder only.
+- Two files in the cloud whose names differ only in case no longer overwrite each other. The phone has room for only one of
+  them, so the other one stays in the cloud and is not synced.
 - The progress of a running sync no longer jumps back and forth. It counts both directions as one and leaves out the
   trial that comes before some runs.
 - Files with characters in their name that Android does not allow, such as `:` or `?`, no longer stop a sync. On the phone they get

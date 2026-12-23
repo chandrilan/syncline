@@ -43,19 +43,21 @@ typealias FileContents = Map<String, String>
  *
  * @param environment for example slows rclone down
  * @param url another address of the same Nextcloud for the runs, but not for the checks
+ * @param phone where the local folder goes, if it shall be a place that ignores case, as the shared storage of a phone does
  */
 @OptIn(ExperimentalPathApi::class)
-class World(storage: String = "nextcloud", environment: Map<String, String> = emptyMap(), url: String? = null) : AutoCloseable {
+class World(storage: String = "nextcloud", environment: Map<String, String> = emptyMap(), url: String? = null, phone: Path? = null) : AutoCloseable {
     private val dir = createTempDirectory("syncline")
+    private val localDir = if (phone == null) dir else createTempDirectory(phone, "syncline")
     private val remoteRoot = RemoteFolder(storage, "test-" + UUID.randomUUID().toString().take(8))
     private val logs = mutableListOf<String>()
 
-    val local: Path = dir.resolve("local").createDirectories()
+    val local: Path = localDir.resolve("local").createDirectories()
     val remote = RemoteFolder(storage, remoteRoot.path + "/data")
     val stateDir: Path = dir.resolve("state")
-    val twoWay = SyncMode.TwoWay(dir.resolve("old"), RemoteFolder(storage, remoteRoot.path + "/old"))
+    val twoWay = SyncMode.TwoWay(localDir.resolve("old"), RemoteFolder(storage, remoteRoot.path + "/old"))
 
-    private val client = RcloneProcess(program, if (url == null) config else configWith(url), dir, environment)
+    private val client = RcloneProcess(program, if (url == null) config else configWith(url), dir, if (phone == null) environment else environment + likeAndroid)
     private val helper = RcloneProcess(program, config, dir)
     val engine = SyncEngine(Recorder(client), stateDir)
 
@@ -288,9 +290,16 @@ class World(storage: String = "nextcloud", environment: Map<String, String> = em
     override fun close() {
         rclone("purge", remoteRoot.address)
         dir.deleteRecursively()
+        localDir.deleteRecursively()
     }
 
     companion object {
+        /** What our build of rclone does on Android by itself, which SharedStorageTest proves. */
+        val likeAndroid = mapOf(
+            "RCLONE_LOCAL_CASE_INSENSITIVE" to "true",
+            "RCLONE_LOCAL_ENCODING" to "Slash,LtGt,DoubleQuote,Colon,Question,Asterisk,Pipe,BackSlash,Ctl,Del,Dot",
+        )
+
         private fun env(name: String) = Path(checkNotNull(System.getenv(name)) { "$name is not set, see servers/start.sh" })
         private val program = env("SYNCLINE_RCLONE")
         private val config = env("SYNCLINE_RCLONE_CONF")

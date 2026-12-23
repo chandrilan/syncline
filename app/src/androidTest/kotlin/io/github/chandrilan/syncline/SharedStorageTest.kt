@@ -62,20 +62,85 @@ class SharedStorageTest {
         }
         assertEquals("\"*:<>?\\|\t", refused)
 
-        val names = listOf("Part 1: What?/\"new\" <a|b> *.txt", "plain.txt")
-        for (name in names) File(phone.remote, "sync/$name").apply { parentFile!!.mkdirs() }.writeText(name)
-        val task = SyncTask(
-            phone.local.toPath(), RemoteFolder("cloud", "sync"),
-            SyncMode.TwoWay(File(phone.state.parentFile, "backup").toPath(), RemoteFolder("cloud", "backup")),
+        // The others have broken sync apps before, or come close to a limit.
+        val names = listOf(
+            "Part 1: What?/\"new\" <a|b> *.txt", "plain.txt", "ends with dot.", "ends with space ", " starts with space", "...", "CON", "line\nbreak",
+            "\u2764\uFE0F \uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67.txt", "ä".repeat(120), "x".repeat(250), ".nomedia",
         )
+        for (name in names) cloud(name, name)
+        val task = task()
         val engine = phone.engine()
         val first = engine.sync(task)
         assertTrue(first.toString(), first is SyncOutcome.Done)
-        assertEquals(names.toSet(), phone.local.walk().filter { it.isFile }.map { it.readText() }.toSet())
+        assertEquals(names.toSet(), onPhone().values.toSet())
         assertEquals(emptySet<Any>(), engine.sync(task).report.changes)
         // The name that lists had before rclone replaced anything. With another one, earlier runs would be forgotten.
         assertTrue(phone.state.walk().any { it.name.startsWith("storage_emulated_0_") && it.name.endsWith(".path1.lst") })
     }
+
+    /** For the phone these are one file each, for most storages two. Without care one deletes the other. */
+    @Test
+    fun keepsFilesWhoseNamesDifferOnlyInCase() = runBlocking {
+        val pairs = listOf("photo.jpg" to "Photo.jpg", "Straße" to "STRASSE", "\u00E4" to "A\u0308", "\u2764\uFE0F" to "\u2764")
+        val same = pairs.map { (one, other) ->
+            File(phone.local, one).writeText("x")
+            File(phone.local, other).exists().also { File(phone.local, one).delete() }
+        }
+        assertEquals("the phone tells them apart: ${pairs.map { it.first }}", listOf(true, true, true, true), same)
+
+        val task = task()
+        val engine = phone.engine()
+        suspend fun sync() = engine.sync(task).also { assertTrue(it.toString(), it is SyncOutcome.Done) }
+        for ((name) in pairs) cloud(name, name)
+        cloud("trip/a", "a")
+        // Without them, so many new names would look like too many deletions.
+        repeat(30) { cloud("plain $it", "plain") }
+        sync()
+
+        // A new case in the cloud, for some together with a new content or a new neighbor.
+        val remote = File(phone.remote, "sync")
+        for ((old, new) in pairs) assertTrue(File(remote, old).renameTo(File(remote, new)))
+        cloud("Photo.jpg", "edited photo")
+        assertTrue(File(remote, "trip").renameTo(File(remote, "Trip")))
+        cloud("Trip/b", "b")
+        sync()
+        val expected = inCloud()
+        assertEquals(36, expected.size)
+        assertEquals(expected, onPhone())
+        assertEquals(emptySet<Any>(), sync().report.changes)
+        assertEquals(expected, inCloud())
+
+        // A new case on the phone.
+        assertTrue(File(phone.local, "Photo.jpg").renameTo(File(phone.local, "between")))
+        assertTrue(File(phone.local, "between").renameTo(File(phone.local, "PHOTO.jpg")))
+        sync()
+        assertEquals(expected - "Photo.jpg" + ("PHOTO.jpg" to "edited photo"), inCloud())
+
+        // Two of them at once. The phone has room for one, and the cloud keeps both.
+        cloud("photo.JPG", "another one")
+        val both = inCloud()
+        repeat(3) {
+            sync()
+            assertEquals(both, inCloud())
+        }
+        assertEquals(36, onPhone().size)
+    }
+
+    private fun task() = SyncTask(
+        phone.local.toPath(), RemoteFolder("cloud", "sync"),
+        SyncMode.TwoWay(File(phone.state.parentFile, "backup").toPath(), RemoteFolder("cloud", "backup")),
+    )
+
+    private var time = System.currentTimeMillis() / 1000 * 1000 - 1_000_000
+
+    private fun cloud(name: String, content: String) {
+        time += 2000
+        File(phone.remote, "sync/$name").apply { parentFile!!.mkdirs() }.also { it.writeText(content) }.setLastModified(time)
+    }
+
+    private fun inCloud() = read(File(phone.remote, "sync"))
+    private fun onPhone() = read(phone.local)
+    private fun read(folder: File) = folder.walk().filter { it.isFile }.associate { it.relativeTo(folder).path to it.readText() }
 
     private fun seesAChangeOfTheSameSize(mode: SyncMode) = runBlocking {
         val task = SyncTask(phone.local.toPath(), RemoteFolder("cloud", "sync"), mode)

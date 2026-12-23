@@ -85,6 +85,17 @@ class RunReaderTest {
     }
 
     @Test
+    fun `a new case is a new name`() {
+        val reader = RunReader(twoWay, dryRun = false)
+        reader.done("Fixed case by renaming to: Trip", "trip", "*fs.Dir")
+        reader.done("Moved (server-side) to: A.jpg", "a.jpg", "*local.Object")
+        reader.done("Fixed case by renaming to: A.jpg", "a.jpg", "*local.Object")
+        reader.done("Copied (replaced existing)", "A.jpg", "*webdav.Object")
+        val expected = setOf(Change(Side.Local, "a.jpg", Change.Kind.Deleted), Change(Side.Local, "A.jpg", Change.Kind.Created))
+        assertEquals(SyncReport(expected), reader.report())
+    }
+
+    @Test
     fun `understands storages that copy and delete instead of moving`() {
         val reader = RunReader(twoWay, dryRun = false)
         // S3: the old version goes to the backup folder, then the new one arrives.

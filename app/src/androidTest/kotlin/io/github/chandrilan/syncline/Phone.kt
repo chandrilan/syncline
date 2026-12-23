@@ -20,8 +20,8 @@ class Phone(local: File? = null) {
     val local: File = (local ?: File(root, "local")).apply { mkdirs() }
     val remote: File = File(root, "remote").apply { mkdirs() }
     val state: File = File(root, "state")
-    /** Takes any name, unlike the phone. */
-    private val config = File(root, "rclone.conf").apply { writeText("[cloud]\ntype = alias\nremote = :local,encoding=\"Slash,Dot\":${remote.path}\n") }
+    /** Takes any name and tells `a` from `A`, unlike the phone. */
+    private val config = File(root, "rclone.conf").apply { writeText("[cloud]\ntype = alias\nremote = :local,case_sensitive,encoding=\"Slash,Dot\":${remote.path}\n") }
 
     fun engine(environment: Map<String, String> = emptyMap()) =
         SyncEngine(AndroidRclone.create(context, config, environment), state.toPath())

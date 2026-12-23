@@ -110,6 +110,9 @@ internal object SyncCommands {
         // Uploads in pieces retry on two levels, so the default of 10 means 100 attempts and several minutes
         // without a network. The next run makes up for it anyway.
         option("--low-level-retries", "3")
+        // The phone takes "a.jpg" and "A.jpg" for one file, most storages do not. A new case counts as a new name for the
+        // same file, and of two such files in the cloud the second one is left out.
+        addAll(listOf("--ignore-case-sync", "--fix-case"))
         option("--partial-suffix", PARTIAL_SUFFIX)
         option("--filter", "- *$PARTIAL_SUFFIX")
         option("--filter", "- $BACKUP_FOLDER/**")

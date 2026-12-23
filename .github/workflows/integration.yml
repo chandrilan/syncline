@@ -62,6 +62,18 @@ jobs:
         run: |
           "$SYNCLINE_RCLONE" version
           engine/src/integrationTest/servers/start.sh "$SYNCLINE_RCLONE" "$RUNNER_TEMP/rclone.conf"
+      - name: Make a folder that ignores case, as phones do
+        if: ${{ matrix.tests == 'RandomTest' }}
+        run: |
+          truncate -s 2G "$RUNNER_TEMP/phone.img"
+          mkfs.ext4 -q -O casefold "$RUNNER_TEMP/phone.img"
+          sudo mkdir /mnt/phone
+          sudo mount -o loop "$RUNNER_TEMP/phone.img" /mnt/phone
+          sudo mkdir /mnt/phone/shared
+          sudo chattr +F /mnt/phone/shared
+          sudo chown "$USER" /mnt/phone/shared
+          touch /mnt/phone/shared/a && test -e /mnt/phone/shared/A
+          echo "SYNCLINE_PHONE_STORAGE=/mnt/phone/shared" >> "$GITHUB_ENV"
       - name: Test
         env:
           SYNCLINE_RCLONE_CONF: ${{ runner.temp }}/rclone.conf

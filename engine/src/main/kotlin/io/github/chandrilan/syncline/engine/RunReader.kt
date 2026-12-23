@@ -52,6 +52,11 @@ internal class RunReader(private val task: SyncTask, private val dryRun: Boolean
             text.startsWith("Copied (server-side copy)") -> Unit // On its way to the backup folder.
             text.startsWith("Copied (") || text.startsWith("Multi-thread Copied (") ->
                 copied(written, file, replaced = "replaced existing" in text)
+            // Like every other new name: one file less and one more. Folders are left out, as always.
+            text.startsWith(NEW_CASE) && message.fileType?.endsWith(".Object") == true -> {
+                changes[side to file] = Kind.Deleted
+                changes[side to text.removePrefix(NEW_CASE)] = Kind.Created
+            }
             text == "Moved (server-side)" -> movedAway += side to file
             text == "Moved into backup dir" -> changes[side to file] = Kind.Deleted
             text == "Deleted" && hasBackup(side) -> {
@@ -65,6 +70,8 @@ internal class RunReader(private val task: SyncTask, private val dryRun: Boolean
     }
 
     private fun copied(side: Side, file: String, replaced: Boolean = false) {
+        // It may just have got its name, see NEW_CASE.
+        if (replaced && changes[side to file] == Kind.Created) return
         changes[side to file] = if (replaced || side to file in movedAway) Kind.Updated else Kind.Created
     }
 
@@ -168,6 +175,7 @@ internal class RunReader(private val task: SyncTask, private val dryRun: Boolean
     fun baselineLost() = errors.any { "cannot find prior Path1 or Path2 listings" in it }
 
     private companion object {
+        const val NEW_CASE = "Fixed case by renaming to: "
         const val LOCAL_FILE = "*local.Object"
         val FOUND = Regex("""- Path([12]) +File (is new|was deleted|changed: .*?) +- (.*)""", RegexOption.DOT_MATCHES_ALL)
         val CONFLICT = Regex("""- WARNING +New or changed in both paths +- (.*)""", RegexOption.DOT_MATCHES_ALL)
