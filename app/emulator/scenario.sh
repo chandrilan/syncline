@@ -293,7 +293,16 @@ plan_visible() {
   now=$("$adb" shell date +%H:%M | tr -d '\r')
   minute=$(echo "$now" | awk -F: '{ print ($1 * 60 + $2 + 1) % 1440 }')
   app --es cmd daily --el id "$task" --ei minute "$minute" --ez wifi "$1" --ez charging "${2:-false}" > /dev/null
-  await "Schedule Running null [0-9]+ [1-9][0-9]+$" 180 2
+  # Android may start it late. This part is about what stops a run, so it goes on, but notes what Android waited for.
+  # The alarm of the app makes up for a forgotten run after 15 minutes at the latest.
+  running="Schedule Running null [0-9]+ [1-9][0-9]+$"
+  planned=$(date +%s)
+  until app --es cmd latest --el id "$task" | grep -qE "$running"; do
+    if [ $(($(date +%s) - planned)) -gt 180 ]; then why_waiting; break; fi
+    sleep 2
+  done
+  await "$running" 900 2
+  echo "MEASURED running $(($(date +%s) - planned)) s after it was planned for the next minute"
   "$adb" shell input keyevent KEYCODE_HOME
 }
 
