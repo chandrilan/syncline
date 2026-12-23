@@ -50,21 +50,11 @@ Release builds are made by CI from a `vX.Y.Z` tag, see [CONTRIBUTING.md](CONTRIB
 Android versions: 0.1.0 has minSdk 23 and targetSdk 35, the new app has minSdk 33 and targetSdk 37. The plan is in [docs/PLAN.md](docs/PLAN.md),
 the per-release Android checklist in [docs/ANDROID-API-MATRIX.md](docs/ANDROID-API-MATRIX.md).
 
-## Origin and credits
+## Origin
 
-Syncline would not exist without the people before it. It is built on the work of
-[Round Sync](https://github.com/newhinton/Round-Sync) (Felix Nüsse and contributors), which builds on
-[RCX](https://github.com/x0b/rcx) (x0b), which builds on
-[rcloneExplorer](https://github.com/patrykcoding/rcloneExplorer) (Patryk Kaczmarkiewicz).
-The sync engine runs on [rclone](https://rclone.org) (Nick Craig-Wood and contributors).
-
-What comes from them: the Android integration of rclone, remote setup, tasks, triggers and schedules, one-way sync, and
-`safdav`, which lets rclone reach Android's storage. What Syncline changes: the file explorer is gone, two-way sync
-with rclone bisync has been added, the code is being rewritten step by step in Kotlin, and sync safety and automatic
-tests come first (see [docs/PLAN.md](docs/PLAN.md)). Two-way sync is still experimental and unproven on real devices.
-The git history starts with a snapshot of Round Sync; the earlier commits and their authors are in the repositories linked above.
-
-If you want a file explorer for rclone remotes, use Round Sync. Syncline only syncs.
+Syncline runs on [rclone](https://rclone.org). It began as a fork of [Round Sync](https://github.com/newhinton/Round-Sync),
+and 0.1.x still is one. The new app in `app/` and `engine/` is written from scratch. The earlier projects and their
+authors are named in [NOTICE](NOTICE).
 
 ## License
 

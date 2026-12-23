@@ -121,9 +121,18 @@ interface RunDao {
     @Query("UPDATE run SET bytes = :bytes, totalBytes = :totalBytes, transfers = :transfers, totalTransfers = :totalTransfers WHERE id = :id AND state = 'Running'")
     suspend fun progress(id: Long, bytes: Long, totalBytes: Long, transfers: Long, totalTransfers: Long)
 
-    /** For the start of the app: whatever still counts as running was cut off with the old process. */
-    @Query("UPDATE run SET state = 'Interrupted', finishedAt = :now WHERE state = 'Running'")
+    /**
+     * For the start of the app: whatever still counts as running was cut off with the old process and is owed.
+     * [now] stays with it as the time it ended, which tells it from a run that never began.
+     */
+    @Query("UPDATE run SET state = 'Waiting', finishedAt = :now WHERE state = 'Running'")
     suspend fun closeLeftovers(now: Long)
+
+    @Query("SELECT * FROM run WHERE state = 'Waiting' ORDER BY id")
+    suspend fun waiting(): List<RunEntity>
+
+    @Query("SELECT EXISTS (SELECT 1 FROM run WHERE state = 'Running')")
+    suspend fun isAnyRunning(): Boolean
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun addChanges(changes: List<ChangeEntity>)

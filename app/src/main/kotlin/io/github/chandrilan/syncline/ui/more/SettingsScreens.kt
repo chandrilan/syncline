@@ -131,7 +131,7 @@ fun WelcomeScreen(granted: Set<Permission>, onPermission: (Permission) -> Unit, 
 fun AboutScreen(version: String, rclone: String?, licenses: List<Pair<String, String>>, onCode: () -> Unit, onBack: () -> Unit) =
     Page(stringResource(R.string.about), onBack, subtitle = listOfNotNull("Syncline $version", rclone).joinToString("\n")) {
         part {
-            Text(stringResource(R.string.about_thanks), Modifier.padding(4.dp), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.about_origin), Modifier.padding(4.dp), style = MaterialTheme.typography.bodyMedium)
             Item(Icons.Document, stringResource(R.string.about_code), stringResource(R.string.about_code_text), onClick = onCode)
             Heading(stringResource(R.string.licenses))
         }

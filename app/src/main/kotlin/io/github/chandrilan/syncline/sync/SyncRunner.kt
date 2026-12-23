@@ -47,7 +47,7 @@ class SyncRunner(
     /** @param run the run as it ended up, @param retryIn when to carry it out again */
     data class Result(val task: TaskEntity, val run: RunEntity, val retryIn: Duration?)
 
-    /** Closes runs that the last process of the app left open. */
+    /** Has runs wait again that the last process of the app left open. */
     suspend fun recover() = recovery.withLock {
         if (!recovered) {
             database.runs().closeLeftovers(now())

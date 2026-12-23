@@ -83,6 +83,8 @@ jobs:
         env:
           SCENARIO_FILES: ${{ inputs.files }}
           SCENARIO_SHORT: ${{ inputs.short && 'yes' || '' }}
+          # Often, as it does not go wrong every time.
+          SCENARIO_KILLS: ${{ inputs.short && 6 || 1 }}
         run: |
           set -o pipefail
           app/emulator/scenario.sh rclone/build/host/rclone "$RUNNER_TEMP/rclone.conf" | tee "$RUNNER_TEMP/scenario.log"
