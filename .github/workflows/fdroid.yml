@@ -38,8 +38,16 @@ jobs:
           printf '%s\n' "$FDROID_CONFIG" > data/config.yml
           chmod 600 data/keystore.p12 data/config.yml
           REPO_URL="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/repo"
-          sed -i '/^repo_url:/d' data/config.yml
-          echo "repo_url: \"$REPO_URL\"" >> data/config.yml
+          # What the repository is called stands here and not in the secret. A value can take up several indented lines.
+          awk '/^[^ \t#]/ {skip = /^(repo_url|repo_name|repo_description):/} !skip' data/config.yml > data/config.new
+          {
+            cat data/config.new
+            echo
+            echo "repo_url: \"$REPO_URL\""
+            echo 'repo_name: "Syncline"'
+            echo 'repo_description: "Reliable folder sync for Nextcloud and WebDAV"'
+          } > data/config.yml
+          rm data/config.new
           echo "REPO_URL=$REPO_URL" >> "$GITHUB_ENV"
       - name: Download the release APK
         env:

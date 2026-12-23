@@ -58,7 +58,7 @@ class SynclineApp : Application() {
     val scheduler: SyncScheduler by lazy {
         SyncScheduler(this, database, runner, notifications, storages::text, watcher)
     }
-    private val runner by lazy { SyncRunner(database, engine, runLogs, watcher, needsLogin = { storages.config.value[it]?.needsLogin == true }, onSuccess = ::tidyBackups) }
+    val runner by lazy { SyncRunner(database, engine, runLogs, watcher, needsLogin = { storages.config.value[it]?.needsLogin == true }, onSuccess = ::tidyBackups) }
 
     /** Notes how reliable the app is. */
     val watcher: Watcher by lazy { Watcher(database, { phoneState(this) }, { conditions(this).first() }, LateNotes(this, notifications)) }

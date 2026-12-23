@@ -17,6 +17,12 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 - When you remove a Nextcloud, its app password is deleted in your Nextcloud too.
 - If Android forgets a planned sync, Syncline wakes up by itself and makes up for it, usually within 15 minutes.
 - A form warns if others in the network could read the password, also for FTP.
+- The start page also shows how many files a running sync has transferred.
+
+### Fixed
+
+- The progress of a running sync no longer jumps back and forth. It counts both directions as one and leaves out the
+  trial that comes before some runs.
 
 ### Security
 

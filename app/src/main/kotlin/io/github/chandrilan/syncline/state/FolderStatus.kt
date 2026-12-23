@@ -4,7 +4,7 @@ import io.github.chandrilan.syncline.data.Reason
 import io.github.chandrilan.syncline.data.RunEntity
 import io.github.chandrilan.syncline.data.RunState
 import io.github.chandrilan.syncline.data.TaskEntity
-import io.github.chandrilan.syncline.engine.rclone.RcloneStats
+import io.github.chandrilan.syncline.engine.SyncProgress
 import io.github.chandrilan.syncline.sync.needsPreview
 
 /** What a task is doing, in the terms of the user. */
@@ -14,7 +14,7 @@ sealed interface FolderStatus {
     data class UpToDate(val at: Long) : FolderStatus
 
     /** @property live what is moving right now, null before rclone has said anything */
-    data class Running(val run: RunEntity, val live: RcloneStats? = null) : FolderStatus
+    data class Running(val run: RunEntity, val live: SyncProgress? = null) : FolderStatus
 
     /** Goes on by itself. */
     data class Waiting(val reason: WaitReason) : FolderStatus
@@ -56,7 +56,7 @@ object Statuses {
      * @param startsByItself whether a schedule or new files start the task
      * @param conflicts files with several versions in the local folder
      */
-    fun of(task: TaskEntity, runs: List<RunEntity>, startsByItself: Boolean, conflicts: Int, now: Conditions, live: Map<Long, RcloneStats> = emptyMap()): FolderStatus {
+    fun of(task: TaskEntity, runs: List<RunEntity>, startsByItself: Boolean, conflicts: Int, now: Conditions, live: Map<Long, SyncProgress> = emptyMap()): FolderStatus {
         val run = runs.firstOrNull { it.state == RunState.Running } ?: runs.maxByOrNull { it.id }
         return when {
             run?.state == RunState.Running -> FolderStatus.Running(run, live[run.id])

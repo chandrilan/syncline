@@ -64,9 +64,10 @@ Maintainers only:
 3. In `CHANGELOG.md`, rename `Unreleased` to `<version> - <YYYY-MM-DD>` and start a new, empty `Unreleased`. The section
    becomes the release notes: one or two sentences on what matters most, then the lists. Known problems and what users
    have to do after the update come first.
-4. Commit both as `chore: release <version>`, then push the tag `v<version>`.
+4. Commit both as `chore: release <version>` and wait for CI. Then start `release.yml` by hand with "publish", which sets the
+   tag `v<version>`, or push the tag yourself.
 5. CI builds, signs and publishes the release, then updates F-Droid. Nobody has to confirm it, so try the APK before the
-   tag: `release.yml` started by hand builds the same signed one and keeps it as an artifact.
+   tag: `release.yml` started without "publish" builds the same signed one and keeps it as an artifact.
 
 A published version is never replaced. If it is broken, release the next PATCH.
 
@@ -113,5 +114,5 @@ ssh <server> 'cat /opt/docker/fdroid/data/config.yml' | gh secret set FDROID_CON
 gh workflow run fdroid.yml -R chandrilan/syncline
 ```
 
-The workflow replaces `repo_url` in `config.yml` with the Pages address. Keeping the same key means the
+The workflow replaces `repo_url` in `config.yml` with the Pages address and sets the name and description of the repository. Keeping the same key means the
 fingerprint stays the same; devices only need the new address.

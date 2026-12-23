@@ -75,9 +75,9 @@ import io.github.chandrilan.syncline.state.Statuses
 import io.github.chandrilan.syncline.ui.folder.FolderAction
 import io.github.chandrilan.syncline.ui.parts.Icons
 import io.github.chandrilan.syncline.ui.parts.Traffic
+import io.github.chandrilan.syncline.ui.parts.filesText
 import io.github.chandrilan.syncline.ui.parts.ago
 import io.github.chandrilan.syncline.ui.parts.headlineTitle
-import io.github.chandrilan.syncline.ui.parts.progress
 import io.github.chandrilan.syncline.ui.parts.statusIcon
 import io.github.chandrilan.syncline.ui.parts.statusText
 import io.github.chandrilan.syncline.ui.parts.targets
@@ -184,15 +184,16 @@ private fun LayerText(folder: Folder, touch: MutableInteractionSource, modifier:
                 Text(folder.task.name, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleLarge)
                 Text(statusText(status), color = color, maxLines = 2, style = MaterialTheme.typography.bodySmall)
             }
-            val done = (status as? FolderStatus.Running)?.let { progress(it.run) }
+            val done = (status as? FolderStatus.Running)?.live?.share
             if (done != null) Text(stringResource(R.string.percent, (done * 100).toInt()), color = color, style = MaterialTheme.typography.headlineMedium)
         }
         if (status is FolderStatus.Running) {
             Traffic(targets(folder.task.direction, status.live), color)
-            val file = status.live?.transferring?.firstOrNull()?.name?.substringAfterLast('/')
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            val file = status.live?.current?.substringAfterLast('/')
+            Row {
+                if (status.run.totalTransfers > 0) Text(filesText(status.run) + if (file == null) "" else " · ", color = color, maxLines = 1, style = MaterialTheme.typography.bodySmall)
                 Text(file.orEmpty(), Modifier.weight(1f), color = color, maxLines = 1, overflow = TextOverflow.MiddleEllipsis, style = MaterialTheme.typography.bodySmall)
-                timeLeft(status.live)?.let { Text(it, color = color, maxLines = 1, style = MaterialTheme.typography.bodySmall) }
+                timeLeft(status.live)?.let { Text(it, Modifier.padding(start = 14.dp), color = color, maxLines = 1, style = MaterialTheme.typography.bodySmall) }
             }
         }
         LayerMenu(folder, menu, { menu = false }, onAction)
@@ -236,7 +237,7 @@ private fun Modifier.layers(folders: List<Folder>, heights: List<Dp>, touches: L
         if (runs && moves) rememberInfiniteTransition().animateFloat(0f, 1f, infiniteRepeatable(tween(2_600, easing = LinearEasing), RepeatMode.Restart))
         else remember { mutableFloatStateOf(0f) }
     val shares = folders.map { folder ->
-        val share = (folder.status as? FolderStatus.Running)?.let { progress(it.run) ?: 0f }
+        val share = (folder.status as? FolderStatus.Running)?.let { it.live?.share?.toFloat() ?: 0f }
         val shown by animateFloatAsState(share ?: 0f)
         if (share == null) null else shown
     }

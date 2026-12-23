@@ -230,10 +230,10 @@ class SyncEngineTest {
     }
 
     @Test
-    fun `reports progress`() = runTest {
+    fun `reports progress, but not of the trial before`() = runTest {
         val seen = mutableListOf<Long>()
-        val answer = Answer(log = listOf("""{"level":"notice","msg":"","stats":{"bytes":5}}"""))
-        engine(FakeRclone(answer)).sync(upload.copy(mode = SyncMode.Upload(delete = false))) { seen += it.bytes }
+        fun answer(bytes: Int) = Answer(output = listOf("= a"), log = listOf("""{"level":"notice","msg":"","stats":{"bytes":$bytes}}"""))
+        engine(FakeRclone(answer(9), answer(5))).sync(upload) { seen += it.bytes }
         assertEquals(listOf(5L), seen)
     }
 }
