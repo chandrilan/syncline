@@ -156,10 +156,9 @@ await "Schedule Running null [0-9]+ ([5-9][0-9]|[0-9]{3,})$" 420 2
 memory=$("$adb" shell 'grep -E "VmHWM|VmRSS" /proc/$(pidof librclone.so)/status' | tr -s '\n\t\r ' ' ' || true)
 echo "MEASURED rclone memory during the run: $memory"
 
-# $1 the command on the phone.
 restart() {
   before=$("$adb" shell cat /proc/sys/kernel/random/boot_id)
-  "$adb" shell "$1" || true
+  "$adb" shell svc power reboot || true
   end=$(($(date +%s) + 180))
   while [ "$(timeout 10 "$adb" shell cat /proc/sys/kernel/random/boot_id 2> /dev/null || echo "$before")" = "$before" ]; do
     [ "$(date +%s)" -le $end ] || fail "the phone did not restart"
@@ -175,7 +174,7 @@ bucket() { "$adb" shell am get-standby-bucket $pkg | tr -d '\r'; }
 echo "MEASURED standby bucket before the restart: $(bucket)"
 "$adb" shell run-as $pkg sh -c "'kill -9 \$(pidof librclone.so) \$(pidof $pkg)'" || true
 # Like the menu of the phone. "adb reboot" cuts it off instead, see the last step.
-restart "svc power reboot"
+restart
 echo "MEASURED standby bucket after the restart: $(bucket)"
 if same; then fail "nothing was left to do, the run was not cut off in the middle"; fi
 
@@ -348,10 +347,10 @@ same || fail "not equal after being offline: $(tail -20 "$work/check.log")"
 say "PASSED: a run without network was made up for"
 
 # Android notes only now and then how much an app is used. If the phone loses power before, an app installed that day
-# counts as never used, and its jobs wait until it is opened. Not so if the user has exempted it from battery saving.
-say "The phone loses power"
-echo "MEASURED standby bucket before: $(bucket)"
-restart "reboot"
-echo "MEASURED standby bucket after: $(bucket)"
+# counts as never used, and its jobs wait until it is opened. Seen after "adb reboot" on the images with Google's apps.
+say "An app that counts as never used"
+"$adb" shell am set-standby-bucket $pkg never || true
+echo "MEASURED standby bucket: $(bucket)"
 "$adb" shell cmd deviceidle whitelist +$pkg
+sleep 2
 echo "MEASURED standby bucket with the exemption from battery saving: $(bucket)"
