@@ -17,6 +17,14 @@ class HomeNetworkTest {
     private val home = arrayOf(InetAddress.getByAddress(byteArrayOf(192.toByte(), 168.toByte(), 1, 2)))
 
     @Test
+    fun `a server at home may have a public address`() = runBlocking {
+        val public = InetAddress.getByName("2001:db8::2")
+        val both = arrayOf(InetAddress.getByName("203.0.113.1"), public)
+        assertTrue(isAtHome("cloud.example", isNear = { it == public }) { both })
+        assertFalse(isAtHome("cloud.example") { both })
+    }
+
+    @Test
     fun `a lookup that hangs is asked again and then given up`() = runBlocking {
         val gate = CountDownLatch(1)
         try {
