@@ -6,7 +6,17 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 
 ## Unreleased
 
-Syncline has been written anew. After the update from 0.1.0:
+### Added
+
+- A self-test in the settings. It tries out syncing on your phone and with your storage, using throwaway files only.
+- Syncline checks itself: once a day it compares both sides after a sync, and it tells you when a schedule started late and why.
+
+## 0.5.0 - 2026-12-23
+
+Syncline has been written anew. This is a pre-release: it passes its tests on real servers and virtual phones, but has only
+been in use on a real phone for a short time. Keep a backup of anything important.
+
+After the update from 0.1.0:
 
 - Your storages are still there. Only if you had protected them with a password, connect them again.
 - **Set up your syncs again.** The old ones are not taken over. Your files stay where they are.
@@ -20,6 +30,7 @@ Syncline has been written anew. After the update from 0.1.0:
 - Connect WebDAV, SFTP, SMB and S3 with a form, and everything else that rclone reaches with a login. Those others are untested.
 - Set up a sync in three steps. Before the first run you always see what would happen.
 - Every problem comes with an explanation and a way out.
+- Files that a sync deletes or replaces go to a backup folder. While it is on, up to five deletions need no confirmation.
 - Conflicts: look at both versions side by side, open them in other apps, keep one or both.
 - History of all runs with every file, the exact rclone command and its log.
 - An error report as a file, with all names, servers and passwords replaced. The app itself never sends anything.
@@ -31,8 +42,6 @@ Syncline has been written anew. After the update from 0.1.0:
 - Filters are put together from sentences. The patterns of rclone are still there for those who want them.
 - Choosing a folder also shows the files in it.
 - A widget and a tile for the quick settings.
-- A self-test in the settings. It tries out syncing on your phone and with your storage, using throwaway files only.
-- Syncline checks itself: once a day it compares both sides after a sync, and it tells you when a schedule started late and why.
 
 ### Changed
 
@@ -40,13 +49,10 @@ Syncline has been written anew. After the update from 0.1.0:
 
 ### Fixed
 
-- A folder that was emptied on purpose no longer blocks a two-way sync for good: its deletions can be allowed.
-- Up to five deleted files are no reason to stop any more, as long as copies go to the backup folder.
-- The login to a Nextcloud shows at once that it is searching, and more taps no longer start it over.
-- Creating a folder shows at once that it is working.
-- A new sync whose preview would delete files can be started, instead of leading back to the first step.
-- Deleting a sync also takes away its notifications.
-- A saved error report is no longer empty if Android closed the app in the meantime.
+- An empty folder no longer deletes everything on the other side. Syncline stops and asks.
+- The preview shows what would happen. In 0.1.0 it stayed empty.
+- One-way syncs notice edits that keep the size of a file.
+- A new version of a file is no longer left out if Nextcloud reports an error although it moved the old one to the backup folder.
 
 ### Security
 

@@ -1,6 +1,6 @@
 # Plan: Syncline
 
-Stand: 23.12.2026 · veröffentlicht: 0.1.0
+Stand: 23.12.2026 · veröffentlicht: 0.5.0
 
 **Das Ziel:** Ordner auf dem Handy und in der Nextcloud bleiben gleich. Von allein, ohne Datenverlust, und man versteht jederzeit, was passiert ist.
 
@@ -22,7 +22,7 @@ Stand: 23.12.2026 · veröffentlicht: 0.1.0
 ✅ fertig und geprüft · 🔨 in Arbeit · 👉 als Nächstes · ⬜ offen.
 🟦 klein: eine einzelne Änderung · 🟦🟦 mittel: mehrere Änderungen mit Tests · 🟦🟦🟦 groß: ein ganzer Umbau. Größen sind geschätzt.
 
-> ⚠️ **Version 0.1.0 nicht mit echten Daten benutzen.** Sie hat gefährliche Fehler (Abschnitt 5) und wird nicht mehr repariert, sondern ersetzt.
+> ⚠️ **Version 0.1.0 nicht mehr benutzen.** Sie hat gefährliche Fehler (Abschnitt 5). 0.5.0 ersetzt sie.
 
 ## 2. Die Etappen im Einzelnen
 
@@ -96,7 +96,7 @@ Reines Kotlin ohne Android. Läuft und testet sich auf jedem Rechner.
 | 🔨 | Konflikte lösen | Beide Fassungen nebeneinander, jede mit einem Tipp zu öffnen, auch in einer anderen App. Du wählst eine oder behältst beide. Gebaut, das Lösen ist mit echtem rclone getestet. Es fehlt das Öffnen in anderen Apps auf einem Handy | 🟦🟦 |
 | ✅ | Fehlerbericht als Datei | Alles zur Fehlersuche in einer Datei, die du vor dem Teilen lesen kannst. Passwörter, Server, Benutzer, Ordner- und Dateinamen sind geschwärzt. Gleiche Namen bekommen denselben Platzhalter, damit man Abläufe nachvollziehen kann. Die App verschickt nie etwas von allein. Tests prüfen, dass nichts durchrutscht. Nur Wörter, die rclone selbst benutzt, bleiben stehen, alles andere wird ersetzt | 🟦🟦 |
 | 🔨 | Einstellungen und „Alle Details“ | Probelauf, Neuabgleich, Import und Export. Dazu offen einsehbar: genauer rclone-Befehl, vollständiges Protokoll, letzter gemeinsamer Stand, nächster Start und Grund für jedes Warten. Kopierbar, Zugangsdaten geschwärzt. Gebaut. Es fehlt der Versuch auf einem Handy, vor allem Export und Import | 🟦🟦 |
-| 🔨 | Umschalten | Neue App ersetzt die alte, alter Code und `safdav` sind gelöscht. Verbindungen bleiben erhalten, auch dafür gibt es Tests. Releases entstehen jetzt aus der neuen App. Es fehlt ein Update über die alte App auf einem Handy. Offen: ob der alte Code auch aus der Git-Historie verschwindet | 🟦🟦 |
+| 🔨 | Umschalten | Neue App ersetzt die alte, alter Code und `safdav` sind gelöscht. Verbindungen bleiben erhalten, auch dafür gibt es Tests. Releases entstehen jetzt aus der neuen App und landen von selbst bei F-Droid. Es fehlt ein Update über die alte App auf einem Handy. Der alte Code bleibt in der Git-Historie (entschieden am 23.12.2026) | 🟦🟦 |
 
 **Fertig, wenn:** Keine alte Datei ist übrig, du richtest ohne Anleitung einen Sync ein, jede Funktion des Motors ist in der Oberfläche erreichbar, und du findest sie schick.
 

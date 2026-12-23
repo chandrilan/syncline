@@ -65,7 +65,8 @@ Maintainers only:
    becomes the release notes: one or two sentences on what matters most, then the lists. Known problems and what users
    have to do after the update come first.
 4. Commit both as `chore: release <version>`, then push the tag `v<version>`.
-5. CI builds, signs and creates a draft release. Read it, install the APK once, then publish it. That updates F-Droid.
+5. CI builds, signs and publishes the release, then updates F-Droid. Nobody has to confirm it, so try the APK before the
+   tag: `release.yml` started by hand builds the same signed one and keeps it as an artifact.
 
 A published version is never replaced. If it is broken, release the next PATCH.
 
@@ -87,7 +88,7 @@ Then update both secrets. If you pick another alias, change `KEY_ALIAS` in `rele
 ## F-Droid repository
 
 `.github/workflows/fdroid.yml` builds a small F-Droid repository from the latest release and publishes it
-on GitHub Pages (`https://chandrilan.github.io/syncline/repo`). It runs whenever a release is published, or by hand.
+on GitHub Pages (`https://chandrilan.github.io/syncline/repo`). It runs after every release, or by hand.
 It only contains the arm64-v8a APK of the latest release plus the texts and images from `fastlane/`.
 The workflow also publishes the install page (template `fdroid/index.html`) and `qr.png`, which the README shows.
 The page repeats the pre-release warning; remove it there and in the README once it no longer applies.
