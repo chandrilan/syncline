@@ -56,8 +56,8 @@ await() {
 # What Android says about the jobs of the app: what they wait for, how much time they have left.
 why_waiting() {
   "$adb" shell dumpsys jobscheduler $pkg > "$work/jobs.log" || true
-  grep -nE "JOB |Required constraints|Satisfied constraints|Unsatisfied constraints|Standby bucket|Enqueue time|Run time|Ready:|Restricted|Num (failures|system stops)|[Qq]uota|remaining|Pending job reason|stopReason" \
-    "$work/jobs.log" | grep -vE "photos|gms" | head -120
+  echo "-- jobs, $(grep -c "$pkg" "$work/jobs.log") lines name the app"
+  grep -nE -A24 "(JOB|Job|job).*$pkg" "$work/jobs.log" | grep -vE "expirationTime|QuotaTracker" | cut -c1-200 | head -150
 }
 
 # Waits until the run has brought everything to the server. Only looks at the folders: a question to the app
@@ -119,16 +119,22 @@ same || fail "not equal after the first sync: $(cat "$work/check.log")"
 
 # Android ends apps whenever it needs their memory. No restart of the phone comes to help here.
 say "Android ends the app in the middle of a run"
-make_files killed 300
-"$adb" push "$work/killed/." $folder > /dev/null
-"$adb" shell input keyevent KEYCODE_HOME
-run=$(app --es cmd run --el id "$task")
-await "^$run Manual Running null [0-9]+ [1-9][0-9]+$" 180 2
-"$adb" shell run-as $pkg sh -c "'kill -9 \$(pidof librclone.so) \$(pidof $pkg)'" || true
-started=$(date +%s)
-await_files 900 "^$run Manual Succeeded"
-echo "MEASURED finished $(($(date +%s) - started)) s after the app was killed"
-same || fail "not equal after the app was killed: $(tail -20 "$work/check.log")"
+round=1
+while [ $round -le "${SCENARIO_KILLS:-1}" ]; do
+  make_files "killed$round" 300
+  "$adb" push "$work/killed$round/." $folder > /dev/null
+  "$adb" shell input keyevent KEYCODE_HOME
+  run=$(app --es cmd run --el id "$task")
+  await "^$run Manual Running null [0-9]+ [1-9][0-9]+$" 180 2
+  "$adb" shell run-as $pkg sh -c "'kill -9 \$(pidof librclone.so) \$(pidof $pkg)'" || true
+  started=$(date +%s)
+  sleep 3
+  if [ -n "${SCENARIO_SHORT:-}" ]; then why_waiting; fi
+  await_files 900 "^$run Manual Succeeded"
+  echo "MEASURED finished $(($(date +%s) - started)) s after the app was killed"
+  same || fail "not equal after the app was killed: $(tail -20 "$work/check.log")"
+  round=$((round + 1))
+done
 say "PASSED: a killed app went on by itself"
 if [ -n "${SCENARIO_SHORT:-}" ]; then exit 0; fi
 
@@ -191,8 +197,8 @@ stops=$("$adb" logcat -d | grep -c "WM-SystemJobService: onStopJob" || true)
 echo "MEASURED $((files * 2)) files finished in $(($(date +%s) - started)) s after the restart, rclone used up to $peak KB, Android stopped a job $stops times"
 await "Schedule Succeeded" 120
 count=$(cloud lsf -R --files-only "nextcloud:$remote" | wc -l)
-# 20 old, 300 from the step before, the new ones from each side, one deleted on each side.
-expected=$((318 + 2 * files))
+# 20 old, 300 for each time the app was killed, the new ones from each side, one deleted on each side.
+expected=$((18 + 300 * ${SCENARIO_KILLS:-1} + 2 * files))
 [ "$count" -eq "$expected" ] || fail "$count files instead of $expected"
 say "PASSED: a killed run was made up for after a restart"
 "$adb" shell 'find /sdcard/.syncline-backup -name old-2.bin' | grep -q old-2 || fail "deleted on the server, but no copy kept on the phone"
