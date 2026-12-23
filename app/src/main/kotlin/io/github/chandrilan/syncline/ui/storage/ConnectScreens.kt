@@ -25,8 +25,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -158,7 +161,9 @@ private fun Field(option: Provider.Option, values: Map<String, String>, set: (St
         help != null -> ({ Text(help) })
         else -> null
     }
-    val modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
+    // For password managers.
+    val login = if (option.isPassword) ContentType.Password else if (option.name == "user" || option.name == "username") ContentType.Username else null
+    val modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).then(if (login == null) Modifier else Modifier.semantics { contentType = login })
     val shape = MaterialTheme.shapes.small
     val placeholder: @Composable () -> Unit = { Text(option.default) }
     when {
