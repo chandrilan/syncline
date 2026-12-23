@@ -62,6 +62,32 @@ class NextcloudLoginTest {
     }
 
     @Test
+    fun `the login does not follow to another server`() = runBlocking {
+        val asked = AtomicInteger()
+        val other = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply { start() }
+        try {
+            other.createContext("/") { exchange ->
+                asked.incrementAndGet()
+                val body = """{"ocs":{"data":{"id":"someone else"}}}""".toByteArray()
+                exchange.sendResponseHeaders(200, body.size.toLong())
+                exchange.responseBody.write(body)
+                exchange.close()
+            }
+            answer("/index.php/login/v2") { """{"poll":{"token":"a","endpoint":"$url/poll"},"login":"$url/page"}""" }
+            answer("/poll") { """{"server":"$url","loginName":"me","appPassword":"secret"}""" }
+            server.createContext("/ocs/v2.php/cloud/user") { exchange ->
+                exchange.responseHeaders.add("Location", "http://127.0.0.1:${other.address.port}/ocs")
+                exchange.sendResponseHeaders(302, -1)
+                exchange.close()
+            }
+            assertEquals("me", login.await(login.start(url)).userId)
+            assertEquals(0, asked.get())
+        } finally {
+            other.stop(0)
+        }
+    }
+
+    @Test
     fun `accepts addresses the way people copy them`() {
         for (typed in listOf("cloud.example/nc", " https://cloud.example/nc/ ", "https://cloud.example/nc/index.php/apps/files?dir=/", "https://cloud.example/nc/login")) {
             assertEquals("https://cloud.example/nc", NextcloudLogin.normalize(typed))

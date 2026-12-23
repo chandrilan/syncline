@@ -51,8 +51,16 @@ class Logins(
                 current.value = Connecting.NoBrowser
                 return@launch
             }
-            val account = login.await(started)
-            val fresh = NextcloudLogin.storage("new", account)
+            val fresh = try {
+                NextcloudLogin.storage("new", login.await(started))
+            } catch (_: IOException) {
+                current.value = Connecting.NoNextcloud
+                return@launch
+            } catch (_: IllegalArgumentException) {
+                // Names that no Nextcloud has, such as one with a line break.
+                current.value = Connecting.NoNextcloud
+                return@launch
+            }
             store(fresh, replaces, title(StorageForm.host(fresh.options)))
         }
     }

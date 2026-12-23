@@ -35,7 +35,7 @@ public class NextcloudLogin(private val deviceName: String, private val pause: D
         val answer = request(normalize(address) + "/index.php/login/v2", body = "")
         if (answer.code != 200) throw IOException("HTTP ${answer.code}")
         val flow = decode<Flow>(answer.text)
-        // Whoever answers must not send the user or the token to another place.
+        // The server may use another name than the user typed, but nothing travels unencrypted.
         requireSafe(flow.login)
         requireSafe(flow.poll.endpoint)
         Started(flow.login, flow.poll.token, flow.poll.endpoint)
@@ -77,6 +77,8 @@ public class NextcloudLogin(private val deviceName: String, private val pause: D
         try {
             connection.connectTimeout = 15_000
             connection.readTimeout = 30_000
+            // The address was checked, the one that it points to was not. And a password only goes to its own server.
+            connection.instanceFollowRedirects = false
             connection.setRequestProperty("User-Agent", deviceName)
             headers.forEach(connection::setRequestProperty)
             if (body != null) {
