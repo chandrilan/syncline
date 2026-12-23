@@ -28,7 +28,7 @@ zusätzlich Namen für Vorleseprogramme, Größe der Tippflächen und Kontrast.
 |---|:-:|---|
 | Background_Service_Optimization, Power_Management | ☑ | Nur WorkManager und vom Nutzer gestartete Übertragungen. `scenario.sh` prüft Netz, WLAN, Laden, Zeitlimit und Tiefschlaf |
 | App_Startup_Time, Rendering_Performance | ◐ | Nicht gemessen, ein virtuelles Handy ohne Grafikkarte sagt dazu nichts |
-| StrictMode_Compliance, Non_SDK_Interfaces | ◐ | `StartTest` lässt StrictMode beim Start mitlaufen und sucht versteckte Schnittstellen. Es fehlt ein grüner Lauf |
+| StrictMode_Compliance, Non_SDK_Interfaces | ☑ | `StartTest` lässt StrictMode beim Start mitlaufen und sucht versteckte Schnittstellen. Auf Android 13, 17 und der Beta von 18 ohne Fund im eigenen Code ([Handylauf 51273662464](https://github.com/chandrilan/syncline/actions/runs/51273662464)) |
 | Stability_ANR | ☑ | `SafetyNetTest` stellt den einzigen bekannten Hänger nach. Berichte aus dem Play Store gibt es nicht |
 | Android_Platform_Compatibility, Target_SDK_Version, Compile_SDK_Version | ☑ | Ziel und Bau mit API 37, Tests nachts auf Android 13 bis 17 |
 | SDK_Maintenance | ☑ | Keine Dienste von Google, alle Versionen fest in `libs.versions.toml` |
@@ -40,7 +40,7 @@ zusätzlich Namen für Vorleseprogramme, Größe der Tippflächen und Kontrast.
 |---|:-:|---|
 | Minimize_Permissions, Sensitive_Permissions | ☑ | Jede Berechtigung im Manifest ist begründet. Zugriff auf alle Dateien braucht rclone |
 | Runtime_Permissions, Permission_Rationale | ☑ | Gefragt wird erst auf einen Tipp hin, mit Erklärung |
-| Graceful_Degradation | ◐ | Ohne Zugriff auf Dateien hält der Lauf an und erklärt es. Ohne Benachrichtigungen prüft es `scenario.sh`. Es fehlt ein grüner Lauf |
+| Graceful_Degradation | ☑ | Ohne Zugriff auf Dateien hält der Lauf an und erklärt es. Ohne Benachrichtigungen läuft alles weiter (`scenario.sh`, [Handylauf 51273662464](https://github.com/chandrilan/syncline/actions/runs/51273662464)) |
 | Sensitive_Data_Storage | ☑ | Zugangsdaten verschlüsselt im App-Speicher (`ConfigStoreTest`) |
 | Sensitive_Data_Logging | ☑ | Die App schreibt nichts ins Systemprotokoll. Protokolle der Läufe enthalten Dateinamen und bleiben im App-Speicher, der Fehlerbericht ist geschwärzt (`ReportTest`) |
 | Hardware_IDs | ☑ | Keine |
