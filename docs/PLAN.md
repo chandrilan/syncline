@@ -8,13 +8,13 @@ Stand: 23.12.2026 · veröffentlicht: 0.1.0
 
 ## 1. Wo stehen wir?
 
-**2 von 6 Etappen geschafft.** Als Nächstes: der neue Android-Teil. Die neue Oberfläche entsteht parallel.
+**3 von 6 Etappen geschafft.** Als Nächstes: die neue Oberfläche. Sie ist gebaut und wird auf dem Handy ausprobiert.
 
 | | Etappe | Was du danach hast | Version | Arbeit | Erledigt |
 |:-:|---|---|---|---|---|
 | ✅ | **1. Fundament** | Eigene, schlanke App, die sich installieren lässt | 0.1.0 | 🟦🟦🟦 | 4 von 4 |
 | ✅ | **2. Neuer Motor** | Bewiesen: Der Sync verliert nichts | intern | 🟦🟦🟦 | 6 von 6 |
-| 🔨 | **3. Neuer Android-Teil** | Läuft pünktlich im Hintergrund, übersteht Abbruch und Neustart | intern | 🟦🟦🟦 | 3 von 7 |
+| ✅ | **3. Neuer Android-Teil** | Läuft pünktlich im Hintergrund, übersteht Abbruch und Neustart | intern | 🟦🟦🟦 | 7 von 7 |
 | 🔨 | **4. Neue Oberfläche** | Eine richtig schicke, einfache App, in der alles bedienbar ist. Der alte Code ist weg | 0.5 | 🟦🟦🟦 | 5 von 11 |
 | ⬜ | **5. Probebetrieb** | 🏁 **Daily Driver** | 0.9 | 🟦🟦 + 2 Wochen | 0 von 4 |
 | ⬜ | **6. Feinschliff** | Fertige App, auch für andere | 1.0 | 🟦🟦 | 0 von 6 |
@@ -52,22 +52,24 @@ Reines Kotlin ohne Android. Läuft und testet sich auf jedem Rechner.
 
 **Nachweis (22.12.2026):** 140 Prüfungen und 8 Zufallsfälle grün bei jedem Push, 60 von 60 Zufallsfällen im Nachtlauf. Gegenprobe: Ein absichtlich eingebauter Fehler wird gefunden, und sein Startwert wiederholt ihn. Laufzeiten in Abschnitt 5.
 
-### 🔨 Etappe 3: Neuer Android-Teil
+### ✅ Etappe 3: Neuer Android-Teil
 
 | | Aufgabe | Was es bedeutet | Arbeit |
 |:-:|---|---|---|
 | ✅ | Neue Datenbank | Tasks, Zeitpläne, Verlauf. Alte Tasks werden nicht übernommen | 🟦🟦 |
 | ✅ | Neuer Sync-Ablauf | rclone läuft auf Android, lässt sich sauber stoppen und hält die Speichergrenzen aus (gemessen). Übersteht Abbruch, Neustart und das 6-Stunden-Limit. Ohne Netz wird nachgeholt | 🟦🟦🟦 |
-| 🔨 | Zeitpläne | Uhrzeit, Intervall, nur WLAN, nur beim Laden | 🟦🟦 |
+| ✅ | Zeitpläne | Uhrzeit, Intervall, nur WLAN, nur beim Laden | 🟦🟦 |
 | ✅ | Sync bei neuen Dateien | Fotos gehen kurz nach der Aufnahme hoch, nicht erst nachts | 🟦🟦 |
-| 🔨 | Sicherheitsnetz | Pflicht-Probelauf vor dem ersten Bisync, strenge Löschgrenze, Sicherungsordner für Gelöschtes und Überschriebenes | 🟦🟦 |
-| 🔨 | Neue Benachrichtigungen | Leise bei Erfolg, laut bei Problemen, mit funktionierendem „Wiederholen“ | 🟦 |
-| 🔨 | Virtuelle Handys im automatischen Test | Android 13 bis 17, dazu die Beta von 18. Zwei bei jedem Push, alle nachts | 🟦🟦 |
+| ✅ | Sicherheitsnetz | Pflicht-Probelauf vor dem ersten Bisync, strenge Löschgrenze, Sicherungsordner für Gelöschtes und Überschriebenes | 🟦🟦 |
+| ✅ | Neue Benachrichtigungen | Leise bei Erfolg, laut bei Problemen, mit funktionierendem „Wiederholen“ | 🟦 |
+| ✅ | Virtuelle Handys im automatischen Test | Android 13 bis 17, dazu die Beta von 18. Zwei bei jedem Push, alle nachts | 🟦🟦 |
 
-**Nachweis (22.12.2026)**
+**Nachweis (23.12.2026)**
 
-- Android 13 und 17, [CI-Lauf 51127709191](https://github.com/chandrilan/syncline/actions/runs/51127709191): Ein geplanter Lauf wird hart beendet, das Gerät neu gestartet, danach sind beide Seiten gleich. Ebenso nach Netzverlust, ohne Netz und bei „nur WLAN“, auf 17 auch nach dem Zeitlimit.
-- Android 13 bis 17, [Nachtlauf 51107821014](https://github.com/chandrilan/syncline/actions/runs/51107821014): derselbe Abbruch mit 10.000 Dateien bestanden. rclone brauchte höchstens rund 120 MB, Android stoppte den Auftrag bis zu zweimal.
+- Android 13 bis 17 und die Beta von 18, [Nachtlauf 51233252208](https://github.com/chandrilan/syncline/actions/runs/51233252208): Ein geplanter Lauf mit 10.000 Dateien wird hart beendet, das Handy neu gestartet, danach sind beide Seiten gleich. Ebenso nach Netzverlust, ohne Netz, bei „nur WLAN“ und „nur beim Laden“, ab Android 15 auch nach dem Zeitlimit und ab 17 über der Speichergrenze. rclone brauchte höchstens rund 120 MB.
+- Beendet Android nur die App, läuft es ohne Neustart von allein weiter: 24 von 24 Mal auf Android 14, 16, 17 und der Beta von 18, [Kurztest 51225675346](https://github.com/chandrilan/syncline/actions/runs/51225675346).
+- Uhrzeiten, neue Dateien, Pflicht-Probelauf, Löschgrenze, Benachrichtigungen und „Wiederholen“: Prüfungen auf jedem dieser Handys. Intervalle: Prüfung ohne Handy.
+- Noch auf keinem echten Handy gelaufen, das kommt in Etappe 5.
 
 **Fertig, wenn:** Ein geplanter Lauf wird im Emulator mitten drin beendet, das Gerät neu gestartet, und danach sind beide Seiten gleich.
 
@@ -204,7 +206,7 @@ Nextcloud 35.0.4 im Container, rclone 1.76.1. Alles hier hat einen automatischen
 |---|---|
 | Wird rclone hart beendet, kann Bisync den letzten gemeinsamen Stand verlieren, und die Probeläufe danach scheitern | Der Motor sichert den Stand vor jedem Lauf und kehrt nach einem Absturz selbst dorthin zurück |
 | Nach einem harten Ende blieb ein beidseitiger Sync bis zu 2 Minuten gesperrt, weil rclone noch laufen könnte | Behoben: Die App sieht nach, ob das alte rclone noch lebt. Wenn nicht, geht es sofort weiter |
-| Android merkt sich nur ab und zu, dass eine App benutzt wird. Geht das Handy am Tag der Installation einfach aus, gilt die App danach als nie benutzt, und nichts läuft, bis man sie öffnet (auf den Google-Images gefunden) | Beim normalen Neustart passiert das nicht. **Etappe 4:** um die Ausnahme von der Akku-Optimierung bitten, sie soll davor schützen (wird gerade gemessen) |
+| Android merkt sich nur ab und zu, dass eine App benutzt wird. Geht das Handy am Tag der Installation einfach aus, gilt die App danach als nie benutzt, und nichts läuft, bis man sie öffnet (auf den Google-Images gefunden) | Beim normalen Neustart passiert das nicht. **Etappe 4:** um die Ausnahme von der Akku-Optimierung bitten. Sie schützt davor (gemessen auf Android 17 und der Beta von 18) |
 | Beim Abbrechen schließt Java die Leitung zu rclone. rclone stirbt dann, bevor es aufräumt | Der Motor schickt nur das Stoppsignal. Android hat dafür eine eigene Fassung, geprüft auf virtuellen Handys |
 | Bisync lässt nach dem Stoppsignal laufende Übertragungen bis zu 30 Sekunden zu Ende laufen und räumt erst dann auf (im Android-Emulator gefunden) | Die App wartet 45 Sekunden statt 10, bevor sie hart beendet. Sonst wäre ein gestoppter Lauf mit großen Dateien 2 Minuten gesperrt |
 | Android verbietet Vordergrunddienste aus dem Hintergrund, ohne einen Fehler zu melden. WorkManager hält den Lauf dann trotzdem für geschützt und stoppt ihn nicht mehr, wenn WLAN oder Netz wegfallen (im Android-Emulator gefunden) | Die App fordert den Dienst nur an, wenn sie sichtbar ist oder von der Akku-Optimierung ausgenommen. Mit Dienst überwacht sie „nur WLAN“ und „nur beim Laden“ selbst. Ohne Dienst läuft ein Sync in Stücken von etwa 10 Minuten. **Etappe 4:** Beim Einrichten um die Akku-Ausnahme bitten, sonst wird eine einzelne Datei, die länger als 10 Minuten braucht, nie fertig |
@@ -220,7 +222,7 @@ Nextcloud 35.0.4 im Container, rclone 1.76.1. Alles hier hat einen automatischen
 | Ohne Netz versucht rclone es über vier Minuten weiter | Weniger Wiederholungen, Ende nach rund einer Minute. Der nächste Lauf holt alles nach |
 | Beim ersten beidseitigen Lauf wird bei gleichem Namen die ältere Fassung überschrieben | Sicherungsordner sind für beidseitige Syncs Pflicht |
 | Einseitige Läufe, die löschen dürfen, kennen keine Löschgrenze in Prozent | Vor jedem solchen Lauf plant ein Probelauf die Löschungen. Erlaubt ist danach höchstens die geplante Zahl |
-| Nach etwa zehn falschen Anmeldungen sperrt Nextcloud die Adresse für eine halbe Stunde, auch mit richtigem Passwort | Eigene Meldung. **Etappe 3:** nach abgelehnter Anmeldung nicht von allein wiederholen |
+| Nach etwa zehn falschen Anmeldungen sperrt Nextcloud die Adresse für eine halbe Stunde, auch mit richtigem Passwort | Eigene Meldung. Nach einer abgelehnten Anmeldung läuft für diesen Server nichts mehr von allein |
 
 **Laufzeit mit 10.000 kleinen Dateien** (Testrechner der CI, Nextcloud auf demselben Rechner; ein Handy im WLAN braucht länger)
 

@@ -1,6 +1,6 @@
 # Android-Schnittstellen: vollständig statt geraten
 
-Stand: 22.12.2026. Ergänzt `docs/PLAN.md`. Ziel: Für jede neue Android-Version lässt sich **belegen**, dass die App alle relevanten Änderungen und Schnittstellen berücksichtigt, nicht nur die, die uns zufällig auffallen.
+Stand: 23.12.2026. Ergänzt `docs/PLAN.md`. Ziel: Für jede neue Android-Version lässt sich **belegen**, dass die App alle relevanten Änderungen und Schnittstellen berücksichtigt, nicht nur die, die uns zufällig auffallen.
 
 ## 1. Prinzip
 
@@ -36,12 +36,12 @@ Status: ☐ offen, ◐ Test vorhanden, ☑ belegt.
 
 | Bereich | Quelle | Was gilt | Betrifft uns | Nachweis | Status |
 |---|---|---|---|---|---|
-| Foreground-Service-Typen | ✔ `developer.android.com/develop/background-work/services/fgs/service-types` | Typ pro Dienst und passende `FOREGROUND_SERVICE_*`-Berechtigung | Ja: der Dienst von WorkManager, Typ `dataSync` | `StartTest` und `scenario.sh` starten ihn auf Android 13 bis 17, Lint | ◐ |
+| Foreground-Service-Typen | ✔ `developer.android.com/develop/background-work/services/fgs/service-types` | Typ pro Dienst und passende `FOREGROUND_SERVICE_*`-Berechtigung | Ja: der Dienst von WorkManager, Typ `dataSync` | `StartTest` und `scenario.sh` starten ihn auf Android 13 bis 17 und der Beta von 18 ([Nachtlauf 51233252208](https://github.com/chandrilan/syncline/actions/runs/51233252208)), Lint | ☑ |
 | `dataSync`-Zeitlimit | ✔ `…/services/fgs/timeout` | 6 Stunden pro 24 Stunden, danach `Service.onTimeout()`, `stopSelf()` binnen Sekunden; neuer Start nur nach Nutzer-Interaktion | Ja: lange Syncs | `scenario.sh` setzt das Limit auf 20 Sekunden und verlangt die Meldung `FGS (dataSync) timed out`. Auf Android 17 belegt ([CI-Lauf 51127709191](https://github.com/chandrilan/syncline/actions/runs/51127709191)): Der Lauf wurde gestoppt und danach zu Ende geführt | ☑ |
 | Alternativen zu `dataSync` | ✔ `…/background-tasks/data-transfer-options` (in der Doku verlinkt) | Nutzerinitiierte Datenübertragung statt Foreground-Service | Ja: von Hand gestartete Läufe, ab Android 14 (`SyncJobService`). Geplante Läufe nicht, weil Android die Übertragung nur einer sichtbaren App erlaubt | `BackgroundTest.aRunStartedByHandWorks` prüft, dass dieser Weg benutzt wird. Ein Lauf über 6 Stunden ist nicht getestet | ◐ |
-| App-Speicherlimits (Android 17) | ✔ `…/versions/17/behavior-changes-all` | Limit nach Geräte-RAM. Darüber lagert Android erst aus und bremst, erst danach beendet es die App; `adb shell am memory-limiter` zum Testen | Ja: Das Limit gilt laut `source.android.com/docs/core/perf/memory-limiter` für die ganze App, rclone zählt also wohl mit. Im Hintergrund sind es bei 4 GB RAM 1024 MB | `scenario.sh` begrenzt die App und verlangt, dass sie das Limit wirklich überschreitet und der Lauf trotzdem fertig wird. Gemessen: rclone braucht mit 10.000 Dateien höchstens rund 120 MB | ◐ |
-| Weiche Speichergrenzen für Dienste ohne Oberfläche (Android 18) | ✔ `…/versions/18/blog-beta1` | Auch für `dataSync`; Empfehlung eigener Prozess `:bg` und `stopSelf()` | Ja | Emulator mit 18-Beta-Image | ☐ |
-| WorkManager, JobScheduler, Alarme | ○ `…/develop/background-work/background-tasks` | Constraints, Standby-Buckets, exakte Alarme | Ja: alles Geplante läuft über WorkManager, exakte Alarme gibt es nicht | `BackgroundTest` (Uhrzeit, neue Dateien, Uhr umgestellt), `scenario.sh` (Neustart, Netz, WLAN, Laden). Nach einem harten Neustart (`adb reboot`) fällt eine frisch installierte App auf den Google-Images in die Klasse `NEVER` und läuft nicht mehr von allein; `scenario.sh` misst das mit und ohne Akku-Ausnahme | ◐ |
+| App-Speicherlimits (Android 17) | ✔ `…/versions/17/behavior-changes-all` | Limit nach Geräte-RAM. Darüber lagert Android erst aus und bremst, erst danach beendet es die App; `adb shell am memory-limiter` zum Testen | Ja: Das Limit gilt laut `source.android.com/docs/core/perf/memory-limiter` für die ganze App, rclone zählt also wohl mit. Im Hintergrund sind es bei 4 GB RAM 1024 MB | `scenario.sh` begrenzt die App und verlangt, dass sie das Limit wirklich überschreitet und der Lauf trotzdem fertig wird. Gemessen: rclone braucht mit 10.000 Dateien höchstens rund 120 MB. Belegt auf Android 17 und der Beta von 18, die die App dabei wirklich beendet ([Nachtlauf 51233252208](https://github.com/chandrilan/syncline/actions/runs/51233252208)) | ☑ |
+| Weiche Speichergrenzen für Dienste ohne Oberfläche (Android 18) | ✔ `…/versions/18/blog-beta1` | Auch für `dataSync`; Empfehlung eigener Prozess `:bg` und `stopSelf()` | Ja | `scenario.sh` läuft auf der Beta 2 von 18 vollständig durch. Ob die weichen Grenzen dort schon gelten, ist nicht belegt | ◐ |
+| WorkManager, JobScheduler, Alarme | ○ `…/develop/background-work/background-tasks` | Constraints, Standby-Buckets, exakte Alarme | Ja: alles Geplante läuft über WorkManager, exakte Alarme gibt es nicht | `BackgroundTest` (Uhrzeit, neue Dateien, Uhr umgestellt), `scenario.sh` (Neustart, Netz, WLAN, Laden). Nach einem harten Neustart (`adb reboot`) fällt eine frisch installierte App auf den Google-Images in die Klasse `NEVER` und läuft nicht mehr von allein; mit der Akku-Ausnahme ist sie sofort in der Klasse `EXEMPTED` (gemessen auf 17 und der Beta von 18). Belegt auf Android 13 bis 17 und der Beta von 18 ([Nachtlauf 51233252208](https://github.com/chandrilan/syncline/actions/runs/51233252208)) | ☑ |
 
 ### Netzwerk und Sicherheit
 
@@ -83,8 +83,8 @@ adb shell am compat enable <CHANGE_ID_ODER_NAME> <paket>
 # Danach der Smoke-Test der Emulator-Ebene; Ergebnis in Abschnitt 4 eintragen
 ```
 
-Die genaue Schleife („alle gated Änderungen der nächsten Version aktivieren“) wird in Etappe 3 gebaut und gegen die Doku (`…/guide/app-compatibility/test-debug`) geprüft. Einschränkungen, wann Änderungen schaltbar sind, stehen dort.
+Die genaue Schleife („alle gated Änderungen der nächsten Version aktivieren“) ist noch nicht gebaut. Sie kommt in Etappe 6, zusammen mit Android 18, und wird gegen die Doku (`…/guide/app-compatibility/test-debug`) geprüft. Einschränkungen, wann Änderungen schaltbar sind, stehen dort.
 
-## 6. Bekannte offene Fragen (werden gemessen, nicht vermutet)
+## 6. Fragen, die gemessen und nicht vermutet werden
 
-1. Beendet Android die App mitten im Lauf, hält der JobScheduler den Auftrag manchmal weiter für aktiv und startet über 15 Minuten lang weder ihn noch andere Aufträge der App (Android 14, 16, 17 und Beta von 18, nicht jedes Mal). Dagegen weckt sich die App während eines Laufs selbst, mit einem ungenauen Alarm statt über WorkManager (`GuardReceiver`). Offen: der Nachweis auf allen Versionen, `scenario.sh` beendet die App dafür mittendrin.
+1. **Beantwortet.** Beendet Android die App mitten im Lauf, hält der JobScheduler den Auftrag manchmal weiter für aktiv und startet über 15 Minuten lang weder ihn noch andere Aufträge der App (Android 14, 16, 17 und Beta von 18, nicht jedes Mal). Dagegen weckt sich die App während eines Laufs selbst, mit einem ungenauen Alarm statt über WorkManager (`GuardReceiver`). Belegt: 24 von 24 Mal ging es weiter, spätestens nach 6 Minuten ([Kurztest 51225675346](https://github.com/chandrilan/syncline/actions/runs/51225675346)).
