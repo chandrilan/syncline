@@ -16,7 +16,7 @@ Stand: 24.12.2026 · veröffentlicht: 0.7.3
 | ✅ | **2. Neuer Motor** | Bewiesen: Der Sync verliert nichts | intern | 🟦🟦🟦 | 6 von 6 |
 | ✅ | **3. Neuer Android-Teil** | Läuft pünktlich im Hintergrund, übersteht Abbruch und Neustart | intern | 🟦🟦🟦 | 7 von 7 |
 | 🔨 | **4. Neue Oberfläche** | Eine richtig schicke, einfache App, in der alles bedienbar ist. Der alte Code ist weg | 0.5 | 🟦🟦🟦 | 10 von 11 |
-| 🔨 | **5. Probebetrieb** | 🏁 **Daily Driver** | 0.9 | 🟦🟦 + 2 Wochen | 0 von 4 |
+| 🔨 | **5. Probebetrieb** | 🏁 **Daily Driver** | 0.9 | 🟦🟦 + 2 Wochen | 1 von 4 |
 | 🔨 | **6. Feinschliff** | Fertige App, auch für andere | 1.0 | 🟦🟦 | 2 von 6 |
 
 ✅ fertig und geprüft · 🔨 in Arbeit · 👉 als Nächstes · ⬜ offen.
@@ -106,9 +106,9 @@ Du benutzt die App einfach. Prüfen und Protokollieren macht sie selbst.
 
 | | Aufgabe | Was es bedeutet | Wer | Arbeit |
 |:-:|---|---|---|---|
-| 🔨 | Selbsttest in der App | Ein Knopf testet auf deinem Handy mit einem Wegwerf-Ordner alles: Änderungszeiten, SD-Karte, Löschen, Konflikt, Abbruch, Hintergrundlauf. Am Ende steht ein Bericht. Gebaut. Er findet absichtlich eingebaute Fehler und besteht mit echter Nextcloud, SFTP, SMB und S3 ([CI-Lauf 51212428695](https://github.com/chandrilan/syncline/actions/runs/51212428695)). Auf virtuellen Handys mit Android 13 und 17 besteht er auch bei geschlossener App ([CI-Lauf 51226491694](https://github.com/chandrilan/syncline/actions/runs/51226491694)). Nur der Abbruch ließ sich auf Android 17 nicht prüfen, die Übertragung war zu schnell. Es fehlt dein Handy | Claude | 🟦🟦 |
+| ✅ | Selbsttest in der App | Ein Knopf testet auf deinem Handy mit einem Wegwerf-Ordner alles: Änderungszeiten, SD-Karte, Löschen, Konflikt, Abbruch, Hintergrundlauf. Am Ende steht ein Bericht. Gebaut. Er findet absichtlich eingebaute Fehler und besteht mit echter Nextcloud, SFTP, SMB und S3 ([CI-Lauf 51212428695](https://github.com/chandrilan/syncline/actions/runs/51212428695)). Auf virtuellen Handys mit Android 13 und 17 besteht er auch bei geschlossener App ([CI-Lauf 51226491694](https://github.com/chandrilan/syncline/actions/runs/51226491694)). Nur der Abbruch ließ sich auf Android 17 nicht prüfen, die Übertragung war zu schnell. Auf deinem Handy hast du ihn mit einer früheren Version gemacht, alles war grün (von dir gemeldet am 24.12.2026) | Claude | 🟦🟦 |
 | 🔨 | Selbstüberwachung | Die App vergleicht regelmäßig beide Seiten und meldet verpasste Läufe mit Grund, etwa die Akku-Optimierung. Verglichen werden einmal am Tag nach einem Lauf Namen, Größen und Änderungszeiten, nicht der Inhalt. Zu spät heißt: mehr als eine Stunde. Gebaut und auf dem Rechner getestet. Es fehlt der Versuch auf einem Handy | Claude | 🟦🟦 |
-| ⬜ | Zwei Wochen mit einer Kopie deiner Daten | Einmal auf den Selbsttest tippen, dann normal benutzen | **Du** | rund 5 Minuten |
+| ⬜ | Zwei Wochen mit einer Kopie deiner Daten | Der Selbsttest ist bestanden, jetzt normal benutzen | **Du** | rund 5 Minuten |
 | ⬜ | Gefundene Fehler beheben | Jeder bekommt einen automatischen Test | Claude | offen |
 
 **Fertig, wenn:** Zwei Wochen ohne Datenverlust und ohne unerklärten verpassten Lauf, laut Bericht der App. Dann ist Syncline dein Daily Driver.
