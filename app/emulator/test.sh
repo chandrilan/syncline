@@ -7,6 +7,7 @@ adb="$ANDROID_HOME/platform-tools/adb"
 out=build/outputs
 "$adb" install -r -t $out/apk/debug/app-debug.apk > /dev/null
 "$adb" install -r -t $out/apk/androidTest/debug/app-debug-androidTest.apk > /dev/null
+emulator/future.sh io.github.chandrilan.syncline.next
 result=$("$adb" shell am instrument -w io.github.chandrilan.syncline.next.test/androidx.test.runner.AndroidJUnitRunner)
 echo "$result"
 # am itself always succeeds.

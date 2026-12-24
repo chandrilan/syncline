@@ -112,6 +112,7 @@ make_files() {
 say "Install"
 "$adb" uninstall $pkg > /dev/null 2>&1 || true
 "$adb" install -t "$here/../build/outputs/apk/debug/app-debug.apk" > /dev/null
+"$here/future.sh" $pkg
 "$adb" shell appops set --uid $pkg MANAGE_EXTERNAL_STORAGE allow
 "$adb" shell pm grant $pkg android.permission.POST_NOTIFICATIONS
 "$adb" shell am start -W -n $pkg/io.github.chandrilan.syncline.MainActivity > /dev/null

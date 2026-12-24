@@ -33,3 +33,11 @@ jobs:
         ["android-33;default;x86_64", "android-34;default;x86_64", "android-35;default;x86_64",
         "android-36;default;x86_64", "android-37.2;default;x86_64", "android-37.2;google_apis_ps16k;x86_64",
         "android-38.0-beta2;google_apis_ps16k;x86_64"]
+
+  # What will change for the app once it is built for Android 18.
+  future:
+    name: Forced to Android 18
+    uses: ./.github/workflows/emulator.yml
+    with:
+      future: '38'
+      images: '["android-38.0-beta2;google_apis_ps16k;x86_64"]'
