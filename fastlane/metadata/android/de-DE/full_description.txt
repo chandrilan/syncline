@@ -1,17 +1,28 @@
-Syncline hält einen Ordner auf dem Handy und einen Ordner in der Cloud im Gleichstand: hochladen, herunterladen oder beidseitig abgleichen (rclone bisync, wie der Nextcloud-Desktop-Client). Änderungen auf einer Seite kommen auf der anderen an, Löschungen eingeschlossen, mit Sicherheitsprüfungen, die einen Lauf stoppen, bevor ein Ordner leergeräumt wird.
+Syncline hält einen Ordner auf dem Handy und einen Ordner in deiner Cloud gleich: hochladen, herunterladen oder beidseitig, wie der Nextcloud-Client am Computer. Das läuft von allein, und ein Blick zeigt, ob alles sicher ist.
 
-Der beidseitige Abgleich ist neu und wird noch erprobt. Sichere wichtige Daten zusätzlich.
+Das ist eine Vorabversion. Sichere wichtige Daten zusätzlich.
 
-Der Schwerpunkt liegt auf Nextcloud und WebDAV. Anderer Speicher, den rclone unterstützt, funktioniert ebenfalls, hat aber keine Priorität.
+<b>Sync</b>
+• Beidseitig: Änderungen kommen auf der anderen Seite an, auch Löschungen
+• Hochladen oder Herunterladen: Du entscheidest, ob Löschungen übernommen werden
+• Kurz nach jeder Änderung, regelmäßig, täglich oder von Hand, auf Wunsch nur im WLAN oder beim Laden
 
-<b>Abgleich</b>
-• Hochladen, Herunterladen oder Beidseitig (Bisync)
-• Konfliktregeln, Löschgrenze und ein Probelauf, der nichts verändert
-• Zeitpläne, Auslöser und Bedingungen wie nur WLAN oder nur beim Laden
-• Verständliche Fehlermeldungen statt roher rclone-Ausgabe
+<b>Sicherheit zuerst</b>
+• Eine Vorschau zeigt vor dem ersten Lauf, was passieren würde
+• Ein Lauf hält an, wenn ein Ordner plötzlich leer ist oder zu viele Dateien gelöscht würden
+• Gelöschtes und Überschriebenes wird 90 Tage aufgehoben
+• Haben beide Seiten eine Datei geändert, siehst du beide Fassungen nebeneinander und wählst
+• Zu jedem Problem gibt es eine Erklärung und einen Knopf mit der Lösung
+
+<b>Speicher</b>
+• Nextcloud mit Anmeldung im Browser, dein Passwort sieht Syncline nie
+• WebDAV, SFTP, SMB und S3 per Formular
+• Weitere Speicher, die rclone mit Zugangsdaten erreicht, ungetestet
 
 <b>Privat</b>
 • Kein Konto, keine Werbung, keine Analyse, keine Absturzberichte
 • Verbindet sich nur mit dem Speicher, den du einrichtest
 
-Syncline ist freie Software (AGPL-3.0, geerbte Teile GPL-3.0) und begann als Abspaltung von Round Sync. rclone ist eine Marke ihres Inhabers; Syncline ist kein offizielles rclone-Produkt.
+Syncline braucht Zugriff auf alle Dateien, weil deine Ordner überall auf dem Handy liegen können.
+
+Syncline ist freie Software (AGPL-3.0) und nutzt rclone. Es begann als Abspaltung von Round Sync und wurde neu geschrieben. rclone ist eine Marke ihres Inhabers; Syncline ist kein offizielles rclone-Produkt.

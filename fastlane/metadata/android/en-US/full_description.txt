@@ -1,17 +1,28 @@
-Syncline keeps a folder on your phone and a folder in the cloud in step. It is built around rclone bisync: changes on either side are carried over to the other, deletions included, with safety checks that stop a run before it can wipe a folder.
+Syncline keeps a folder on your phone and a folder in your cloud the same: upload, download or two-way, like the Nextcloud desktop client. It runs by itself, and one look tells you whether everything is safe.
 
-Two-way sync is new and still being proven. Keep a backup of important data.
-
-The focus is Nextcloud and WebDAV. Other storage that rclone supports works as well, but is not the priority.
+This is a pre-release. Keep a second copy of anything important.
 
 <b>Sync</b>
-• Upload, download or two-way sync (bisync)
-• Conflict rules, delete limit and a dry run that changes nothing
-• Schedules, triggers and conditions such as Wi-Fi only or charging only
-• Clear error messages instead of raw rclone output
+• Two-way: changes on either side reach the other, deletions included
+• Upload or download: you choose whether deletions are carried over
+• Shortly after a change, at an interval, daily or by hand, on Wi-Fi or while charging only
+
+<b>Safety first</b>
+• A preview shows what would happen before a sync runs for the first time
+• A run stops if a folder is suddenly empty or too many files would be deleted
+• Deleted and overwritten files are kept for 90 days
+• If both sides changed a file, you see both versions side by side and choose
+• Problems come with an explanation and a button that solves them
+
+<b>Storages</b>
+• Nextcloud with a login in the browser, Syncline never sees your password
+• WebDAV, SFTP, SMB and S3 with a form
+• More storages that rclone can reach with a login, untested
 
 <b>Private</b>
 • No account, no ads, no analytics, no crash reporting
-• Talks only to the storage you configure
+• Talks only to the storage you set up
 
-Syncline is free software (AGPL-3.0, inherited parts GPL-3.0). It began as a fork of Round Sync. rclone is a trademark of its owner; Syncline is not an official rclone product.
+Syncline needs access to all files, because the folders you choose can be anywhere on the phone.
+
+Syncline is free software (AGPL-3.0) and runs on rclone. It began as a fork of Round Sync and has been written anew. rclone is a trademark of its owner; Syncline is not an official rclone product.

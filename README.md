@@ -17,6 +17,12 @@ Scan the code with your phone to open the F-Droid repository, or use the [instal
 
 <img src="https://chandrilan.github.io/syncline/qr.png" alt="QR code of the F-Droid repository" width="200">
 
+## First steps
+
+The [quick guide](docs/GUIDE.md) ([Deutsch](docs/ANLEITUNG.md)) leads through the first sync and shows how to get a file back.
+
+<img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" alt="Start page: everything is safe" width="200"> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" alt="Preview: what would happen" width="200"> <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" alt="A folder that needs a decision" width="200">
+
 ## What it does
 
 - **Three modes:** upload (phone to server), download (server to phone) and **two-way** with rclone bisync, where changes on either side are carried over. You choose whether deletions are carried over too
