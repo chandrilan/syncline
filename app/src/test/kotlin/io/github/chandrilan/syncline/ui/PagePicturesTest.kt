@@ -85,6 +85,8 @@ class PagePicturesTest : Pictures() {
     @Test fun folderLarge() = folder("large-type", Examples.problem(Reason.FolderEmpty), Look(fontScale = 1.8f, language = "en"))
 
     @Test fun run() = picture("run") { RunScreen(done, Examples.documents.task, changes, {}, {}) }
+    @Test fun runLarge() = picture("run-large-type", Look(fontScale = 2f)) { RunScreen(done, Examples.documents.task, changes, {}, {}) }
+    @Test fun runTablet() = picture("run-tablet", Look(size = "w800dp-h1000dp")) { RunScreen(done, Examples.documents.task, changes, {}, {}) }
     @Test fun preview() = picture("preview") { PreviewScreen(done.copy(preview = true), Examples.documents.task, changes, "Los geht’s", true, {}, {}, {}) }
     @Test fun previewRefused() = picture("preview-refused") {
         PreviewScreen(
@@ -125,7 +127,9 @@ class PagePicturesTest : Pictures() {
     @Test fun wizardFolders() = wizard(0, draft.copy(remotePath = null))
     @Test fun wizardDirection() = wizard(1, draft)
     @Test fun wizardWhen() = wizard(2, draft)
-    @Test fun edit() = picture("edit", Look(size = "h1700dp")) { EditScreen(Examples.documents, TaskDraft.of(Examples.documents), names, Examples.safe.map { it.task }, {}, {}, {}, {}, {}, {}, {}) }
+    @Test fun edit() = edit("edit", Look(size = "h1700dp"))
+    @Test fun editLarge() = edit("edit-large-type", Look(size = "h1700dp", fontScale = 2f))
+    private fun edit(name: String, look: Look) = picture(name, look) { EditScreen(Examples.documents, TaskDraft.of(Examples.documents), names, Examples.safe.map { it.task }, {}, {}, {}, {}, {}, {}, {}) }
 
     @Test fun filters() = picture("filters") {
         Column(Modifier.padding(20.dp)) { Filters(TaskDraft.DEFAULT_FILTERS + "\n+ *.{jpg,JPG,mp4,MP4}\n- *", null) {} }
@@ -185,5 +189,7 @@ class PagePicturesTest : Pictures() {
         ReliabilityScreen(Reliability.of(events, NOW), Examples.safe.map { it.task }, false, {}, {}, {}, {})
     }
 
-    @Test fun main() = picture("main") { MainScreen(Tab.Folders, {}, {}) { io.github.chandrilan.syncline.ui.home.HomeScreen(Examples.safe, {}, {}, bottomSpace = it) } }
+    @Test fun main() = main("main", Look())
+    @Test fun mainLarge() = main("main-large-type", Look(fontScale = 2f))
+    private fun main(name: String, look: Look) = picture(name, look) { MainScreen(Tab.Folders, {}, {}) { io.github.chandrilan.syncline.ui.home.HomeScreen(Examples.safe, {}, {}, bottomSpace = it) } }
 }

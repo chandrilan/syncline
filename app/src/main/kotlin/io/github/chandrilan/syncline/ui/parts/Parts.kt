@@ -9,12 +9,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -46,13 +43,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.chandrilan.syncline.ui.theme.LocalRock
@@ -108,11 +110,36 @@ fun Group(modifier: Modifier = Modifier, title: String? = null, content: @Compos
     }
 }
 
+/** Whether two texts side by side would leave each other too little room. */
+@Composable
+fun isLargeType(): Boolean = LocalDensity.current.fontScale >= 1.5f
+
+/** Children of the same width side by side, or one below the other if a single word would not fit. */
+@Composable
+fun SideBySide(modifier: Modifier = Modifier, content: @Composable () -> Unit) = Layout(content, modifier) { children, limits ->
+    val share = limits.maxWidth / children.size.coerceAtLeast(1)
+    val beside = children.all { it.minIntrinsicWidth(Constraints.Infinity) <= share }
+    val width = if (beside) share else limits.maxWidth
+    val height = if (beside) children.maxOfOrNull { it.minIntrinsicHeight(width) } ?: 0 else 0
+    val placed = children.map { it.measure(Constraints(minWidth = width, maxWidth = width, minHeight = height)) }
+    layout(limits.maxWidth, if (beside) placed.maxOfOrNull { it.height } ?: 0 else placed.sumOf { it.height }) {
+        placed.fold(0) { at, child ->
+            if (beside) child.placeRelative(at, 0) else child.placeRelative(0, at)
+            at + if (beside) child.width else child.height
+        }
+    }
+}
+
 /** One fact: what it is and its value. */
 @Composable
 fun Fact(name: String, value: String, line: Boolean = true) {
     if (line) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }.heightIn(min = 46.dp).padding(vertical = 10.dp), Arrangement.spacedBy(16.dp)) {
+    val merged = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }.heightIn(min = 46.dp).padding(vertical = 10.dp)
+    if (isLargeType()) return Column(merged) {
+        Text(name, style = MaterialTheme.typography.titleSmall)
+        Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+    }
+    Row(merged, Arrangement.spacedBy(16.dp)) {
         Text(name, Modifier.weight(.8f), style = MaterialTheme.typography.titleSmall.copy(hyphens = Hyphens.Auto))
         Text(value, Modifier.weight(1.2f), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End)
     }
@@ -123,11 +150,12 @@ fun Fact(name: String, value: String, line: Boolean = true) {
  *
  * @param turn the user has to do something here
  * @param selected not null makes it one of several choices
+ * @param hyphens of the title. Names of files and folders must not get any
  */
 @Composable
 fun Item(
     icon: ImageVector, title: String, text: String?, modifier: Modifier = Modifier, turn: Boolean = false, selected: Boolean? = null,
-    enabled: Boolean = true, trailing: ImageVector? = null, trailingLabel: String? = null, onClick: (() -> Unit)? = null,
+    enabled: Boolean = true, trailing: ImageVector? = null, trailingLabel: String? = null, hyphens: Hyphens = Hyphens.Unspecified, onClick: (() -> Unit)? = null,
 ) {
     val rock = LocalRock.current
     val scheme = MaterialTheme.colorScheme
@@ -150,7 +178,7 @@ fun Item(
                 Modifier.size(44.dp).background(if (turn) rock.turn else scheme.secondaryContainer, RoundedCornerShape(16.dp)), Alignment.Center,
             ) { Icon(icon, null, tint = if (turn) rock.onTurn else scheme.onSecondaryContainer) }
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall)
+                Text(title, style = MaterialTheme.typography.titleSmall.copy(hyphens = hyphens))
                 if (text != null) Text(text, color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
             if (trailing != null) Icon(trailing, trailingLabel)
@@ -172,18 +200,18 @@ fun SwitchRow(title: String, text: String?, checked: Boolean, enabled: Boolean =
     }
 }
 
-/** A few short choices side by side. */
+/** A few short choices side by side, or one below the other if the type is large. */
 @Composable
 fun Segments(choices: List<String>, selected: Int, modifier: Modifier = Modifier, onSelect: (Int) -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    Row(
-        modifier.fillMaxWidth().padding(vertical = 6.dp).height(IntrinsicSize.Min).background(scheme.surfaceContainerHighest, RoundedCornerShape(24.dp))
+    SideBySide(
+        modifier.fillMaxWidth().padding(vertical = 6.dp).background(scheme.surfaceContainerHighest, RoundedCornerShape(24.dp))
             .padding(4.dp).selectableGroup(),
     ) {
         choices.forEachIndexed { i, text ->
             val on = i == selected
             Box(
-                Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp).clip(RoundedCornerShape(20.dp)).background(if (on) scheme.primary else Color.Transparent)
+                Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(20.dp)).background(if (on) scheme.primary else Color.Transparent)
                     .selectable(on, role = Role.RadioButton) { onSelect(i) }.padding(horizontal = 2.dp, vertical = 6.dp),
                 Alignment.Center,
             ) {
@@ -204,7 +232,10 @@ fun Expandable(title: String, modifier: Modifier = Modifier, startOpen: Boolean 
     Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLowest) {
         Column {
             Row(
-                Modifier.fillMaxWidth().toggleable(open, role = Role.Button) { open = it }.heightIn(min = 64.dp).padding(horizontal = 18.dp),
+                Modifier.fillMaxWidth().clickable(role = Role.Button) { open = !open }.semantics {
+                    // A screen reader says "collapsed" instead of "off".
+                    if (open) collapse { open = false; true } else expand { open = true; true }
+                }.heightIn(min = 64.dp).padding(horizontal = 18.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)

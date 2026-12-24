@@ -15,5 +15,8 @@ class HomePicturesTest : Pictures() {
     @Test fun conflict() = home("conflict", listOf(Examples.camera, Examples.conflict, Examples.notes, Examples.music))
     @Test fun many() = home("many", Examples.many)
     @Test fun empty() = home("empty", emptyList())
+    @Test fun runningLargeType() = home("running-large-type", listOf(Examples.running, Examples.documents), Look(fontScale = 2f))
+    /** The head scrolls along, so that something is left for the folders. */
+    @Test fun landscape() = home("landscape", Examples.safe, Look(size = "w700dp-h360dp-land"))
     @Test fun largeType() = home("large-type", Examples.safe, Look(fontScale = 1.8f, language = "en"))
 }

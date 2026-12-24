@@ -10,6 +10,13 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 
 - When you connect a Nextcloud, Syncline no longer looks into your home network first. The error report says how long each step took.
 - The connect page no longer talks about the home network. Android still asks for permission if the address is there.
+- With a phone on its side, the headline of the start page scrolls along and leaves room for the folders.
+
+### Fixed
+
+- With very large type, the tabs, the time left and the choices of a sync were cut off or broken in the middle of a word.
+- On a tablet, the lists of files were not in line with the rest of the page.
+- Screen readers said "on" or "off" for parts of a page that open and close, and repeated the headline of the start page every minute.
 
 ## 0.7.2 - 2026-12-23
 

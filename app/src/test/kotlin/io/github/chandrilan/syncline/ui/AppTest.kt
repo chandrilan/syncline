@@ -1,10 +1,15 @@
 package io.github.chandrilan.syncline.ui
 
 import android.app.NotificationManager
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -16,6 +21,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
 import androidx.test.core.app.ActivityScenario
@@ -178,6 +184,24 @@ class AppTest {
         click("On the phone")
         // Robolectric has no storage to look into.
         wait("There are no more folders here.")
+    }
+
+    @Test
+    fun `a screen reader hears whether something is open, and of the start page only the headline`() {
+        addTask()
+        wait("Notes")
+        val speaksUp = SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)
+        compose.onNode(speaksUp).assertTextEquals("Not everything is copied yet")
+        click("Notes")
+        wait("Sync now")
+        find("Advanced")
+        val advanced = compose.onNodeWithText("Advanced")
+        advanced.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ToggleableState))
+        advanced.performSemanticsAction(SemanticsActions.Expand)
+        find("Delete limit")
+        find("Advanced")
+        advanced.performSemanticsAction(SemanticsActions.Collapse)
+        compose.waitUntil { compose.onAllNodesWithText("Delete limit").fetchSemanticsNodes().isEmpty() }
     }
 
     @Test

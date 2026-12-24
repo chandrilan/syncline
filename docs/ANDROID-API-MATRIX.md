@@ -101,7 +101,7 @@ Aus den Seiten `summary`, `behavior-changes-all` und `behavior-changes-NN`, abge
 
 ### Noch aufzunehmen (Seite je Bereich lesen, dann Zeile ergänzen)
 
-Barrierefreiheit (zusammen mit dem Design-Durchgang in Etappe 6). Namen, Tippflächen und Kontrast prüfen die Bildertests schon, siehe [quality-ids.md](quality-ids.md).
+Barrierefreiheit: die Seite dazu lesen. Namen, Tippflächen, Kontrast und doppelte Schriftgröße prüfen die Bildertests schon, siehe [quality-ids.md](quality-ids.md). Es fehlt der Versuch mit TalkBack auf einem Handy.
 
 ### Berechtigungen
 

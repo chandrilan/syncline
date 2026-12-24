@@ -78,6 +78,7 @@ import io.github.chandrilan.syncline.ui.parts.Traffic
 import io.github.chandrilan.syncline.ui.parts.filesText
 import io.github.chandrilan.syncline.ui.parts.ago
 import io.github.chandrilan.syncline.ui.parts.headlineTitle
+import io.github.chandrilan.syncline.ui.parts.isLargeType
 import io.github.chandrilan.syncline.ui.parts.statusIcon
 import io.github.chandrilan.syncline.ui.parts.statusText
 import io.github.chandrilan.syncline.ui.parts.targets
@@ -102,30 +103,44 @@ fun HomeScreen(
     val rock = LocalRock.current
     // Whoever needs the user comes first, so nobody has to scroll for it.
     val sorted = remember(folders) { folders.sortedByDescending { it.status.isYourTurn } }
-    Column(modifier.fillMaxSize().background(rock.sky)) {
-        Head(folders, onSettings)
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            // Large type needs more room.
-            val least = 92.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
-            val count = sorted.size.coerceAtLeast(if (sorted.isEmpty()) RESTING_LAYERS else 1)
-            val layer = ((maxHeight - TOP - bottomSpace) / count).coerceAtLeast(least)
-            // Whoever is at work gets room to show it.
-            val extra = 58.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
-            val heights = List(count) { i -> animateDpAsState(if (sorted.getOrNull(i)?.status is FolderStatus.Running) maxOf(layer, least + extra) else layer).value }
-            val total = maxOf(maxHeight, heights.fold(TOP + bottomSpace) { sum, height -> sum + height })
-            val touches = remember(sorted.map { it.task.id }) { sorted.map { MutableInteractionSource() } }
-            Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).height(total).layers(sorted, heights, touches).padding(top = TOP),
-            ) {
-                sorted.forEachIndexed { i, folder ->
-                    LayerText(folder, touches[i], layerModifier(folder).height(heights[i]), { onOpen(folder) }) { onAction(folder, it) }
-                }
+    // Large type needs more room.
+    val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+    val least = 92.dp * scale
+
+    /** @param fills whether the layers share the room, otherwise each is as low as it can be */
+    @Composable
+    fun Layers(room: Dp, fills: Boolean, scroll: Modifier) {
+        val count = sorted.size.coerceAtLeast(if (sorted.isEmpty()) RESTING_LAYERS else 1)
+        val layer = if (fills) ((room - TOP - bottomSpace) / count).coerceAtLeast(least) else least
+        // Whoever is at work gets room to show it.
+        val extra = (if (isLargeType()) 82.dp else 58.dp) * scale
+        val heights = List(count) { i -> animateDpAsState(if (sorted.getOrNull(i)?.status is FolderStatus.Running) maxOf(layer, least + extra) else layer).value }
+        val total = maxOf(room, heights.fold(TOP + bottomSpace) { sum, height -> sum + height })
+        val touches = remember(sorted.map { it.task.id }) { sorted.map { MutableInteractionSource() } }
+        Column(
+            scroll.fillMaxWidth().height(total).layers(sorted, heights, touches).padding(top = TOP),
+        ) {
+            sorted.forEachIndexed { i, folder ->
+                LayerText(folder, touches[i], layerModifier(folder).height(heights[i]), { onOpen(folder) }) { onAction(folder, it) }
             }
+        }
+    }
+    BoxWithConstraints(modifier.fillMaxSize().background(rock.sky)) {
+        if (maxHeight < LOW * scale) {
+            // A phone on its side or very large type: the head would leave nothing for the folders, so it scrolls along.
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                Head(folders, onSettings)
+                Layers(this@BoxWithConstraints.maxHeight, fills = false, Modifier)
+            }
+        } else Column {
+            Head(folders, onSettings)
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) { Layers(maxHeight, fills = true, Modifier.verticalScroll(rememberScrollState())) }
         }
     }
 }
 
 private val TOP = 34.dp
+private val LOW = 480.dp
 private const val RESTING_LAYERS = 4
 
 @Composable
@@ -141,8 +156,9 @@ private fun Head(folders: List<Folder>, onSettings: () -> Unit) {
                 IconButton(onSettings, Modifier.size(48.dp)) { Icon(Icons.Settings, stringResource(R.string.settings)) }
             }
             val headline = Statuses.headline(folders.map { it.status })
-            Column(Modifier.padding(end = 10.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite; heading() }) {
-                Text(headlineTitle(LocalResources.current, headline, folders), style = MaterialTheme.typography.displaySmall)
+            Column(Modifier.padding(end = 10.dp)) {
+                // Not the text below: it says how long ago, and a screen reader would speak up every minute.
+                Text(headlineTitle(LocalResources.current, headline, folders), Modifier.semantics { liveRegion = LiveRegionMode.Polite; heading() }, style = MaterialTheme.typography.displaySmall)
                 Text(text(headline, folders), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyLarge)
             }
         }
@@ -190,10 +206,14 @@ private fun LayerText(folder: Folder, touch: MutableInteractionSource, modifier:
         if (status is FolderStatus.Running) {
             Traffic(targets(folder.task.direction, status.live), color)
             val file = status.live?.current?.substringAfterLast('/')
-            Row {
+            val left = timeLeft(status.live)
+            if (isLargeType()) {
+                if (status.run.totalTransfers > 0) Text(filesText(status.run), color = color, maxLines = 1, style = MaterialTheme.typography.bodySmall)
+                if (left != null) Text(left, color = color, maxLines = 1, style = MaterialTheme.typography.bodySmall)
+            } else Row {
                 if (status.run.totalTransfers > 0) Text(filesText(status.run) + if (file == null) "" else " · ", color = color, maxLines = 1, style = MaterialTheme.typography.bodySmall)
                 Text(file.orEmpty(), Modifier.weight(1f), color = color, maxLines = 1, overflow = TextOverflow.MiddleEllipsis, style = MaterialTheme.typography.bodySmall)
-                timeLeft(status.live)?.let { Text(it, Modifier.padding(start = 14.dp), color = color, maxLines = 1, style = MaterialTheme.typography.bodySmall) }
+                left?.let { Text(it, Modifier.padding(start = 14.dp), color = color, maxLines = 1, style = MaterialTheme.typography.bodySmall) }
             }
         }
         LayerMenu(folder, menu, { menu = false }, onAction)

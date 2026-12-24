@@ -37,7 +37,9 @@ import io.github.chandrilan.syncline.ui.parts.MainButton
 import io.github.chandrilan.syncline.ui.parts.Note
 import io.github.chandrilan.syncline.ui.parts.OtherButton
 import io.github.chandrilan.syncline.ui.parts.Page
+import io.github.chandrilan.syncline.ui.parts.SideBySide
 import io.github.chandrilan.syncline.ui.parts.explain
+import io.github.chandrilan.syncline.ui.parts.inPage
 import io.github.chandrilan.syncline.ui.parts.kindName
 import io.github.chandrilan.syncline.ui.parts.moment
 import io.github.chandrilan.syncline.ui.parts.part
@@ -121,9 +123,9 @@ fun PreviewScreen(
 /** How many files were touched, large enough to see a wrong one at once. */
 @Composable
 private fun Numbers(run: RunEntity) = Group {
-    Row(Modifier.fillMaxWidth()) {
+    SideBySide(Modifier.fillMaxWidth()) {
         for ((count, name) in listOf(run.created to R.string.new_, run.updated to R.string.changed_, run.deleted to R.string.deleted_)) {
-            Column(Modifier.weight(1f).semantics(mergeDescendants = true) { }) {
+            Column(Modifier.semantics(mergeDescendants = true) { }) {
                 Text("%,d".format(count), style = MaterialTheme.typography.headlineMedium)
                 Text(stringResource(name), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
@@ -140,7 +142,7 @@ private fun LazyListScope.files(changes: List<ChangeEntity>) {
     items(minOf(sorted.size, MOST_FILES), key = { sorted[it].run { "$side $kind $path" } }) { i ->
         val change = sorted[i]
         Row(
-            Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }.padding(horizontal = 24.dp, vertical = 9.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
+            Modifier.inPage().semantics(mergeDescendants = true) { }.padding(horizontal = 4.dp, vertical = 9.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
         ) {
             Icon(kindIcon(change.kind), null)
             Column {

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -81,15 +82,14 @@ fun Page(
     }
 }
 
+/** The margins of everything on a page. For a list with many short rows, where [part] would leave too much room. */
+@Composable
+fun Modifier.inPage(): Modifier = fillMaxWidth().wrapContentWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+    .padding(horizontal = 20.dp).widthIn(max = ContentWidth).fillMaxWidth()
+
 /** An item of a [Page] or another list, with the usual margins. */
 fun LazyListScope.part(key: Any? = null, content: @Composable ColumnScope.() -> Unit) = item(key) {
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Column(
-            Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).padding(horizontal = 20.dp).padding(top = 12.dp)
-                .widthIn(max = ContentWidth).fillMaxWidth(),
-            Arrangement.spacedBy(8.dp), content = content,
-        )
-    }
+    Column(Modifier.inPage().padding(top = 12.dp), Arrangement.spacedBy(8.dp), content = content)
 }
 
 /** A page without a colored head, for forms and the tabs. */

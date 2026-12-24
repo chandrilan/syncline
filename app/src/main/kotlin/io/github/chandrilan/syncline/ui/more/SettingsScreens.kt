@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.dp
 import io.github.chandrilan.syncline.R
 import io.github.chandrilan.syncline.state.Settings
@@ -89,7 +90,7 @@ fun SettingsScreen(
                 Permission.Battery -> R.string.permission_battery_missing
             }
             Item(
-                icon(permission), name(permission), stringResource(if (on) R.string.allowed else missing), turn = !on, trailing = if (on) Icons.Check else null,
+                icon(permission), name(permission), stringResource(if (on) R.string.allowed else missing), turn = !on, trailing = if (on) Icons.Check else null, hyphens = Hyphens.Auto,
             ) { onPermission(permission) }
         }
         Heading(stringResource(R.string.trust))
@@ -120,7 +121,7 @@ fun WelcomeScreen(granted: Set<Permission>, onPermission: (Permission) -> Unit, 
                 Permission.Battery -> R.string.permission_battery_why
             }
             Item(
-                icon(permission), name(permission), stringResource(why), turn = !on, trailing = if (on) Icons.Check else null, trailingLabel = stringResource(R.string.allowed),
+                icon(permission), name(permission), stringResource(why), turn = !on, trailing = if (on) Icons.Check else null, trailingLabel = stringResource(R.string.allowed), hyphens = Hyphens.Auto,
                 onClick = if (on) null else ({ onPermission(permission) }),
             )
         }

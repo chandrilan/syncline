@@ -1,6 +1,6 @@
 # Plan: Syncline
 
-Stand: 23.12.2026 · veröffentlicht: 0.7.2
+Stand: 24.12.2026 · veröffentlicht: 0.7.2
 
 **Das Ziel:** Ordner auf dem Handy und in der Nextcloud bleiben gleich. Von allein, ohne Datenverlust, und man versteht jederzeit, was passiert ist.
 
@@ -117,7 +117,7 @@ Du benutzt die App einfach. Prüfen und Protokollieren macht sie selbst.
 
 | | Aufgabe | Arbeit |
 |:-:|---|---|
-| ⬜ | Design-Durchgang: Bewegung, Tablet, Vorlesefunktion, große Schrift | 🟦🟦 |
+| 🔨 | Design-Durchgang: Bewegung, Tablet, Vorlesefunktion, große Schrift. Alle Seiten sind mit doppelter Schriftgröße, auf Tablet-Breite und die Startseite im Querformat durchgesehen. Was abgeschnitten, verrutscht oder falsch vorgelesen war, ist behoben und mit Bildern und einem Test abgesichert (24.12.2026). Es fehlt ein Blick auf Bewegung und TalkBack auf deinem Handy | 🟦🟦 |
 | 🔨 | `docs/ANDROID-API-MATRIX.md` vollständig, Android 18 berücksichtigt. Alles, was sich mit der Doku und auf dem Rechner klären lässt, ist geklärt. Es fehlen Versuche auf dem virtuellen und deinem Handy, und Android 18 ist noch nicht fertig | 🟦🟦 |
 | ✅ | Sicherheitsdurchsicht. Der ganze neue Code ist durchgesehen, jede gefundene Lücke mit Test behoben. Die Tests mit echten Servern und auf virtuellen Handys mit Android 13 und 17 sind grün ([CI-Lauf 51273517738](https://github.com/chandrilan/syncline/actions/runs/51273517738)). Verliert Android den Schlüssel für die Zugangsdaten, startet die App trotzdem, behält alle Syncs und bittet um eine neue Anmeldung (`ConfigStoreTest`). Ein entfernter Speicher gibt sein App-Passwort an die Nextcloud zurück (`RefusalTest`) | 🟦 |
 | ⬜ | Tempo und Akku mit deiner echten Ordnergröße messen und verbessern | 🟦🟦 |

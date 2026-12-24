@@ -31,8 +31,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -59,7 +61,7 @@ fun MainScreen(tab: Tab, onTab: (Tab) -> Unit, onNew: () -> Unit, content: @Comp
             }
             val name = stringResource(R.string.new_sync)
             Surface(
-                onNew, Modifier.size(66.dp).semantics { contentDescription = name }, shape = RoundedCornerShape(24.dp), color = scheme.primary, contentColor = scheme.onPrimary,
+                onNew, Modifier.size(66.dp).semantics { contentDescription = name; role = Role.Button }, shape = RoundedCornerShape(24.dp), color = scheme.primary, contentColor = scheme.onPrimary,
                 shadowElevation = 6.dp,
             ) { Box(contentAlignment = Alignment.Center) { Icon(Icons.Plus, null, Modifier.size(28.dp)) } }
         }
@@ -80,6 +82,9 @@ private fun Entry(tab: Tab, current: Tab, icon: ImageVector, name: String, onTab
         Arrangement.Center, Alignment.CenterHorizontally,
     ) {
         Icon(icon, null, Modifier.height(22.dp), tint = color)
-        Text(name, color = color, maxLines = 1, style = MaterialTheme.typography.labelMedium)
+        val style = MaterialTheme.typography.labelMedium
+        // There is no room for very large type, and a word that is cut off helps nobody.
+        val shrink = minOf(1f, 1.2f / LocalDensity.current.fontScale)
+        Text(name, color = color, maxLines = 1, style = style.copy(fontSize = style.fontSize * shrink, lineHeight = style.lineHeight * shrink))
     }
 }

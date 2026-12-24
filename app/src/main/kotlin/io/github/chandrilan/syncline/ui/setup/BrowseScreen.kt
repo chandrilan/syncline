@@ -42,6 +42,7 @@ import io.github.chandrilan.syncline.ui.parts.Note
 import io.github.chandrilan.syncline.ui.parts.OtherButton
 import io.github.chandrilan.syncline.ui.parts.PlainPage
 import io.github.chandrilan.syncline.ui.parts.explain
+import io.github.chandrilan.syncline.ui.parts.inPage
 import io.github.chandrilan.syncline.ui.parts.part
 import io.github.chandrilan.syncline.ui.parts.reasonTitle
 import io.github.chandrilan.syncline.ui.parts.size
@@ -135,7 +136,7 @@ private const val MOST_FILES = 200
 private fun FileRow(name: String, bytes: Long) {
     val color = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
-        Modifier.fillMaxWidth().semantics(mergeDescendants = true) { }.padding(horizontal = 24.dp, vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
+        Modifier.inPage().semantics(mergeDescendants = true) { }.padding(horizontal = 4.dp, vertical = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
     ) {
         Icon(Icons.Document, null, tint = color)
         Text(name, Modifier.weight(1f), color = color, style = MaterialTheme.typography.bodyMedium)
