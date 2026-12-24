@@ -112,19 +112,17 @@ Aus den Seiten `summary`, `behavior-changes-all` und `behavior-changes-NN`, abge
 | Vordergrunddienst (`dataSync`), vom Nutzer gestartete Übertragung | Android beendet lange Läufe sonst nach etwa zehn Minuten | Von Android immer gewährt |
 | Start nach dem Einschalten | Zeitpläne nach einem Neustart | Von Android immer gewährt |
 
-## 5. Befehle für den Compat-Lauf (Vorlage)
+## 5. Der Compat-Lauf
+
+Android kann einer App Änderungen aufzwingen, die sonst erst mit einem höheren targetSdk gelten. `app/emulator/future.sh` tut das nach jeder Installation für alle Änderungen der nächsten Version, danach laufen die Handytests und `scenario.sh`. Ließ sich nichts erzwingen, schlägt der Lauf fehl, denn dann bewiese er nichts. Er gehört zum Nachtlauf, von Hand startet man ihn über „Emulator tests“ mit `future: 38`.
 
 ```sh
-# Alle gated Änderungen auflisten (Change-ID, Name, Zustand) – Quelle der Wahrheit auf dem Emulator
-adb shell dumpsys platform_compat > docs/compat-ids-37.txt
-
-# Einzelne Änderung für unsere App erzwingen (ohne targetSdk zu ändern)
-adb shell am compat enable <CHANGE_ID_ODER_NAME> <paket>
-
-# Danach der Smoke-Test der Emulator-Ebene; Ergebnis in Abschnitt 4 eintragen
+# Alle Änderungen für targetSdk 38 erzwingen, und nachsehen, welche das sind
+adb shell am compat enable-all 38 <paket>
+adb shell dumpsys platform_compat
 ```
 
-Die genaue Schleife („alle gated Änderungen der nächsten Version aktivieren“) ist noch nicht gebaut. Sie kommt in Etappe 6, zusammen mit Android 18, und wird gegen die Doku (`…/guide/app-compatibility/test-debug`) geprüft. Einschränkungen, wann Änderungen schaltbar sind, stehen dort.
+**Ergebnis (24.12.2026):** Auf der Beta 2 von Android 18 waren alle 47 Änderungen erzwungen, zwei davon hat Google dort noch ganz abgeschaltet. Alle Handytests und der ganze Ablauf sind bestanden ([Handylauf 51487380410](https://github.com/chandrilan/syncline/actions/runs/51487380410)). Die Beta ist nicht die letzte Fassung, deshalb läuft das jede Nacht weiter.
 
 ## 6. Fragen, die gemessen und nicht vermutet werden
 
