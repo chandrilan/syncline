@@ -1,6 +1,6 @@
 # Android-Schnittstellen: vollständig statt geraten
 
-Stand: 23.12.2026. Ergänzt `docs/PLAN.md`. Ziel: Für jede neue Android-Version lässt sich **belegen**, dass die App alle relevanten Änderungen und Schnittstellen berücksichtigt, nicht nur die, die uns zufällig auffallen.
+Stand: 24.12.2026. Ergänzt `docs/PLAN.md`. Ziel: Für jede neue Android-Version lässt sich **belegen**, dass die App alle relevanten Änderungen und Schnittstellen berücksichtigt, nicht nur die, die uns zufällig auffallen.
 
 ## 1. Prinzip
 
@@ -75,6 +75,7 @@ Status: ☐ offen, ◐ zum Teil belegt, was fehlt, steht dabei, ☑ belegt.
 | Speichergrenze für Widgets (Android 17) | ✔ `…/17/behavior-changes-17` | Ab targetSdk 37 wirft `updateAppWidget`, wenn die Bilder zusammen mehr als 6 Byte je Pixel des Bildschirms brauchen | Ja: Ein sehr groß gezogenes Widget lag auf einem Bildschirm mit 720 × 1280 darüber und hätte die App beendet. Behoben, die Bilder sind jetzt begrenzt | `AndroidRulesTest` rechnet mit dem größten Widget auf dem kleinsten Bildschirm | ☑ |
 | Benachrichtigungen: Kanäle und Erlaubnis | ✔ `…/develop/ui/views/notifications/notification-permission` | Ab Android 13 erst nach Zustimmung, gefragt wird im Zusammenhang | Ja: drei Kanäle, gefragt wird erst auf einen Tipp hin, mit Begründung. Ohne Erlaubnis läuft alles weiter, nur still | `BackgroundTest` prüft den Kanal für Probleme. `scenario.sh` entzieht die Erlaubnis: Der Sync läuft auf Android 13 und 17 trotzdem durch ([Handylauf 51273662464](https://github.com/chandrilan/syncline/actions/runs/51273662464)) | ☑ |
 | Sprache pro App | ✔ `…/guide/topics/resources/app-languages` | `generateLocaleConfig` erzeugt die Liste für die Einstellungen | Ja: Deutsch und Englisch | Die erzeugte Liste enthält `en` und `de`, das fertige Manifest verweist darauf | ☑ |
+| Barrierefreiheit | ✔ `…/guide/topics/ui/accessibility/principles`, ✔ `…/develop/ui/compose/accessibility/semantics` | Alles Bedienbare hat einen Namen, Zusammengehöriges wird am Stück vorgelesen, Überschriften sind gekennzeichnet, nichts steht nur in einer Farbe, Meldungen unterbrechen nicht ständig | Ja. Orange kommt immer mit Bruch, Symbol und Text. Falsch vorgelesen wurden aufklappbare Teile und die Überschrift der Startseite, das ist behoben (24.12.2026) | Bildertests prüfen Namen, Tippflächen, Kontrast und doppelte Schriftgröße, `AppTest`, was vorgelesen wird. Es fehlt der Versuch mit TalkBack auf einem Handy | ◐ |
 | Groß- und Kleinschreibung in Dateinamen (gemeinsamer Speicher) | ○ | Namen, die sich nur darin unterscheiden, sind eine Datei. Verglichen wird nach Unicode, `ß` ist `SS` | Ja: rclone hielt Android für ein gewöhnliches Linux und löschte solche Dateien beim Umbenennen. Unser Bau vergleicht wie Android (`rclone/build.gradle.kts`) | `SharedStorageTest` fragt das Handy und benennt auf beiden Seiten um, auf Android 13 und 17 belegt ([CI-Lauf 51354480921](https://github.com/chandrilan/syncline/actions/runs/51354480921)). Zufallstest auf einem solchen Speicher | ☑ |
 | Datei `.nomedia` (gemeinsamer Speicher) | ○ in dem Lauf darüber gefunden | Android schreibt selbst den Pfad des Ordners in die Datei | Kaum: Sie gilt nach dem Anlegen als geändert und wird einmal mehr übertragen | Beobachtet auf Android 17 | ☑ |
 | Verbotene Zeichen in Dateinamen (gemeinsamer Speicher, seit Android 11) | ○ keine Seite von Android gefunden, Berichte anderer Sync-Apps ([Syncthing](https://forum.syncthing.net/t/permission-denied-on-files-with-colon-on-android-11-permission-denied-on-syncthing-tmp-files-on-android/16096)) | Anlegen scheitert mit `EPERM` | Ja: Die Cloud hat solche Dateien. rclone ersetzt die Zeichen auf dem Handy (`LocalNames`) | `SharedStorageTest` prüft, welche Zeichen Android ablehnt, und den Sync damit. Auf Android 13 und 17 abgelehnt: `" * : < > ? \`, senkrechter Strich, Tabulator ([CI-Lauf 51319391125](https://github.com/chandrilan/syncline/actions/runs/51319391125)) | ◐ |
@@ -98,10 +99,6 @@ Aus den Seiten `summary`, `behavior-changes-all` und `behavior-changes-NN`, abge
 | 18: Reflexion auf Klassen von Java | Einzige Stelle ist die Prozessnummer, und die kommt ab Android 17 QPR2 aus der offiziellen Schnittstelle |
 | 18: Sperren auf Wertklassen, alte Kamera, NFC, Standort in Fotos, Tasten für alle Fenster, Haptik | Benutzt die App nicht. Gesperrt wird nur auf eigenen Objekten |
 | 16: Speicherseiten mit 16 KB | rclone wird mit `max-page-size=16384` gebaut |
-
-### Noch aufzunehmen (Seite je Bereich lesen, dann Zeile ergänzen)
-
-Barrierefreiheit: die Seite dazu lesen. Namen, Tippflächen, Kontrast und doppelte Schriftgröße prüfen die Bildertests schon, siehe [quality-ids.md](quality-ids.md). Es fehlt der Versuch mit TalkBack auf einem Handy.
 
 ### Berechtigungen
 
