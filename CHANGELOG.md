@@ -6,6 +6,11 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 
 ## Unreleased
 
+## 0.7.3 - 2026-12-24
+
+Syncline is easier to read with large type, on tablets and with the phone on its side. If connecting a Nextcloud still takes long, the
+error report now says why. Nothing to do after the update.
+
 ### Changed
 
 - When you connect a Nextcloud, Syncline no longer looks into your home network first. The error report says how long each step took.

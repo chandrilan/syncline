@@ -1,6 +1,6 @@
 # Plan: Syncline
 
-Stand: 24.12.2026 · veröffentlicht: 0.7.2
+Stand: 24.12.2026 · veröffentlicht: 0.7.3
 
 **Das Ziel:** Ordner auf dem Handy und in der Nextcloud bleiben gleich. Von allein, ohne Datenverlust, und man versteht jederzeit, was passiert ist.
 
