@@ -50,7 +50,8 @@ jobs:
   test:
     name: ${{ matrix.image }}${{ inputs.future && format(', forced to {0}', inputs.future) || '' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    # With 10,000 files the nightly run needs up to 150 minutes on Android 17.
+    timeout-minutes: 210
     # A beta may break at any time. It shall show up, but not stop anything.
     continue-on-error: ${{ contains(matrix.image, 'beta') }}
     strategy:
