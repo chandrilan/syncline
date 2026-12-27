@@ -224,6 +224,7 @@
     </plurals>
     <string name="backup_folder">Backup folder</string>
     <string name="backup_none">None</string>
+    <string name="backup_on_phone">On the phone: %1$s</string>
     <string name="then_starts">Then starts</string>
     <string name="nothing">Nothing</string>
     <string name="change">Change</string>

@@ -8,6 +8,7 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 
 ### Fixed
 
+- The page of a sync did not say which backup folder is on the phone and which in the cloud. The cloud now comes first.
 - A chosen backup folder now appears in your cloud at once, not only when a sync keeps something in it.
 - When you chose the backup folder, folders named `Syncline-Backup` or `.syncline` were not listed, even ones you had just made.
   Choosing one now uses that folder, not another folder inside it.

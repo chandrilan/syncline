@@ -223,6 +223,7 @@
     </plurals>
     <string name="backup_folder">Sicherungsordner</string>
     <string name="backup_none">Keiner</string>
+    <string name="backup_on_phone">Auf dem Handy: %1$s</string>
     <string name="then_starts">Danach startet</string>
     <string name="nothing">Nichts</string>
     <string name="change">Ändern</string>

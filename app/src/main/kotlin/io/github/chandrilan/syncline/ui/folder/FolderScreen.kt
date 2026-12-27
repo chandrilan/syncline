@@ -130,7 +130,8 @@ fun FolderScreen(
                 Fact(stringResource(R.string.delete_limit), stringResource(R.string.percent, task.maxDeletePercent))
                 val filters = task.filters.lines().count { it.isNotBlank() }
                 Fact(stringResource(R.string.filters), pluralStringResource(R.plurals.filter_count, filters, filters))
-                val backups = listOfNotNull(task.localBackup?.let(::shortPath), task.remoteBackup?.let { "$storage: $it" })
+                val onPhone = task.localBackup?.let { stringResource(R.string.backup_on_phone, shortPath(it)) }
+                val backups = listOfNotNull(task.remoteBackup?.let { "$storage: $it" }, onPhone)
                 Fact(stringResource(R.string.backup_folder), backups.joinToString("\n").ifEmpty { stringResource(R.string.backup_none) })
                 Fact(stringResource(R.string.then_starts), followUp ?: stringResource(R.string.nothing))
                 Column(Modifier.padding(top = 8.dp), Arrangement.spacedBy(10.dp)) {
