@@ -72,6 +72,7 @@ import io.github.chandrilan.syncline.data.Reason
 import io.github.chandrilan.syncline.data.RunEntity
 import io.github.chandrilan.syncline.data.RunState
 import io.github.chandrilan.syncline.engine.Conflicts
+import io.github.chandrilan.syncline.engine.BackupPlace
 import io.github.chandrilan.syncline.engine.Problem
 import io.github.chandrilan.syncline.engine.RemoteFolder
 import io.github.chandrilan.syncline.engine.storage.Provider
@@ -182,6 +183,7 @@ fun App(app: SynclineApp, arrival: Arrival?, onArrived: () -> Unit) {
         if (Permission.Files in allowed) known.filter { (it.status as? FolderStatus.NeedsYou)?.reason == Reason.NoStorageAccess }.forEach { actions.sync(it.task.id) }
     }
     Feel(known, settings.vibrate)
+    OfferBackupPlace(app, actions, navigator)
 
     val online by remember { conditions(app).map { it.online } }.collectAsStateWithLifecycle(true)
     val pages = Pages(app, context, actions, navigator, known, allowed, online, allow)
@@ -203,6 +205,38 @@ fun App(app: SynclineApp, arrival: Arrival?, onArrived: () -> Unit) {
             }
         }
     }
+}
+
+/** Says once for each storage where its backups go, and lets the user change that. */
+@Composable
+private fun OfferBackupPlace(app: SynclineApp, actions: AppActions, go: Navigator) {
+    val config by app.storages.config.collectAsStateWithLifecycle()
+    val changed by app.settings.places.collectAsStateWithLifecycle()
+    val open = remember(config, changed) { config.storages.firstOrNull { app.backupPlaces.isOpen(it.name) } } ?: return
+    val suggestion by produceState<String?>(null, open.name) { value = app.backupPlaces.suggest(open.name) }
+    val place = suggestion ?: return
+    val skip: () -> Unit = { app.background.launch { app.backupPlaces.skip(open.name, place) } }
+    val moves by produceState(false, open.name) { value = app.database.tasks().all().any { it.remote == open.name && it.remoteBackup != null } }
+    AlertDialog(
+        onDismissRequest = skip,
+        title = { Text(stringResource(R.string.backup_place)) },
+        text = {
+            val offer = stringResource(R.string.backup_place_offer, open.title, place)
+            Text(if (moves) offer + " " + stringResource(R.string.backup_place_offer_moves) else offer)
+        },
+        confirmButton = {
+            TextButton({ app.background.launch { actions.tellMoved(app.backupPlaces.change(open.name, place)) } }) { Text(stringResource(android.R.string.ok)) }
+        },
+        dismissButton = {
+            Row {
+                TextButton(skip) { Text(stringResource(R.string.backup_place_skip)) }
+                TextButton({
+                    skip()
+                    go.home(Screen.Main(Tab.Storages), Screen.Storage(open.name))
+                }) { Text(stringResource(R.string.backup_place_change)) }
+            }
+        },
+    )
 }
 
 /** A tap on the finger when a sync that one looks at gets done, and another one when it needs the user. */
@@ -655,6 +689,19 @@ private class Pages(
         var check by remember { mutableStateOf<Check?>(null) }
         val scope = rememberCoroutineScope()
         val space by produceState<Storages.Space?>(null, name) { value = (app.remotes.space(name) as? Storages.Answer.Ok)?.value }
+        var choosing by rememberSaveable { mutableStateOf(false) }
+        val changed by app.settings.places.collectAsStateWithLifecycle()
+        val place = remember(config, changed) { app.backupPlaces.current(name).takeIf { app.backupPlaces.applies(name) } }
+        if (choosing) {
+            val source = remember(name) { StorageFolders(app.remotes, name, hasShares = false) }
+            return BrowseScreen(stringResource(R.string.backup_place), source, { choosing = false }) { parent ->
+                choosing = false
+                app.background.launch {
+                    actions.tell(R.string.backup_place_moving)
+                    actions.tellMoved(app.backupPlaces.change(name, BackupPlace.inside(parent)))
+                }
+            }
+        }
         StoragePage(
             storage, folders.map { it.task }.filter { it.remote == name }, space, check, go::back,
             onCheck = {
@@ -672,6 +719,7 @@ private class Pages(
                 app.background.launch { if (!app.removeStorage(name)) actions.tell(R.string.storage_password_left) }
                 go.closeAll()
             },
+            backupPlace = place, onBackupPlace = { choosing = true },
         )
     }
 

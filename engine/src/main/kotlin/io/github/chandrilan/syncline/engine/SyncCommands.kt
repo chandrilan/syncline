@@ -115,7 +115,7 @@ internal object SyncCommands {
         if (task.mode !is SyncMode.Upload) addAll(listOf("--ignore-case-sync", "--fix-case"))
         option("--partial-suffix", PARTIAL_SUFFIX)
         option("--filter", "- *$PARTIAL_SUFFIX")
-        option("--filter", "- $BACKUP_FOLDER/**")
+        for (name in listOf(BACKUP_FOLDER, VISIBLE_BACKUP_FOLDER, HIDDEN_BACKUP_FOLDER)) option("--filter", "- $name/**")
         for (folder in nestedBackups(task)) option("--filter", "- /${escapeGlob(folder)}/**")
         for (filter in task.filters) option("--filter", (if (filter.include) "+ " else "- ") + filter.pattern)
     }

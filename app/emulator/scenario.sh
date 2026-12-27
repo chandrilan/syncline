@@ -271,7 +271,7 @@ expected=$((28 + 300 * ${SCENARIO_KILLS:-1} + 2 * files))
 [ "$count" -eq "$expected" ] || fail "$count files instead of $expected"
 say "PASSED: a killed run was made up for after a restart"
 "$adb" shell 'find /sdcard/.syncline-backup -name old-2.bin' | grep -q old-2 || fail "deleted on the server, but no copy kept on the phone"
-cloud lsf -R nextcloud:.syncline-backup | grep -q 'old-1' || fail "deleted on the phone, but no copy kept on the server"
+cloud lsf -R nextcloud: | grep -qE '(Syncline-Backup|\.syncline)/.*old-1' || fail "deleted on the phone, but no copy kept on the server"
 say "PASSED: what was deleted is in the backup folders"
 
 # $1 enable or disable. Flight mode too, as some images have more than Wi-Fi and mobile data.

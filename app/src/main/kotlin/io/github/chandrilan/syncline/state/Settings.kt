@@ -33,6 +33,23 @@ class SettingsStore(context: Context) {
     )
     val settings: StateFlow<Settings> get() = state
 
+    /** The backup folder of a storage, or null before anybody decided, see `BackupPlaces`. */
+    fun backupPlace(remote: String): String? = store.getString("backup:$remote", null)
+
+    fun setBackupPlace(remote: String, place: String?) {
+        store.edit { putString("backup:$remote", place) }
+        changes.value++
+    }
+
+    /** Backup folders of a storage whose content still has to move to the current one. */
+    fun moves(remote: String): Set<String> = store.getStringSet("moves:$remote", null)?.toSet().orEmpty()
+
+    fun setMoves(remote: String, places: Set<String>) = store.edit { putStringSet("moves:$remote", places) }
+
+    /** Counts changes of the backup folders, for whoever shows them. */
+    val places: StateFlow<Int> get() = changes
+    private val changes = MutableStateFlow(0)
+
     fun update(change: (Settings) -> Settings) {
         val new = change(state.value)
         state.value = new

@@ -1,6 +1,6 @@
 # Plan: Syncline
 
-Stand: 24.12.2026 · veröffentlicht: 0.7.3
+Stand: 27.12.2026 · veröffentlicht: 0.7.3
 
 **Das Ziel:** Ordner auf dem Handy und in der Nextcloud bleiben gleich. Von allein, ohne Datenverlust, und man versteht jederzeit, was passiert ist.
 
@@ -17,7 +17,7 @@ Stand: 24.12.2026 · veröffentlicht: 0.7.3
 | ✅ | **3. Neuer Android-Teil** | Läuft pünktlich im Hintergrund, übersteht Abbruch und Neustart | intern | 🟦🟦🟦 | 7 von 7 |
 | 🔨 | **4. Neue Oberfläche** | Eine richtig schicke, einfache App, in der alles bedienbar ist. Der alte Code ist weg | 0.5 | 🟦🟦🟦 | 10 von 11 |
 | 🔨 | **5. Probebetrieb** | 🏁 **Daily Driver** | 0.9 | 🟦🟦 + 2 Wochen | 1 von 4 |
-| 🔨 | **6. Feinschliff** | Fertige App, auch für andere | 1.0 | 🟦🟦 | 2 von 6 |
+| 🔨 | **6. Feinschliff** | Fertige App, auch für andere | 1.0 | 🟦🟦 | 2 von 7 |
 
 ✅ fertig und geprüft · 🔨 in Arbeit · 👉 als Nächstes · ⬜ offen.
 🟦 klein: eine einzelne Änderung · 🟦🟦 mittel: mehrere Änderungen mit Tests · 🟦🟦🟦 groß: ein ganzer Umbau. Größen sind geschätzt.
@@ -122,6 +122,7 @@ Du benutzt die App einfach. Prüfen und Protokollieren macht sie selbst.
 | ✅ | Sicherheitsdurchsicht. Der ganze neue Code ist durchgesehen, jede gefundene Lücke mit Test behoben. Die Tests mit echten Servern und auf virtuellen Handys mit Android 13 und 17 sind grün ([CI-Lauf 51273517738](https://github.com/chandrilan/syncline/actions/runs/51273517738)). Verliert Android den Schlüssel für die Zugangsdaten, startet die App trotzdem, behält alle Syncs und bittet um eine neue Anmeldung (`ConfigStoreTest`). Ein entfernter Speicher gibt sein App-Passwort an die Nextcloud zurück (`RefusalTest`) | 🟦 |
 | ⬜ | Tempo und Akku mit deiner echten Ordnergröße messen und verbessern | 🟦🟦 |
 | ✅ | Kurzanleitung und F-Droid-Seite, Deutsch und Englisch: [Anleitung](ANLEITUNG.md), [Guide](GUIDE.md), neue Texte und je fünf Bilder (24.12.2026). Auf der F-Droid-Seite erscheinen sie mit dem nächsten Release | 🟦 |
+| 🔨 | Sicherungsordner in der Cloud wählbar: neu in `Apps/Syncline-Backup`, sonst `.syncline`. Beim Ändern zieht das Aufbewahrte mit um. Mit Tests gebaut, es fehlt der Versuch auf deinem Handy | 🟦🟦 |
 | ⬜ | Keine bekannten Datenverlust-Fehler offen, Tag `v1.0.0` | 🟦 |
 
 ## 3. Was die App kann, und was nicht
@@ -222,7 +223,7 @@ Nextcloud 35.0.4 im Container, rclone 1.76.1. Alles hier hat einen automatischen
 | Nach jedem Fehler mitten im Lauf verlangt Bisync einen neuen Abgleich (vom Zufallstest gefunden) | Das ist nicht nötig, der Motor hat den Stand von vor dem Lauf. Er meldet solche Läufe jetzt als gescheitert statt als abgelehnt, und der nächste Lauf macht weiter |
 | Beim Wechsel zwischen WLAN und Mobilfunk enden Verbindungen mit eigenen Meldungen. Unbekannte Meldungen galten nicht als Netzfehler | Liste ergänzt. Dazu wiederholt die App geplante Läufe auch nach unbekannten Fehlern zweimal |
 | „403 Forbidden“ heißt bei Nextcloud meist: dieser Ordner ist schreibgeschützt | Gilt nicht mehr als abgelehnte Anmeldung. Sonst hielte eine einzige Freigabe alle Syncs dieses Servers an |
-| Bei SMB und S3 besteht die oberste Ebene aus Freigaben oder Buckets | Der Sicherungsordner liegt dort in der Freigabe. Kein Sync nimmt Ordner namens `.syncline-backup` mit |
+| Bei SMB und S3 besteht die oberste Ebene aus Freigaben oder Buckets | Der Sicherungsordner liegt dort in der Freigabe. Kein Sync nimmt Ordner namens `.syncline-backup`, `Syncline-Backup` oder `.syncline` mit |
 | Android 17 begrenzt den Speicher von Apps. Darüber bremst es sie erst und beendet sie nur, wenn das nicht reicht. Die ersten Tests dazu bewiesen nichts: Die Grenze war nicht gesetzt, oder die Erwartung war falsch | rclone braucht rund 120 MB, erlaubt sind im Hintergrund etwa 1000. Der Test verlangt, dass die Grenze überschritten wird und der Lauf trotzdem fertig wird |
 | Ohne Netz versucht rclone es über vier Minuten weiter | Weniger Wiederholungen, Ende nach rund einer Minute. Der nächste Lauf holt alles nach |
 | Beim ersten beidseitigen Lauf wird bei gleichem Namen die ältere Fassung überschrieben | Sicherungsordner sind für beidseitige Syncs Pflicht |

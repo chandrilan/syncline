@@ -146,6 +146,7 @@ dependencies {
     implementation(libs.work.runtime)
     ksp(libs.room.compiler)
 
+    testImplementation(testFixtures(project(":engine")))
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.junit4)
     testImplementation(libs.robolectric)

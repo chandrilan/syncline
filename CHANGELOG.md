@@ -6,6 +6,15 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 
 ## Unreleased
 
+### Added
+
+- A backup folder in the cloud that you choose, under Storages. What was kept so far moves there.
+
+### Changed
+
+- New setups keep cloud backups in `Apps/Syncline-Backup` (or in `NextcloudApps`), without such a folder in `.syncline`.
+- Folders named `Syncline-Backup` or `.syncline` are never synced.
+
 ## 0.7.3 - 2026-12-24
 
 Syncline is easier to read with large type, on tablets and with the phone on its side. If connecting a Nextcloud still takes long, the

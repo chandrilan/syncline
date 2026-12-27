@@ -348,7 +348,7 @@
     <string name="filters_text">“-” leaves out, “+” takes along. The first line that fits counts.</string>
     <string name="filters_wrong">A line starts with “+ ” or “- ”: %1$s</string>
     <string name="keep_backups">Keep deleted and overwritten files</string>
-    <string name="keep_backups_text">For 90 days in the folder .syncline-backup</string>
+    <string name="keep_backups_text">For 90 days in the backup folder</string>
     <string name="keep_backups_two_way">For 90 days. Always on for two-way syncs</string>
     <string name="follow_up">Start afterwards</string>
     <string name="name">Name</string>
@@ -436,6 +436,16 @@
     <string name="storage_checking">Asking the server…</string>
     <string name="storage_check_ok">The server answers.</string>
     <string name="storage_login_text">Gets a fresh login, your syncs stay</string>
+    <string name="backup_place">Backup folder</string>
+    <string name="backup_place_text">%1$s · deleted and overwritten files, for 90 days</string>
+    <string name="backup_place_offer">Files that a sync deletes or overwrites in %1$s are kept for 90 days in the folder %2$s.</string>
+    <string name="backup_place_offer_moves">What was kept so far moves there.</string>
+    <string name="backup_place_change">Change</string>
+    <string name="backup_place_skip">Skip</string>
+    <string name="backup_place_moving">Moving the backups…</string>
+    <string name="backup_place_busy">A sync is running. Try again when it is done.</string>
+    <string name="backup_place_unfinished">Not everything could be moved yet. Syncline tries again later.</string>
+    <string name="backup_place_moved">New backup folder is set</string>
     <string name="storage_rename">Rename</string>
     <string name="storage_rename_text">Your syncs stay connected</string>
     <string name="storage_remove">Remove</string>

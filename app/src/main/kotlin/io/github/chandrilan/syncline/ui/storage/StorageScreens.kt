@@ -98,6 +98,8 @@ sealed interface Check {
 fun StoragePage(
     storage: Storage, tasks: List<TaskEntity>, space: Storages.Space?, check: Check?, onBack: () -> Unit,
     onCheck: () -> Unit, onLogin: () -> Unit, onRename: (String) -> Unit, onRemove: () -> Unit,
+    /** Null for storages whose backup folders cannot be chosen. */
+    backupPlace: String? = null, onBackupPlace: () -> Unit = {},
 ) {
     var renaming by rememberSaveable { mutableStateOf(false) }
     var removing by rememberSaveable { mutableStateOf(false) }
@@ -132,6 +134,9 @@ fun StoragePage(
             Item(if (check is Check.Failed) Icons.Alert else Icons.Check, stringResource(R.string.storage_check), text, onClick = onCheck)
             Item(Icons.Shield, stringResource(R.string.fix_login), stringResource(R.string.storage_login_text), onClick = onLogin)
             Item(Icons.Edit, stringResource(R.string.storage_rename), stringResource(R.string.storage_rename_text)) { renaming = true }
+            if (backupPlace != null) {
+                Item(Icons.Shield, stringResource(R.string.backup_place), stringResource(R.string.backup_place_text, backupPlace), onClick = onBackupPlace)
+            }
             val used = tasks.isNotEmpty()
             Item(Icons.Delete, stringResource(R.string.storage_remove), stringResource(if (used) R.string.storage_remove_used else remove), enabled = !used) {
                 removing = true

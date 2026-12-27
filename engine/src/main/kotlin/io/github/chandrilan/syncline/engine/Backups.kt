@@ -20,6 +20,9 @@ public object Backups {
     /** What a run or a solved conflict calls its folder, see [SyncEngine]. */
     private val NAME = Regex("""(?:conflict-)?(\d{4}-\d{2}-\d{2})_\d{2}-\d{2}-\d{2}(?:-\d{3})?""")
 
+    /** Whether Syncline named a folder so. */
+    internal fun isRun(name: String): Boolean = NAME.matches(name)
+
     /** Those of [names] that may go. Whatever Syncline has not named itself stays, whoever put it there. */
     public fun expired(names: List<String>, today: LocalDate): List<String> = names.filter { name ->
         val date = try {

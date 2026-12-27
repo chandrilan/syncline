@@ -36,9 +36,14 @@ sagt Syncline, was los ist, und bietet Knöpfe mit der Lösung an. Halte eine Sc
 
 ## Eine Datei zurückholen
 
-Beidseitige Syncs heben Gelöschtes und Überschriebenes immer 90 Tage auf, die anderen, wenn du den Schalter anlässt. Es liegt im Ordner
-`.syncline-backup` ganz oben im Speicher des Handys oder in deiner Cloud, auf der Seite, auf der die Datei war. Der Name beginnt mit einem Punkt. Deine Datei-App zeigt ihn vielleicht erst, wenn du
-versteckte Dateien einblendest. In der Nextcloud im Browser schaltest du sie in den Einstellungen der Dateien-App ein.
+Beidseitige Syncs heben Gelöschtes und Überschriebenes immer 90 Tage auf, die anderen, wenn du den Schalter anlässt. Es liegt auf der Seite, auf der die Datei war.
+
+- **Auf dem Handy** im Ordner `.syncline-backup` ganz oben im Speicher.
+- **In deiner Cloud** im Sicherungsordner. Gibt es einen Ordner `Apps` oder `NextcloudApps`, ist es `Syncline-Backup` darin, sonst `.syncline` ganz oben. Bei Speichern mit Freigaben (SMB, S3) ist es `.syncline-backup` in der Freigabe.
+
+Ordner mit einem Punkt am Anfang zeigt deine Datei-App vielleicht erst, wenn du versteckte Dateien einblendest. In der Nextcloud im Browser schaltest du sie in den Einstellungen der Dateien-App ein.
+
+**Den Sicherungsordner ändern:** Tippe unter „Speicher“ auf deine Cloud, dann auf „Sicherungsordner“, und wähle einen Ordner. Die bisherigen Sicherungen ziehen mit um. Ein neues Handy findet den Ordner an den üblichen Stellen selbst. Hast du einen anderen Ort gewählt, stellst du ihn dort einmal ein.
 
 ## Wenn ein Sync nicht pünktlich startet
 

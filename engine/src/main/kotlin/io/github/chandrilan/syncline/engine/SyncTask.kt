@@ -31,6 +31,12 @@ public data class RemoteFolder(val remote: String, val path: String) {
  */
 public const val BACKUP_FOLDER: String = ".syncline-backup"
 
+/** The backup folder that the user put into a folder of a storage, see [BackupPlace]. No task syncs it either. */
+public const val VISIBLE_BACKUP_FOLDER: String = "Syncline-Backup"
+
+/** The same at the top of a storage. */
+public const val HIDDEN_BACKUP_FOLDER: String = ".syncline"
+
 /** Stands in an empty folder for a moment, see [SyncEngine]. */
 internal const val PLACEHOLDER: String = ".syncline-empty"
 

@@ -43,14 +43,14 @@ import kotlin.random.Random
  * @param storage the top of a storage in the cloud, or a share or bucket on it
  * @param key makes the names unique, so that two phones can test at the same time
  */
-public class Scratch(volume: Path, storage: RemoteFolder, key: String) {
+public class Scratch(volume: Path, storage: RemoteFolder, key: String, backups: String = BACKUP_FOLDER) {
     init {
         require(KEY.matches(key)) { "invalid key" }
     }
 
     /** Only [SelfTest] creates and deletes these. */
     internal val local: Path = volume.resolve(BACKUP_FOLDER).resolve(PREFIX + key)
-    internal val remote: RemoteFolder = RemoteFolder(storage.remote, "${storage.path}/$BACKUP_FOLDER/$PREFIX$key".trim('/'))
+    internal val remote: RemoteFolder = RemoteFolder(storage.remote, "${storage.path}/$backups/$PREFIX$key".trim('/'))
 
     public companion object {
         internal const val PREFIX = "self-test-"

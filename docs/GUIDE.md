@@ -36,9 +36,14 @@ wrong and offers buttons that solve it. Hold a layer for more, for example to pa
 
 ## Get a file back
 
-Two-way syncs always keep deleted and overwritten files for 90 days, the others if you leave the switch on. They lie in the folder
-`.syncline-backup` at the very top of the phone's storage or of your cloud, on the side where the file was. The name starts with a dot, so your file app may hide it until you turn on
-"show hidden files". In Nextcloud on the web, turn on "Show hidden files" in the settings of the Files app.
+Two-way syncs always keep deleted and overwritten files for 90 days, the others if you leave the switch on. It lies on the side where the file was.
+
+- **On the phone** in the folder `.syncline-backup` at the very top of its storage.
+- **In your cloud** in the backup folder. If there is a folder `Apps` or `NextcloudApps`, it is `Syncline-Backup` inside it, otherwise `.syncline` at the very top. Storages with shares (SMB, S3) keep `.syncline-backup` in the share.
+
+Your file app may hide folders whose name starts with a dot until you turn on hidden files. In Nextcloud in the browser you do that in the settings of the Files app.
+
+**To change the backup folder:** under "Storages" tap your cloud, then "Backup folder", and choose a folder. What was kept so far moves along. A new phone finds the folder in the usual places. If you chose another one, set it there once.
 
 ## If a sync does not start in time
 

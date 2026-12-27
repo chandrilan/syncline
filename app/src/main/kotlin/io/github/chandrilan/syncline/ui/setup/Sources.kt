@@ -6,8 +6,10 @@ import android.os.storage.StorageManager
 import io.github.chandrilan.syncline.R
 import io.github.chandrilan.syncline.data.Reason
 import io.github.chandrilan.syncline.engine.BACKUP_FOLDER
+import io.github.chandrilan.syncline.engine.HIDDEN_BACKUP_FOLDER
 import io.github.chandrilan.syncline.engine.Problem
 import io.github.chandrilan.syncline.engine.RemoteFolder
+import io.github.chandrilan.syncline.engine.VISIBLE_BACKUP_FOLDER
 import io.github.chandrilan.syncline.engine.storage.Storages
 import io.github.chandrilan.syncline.sync.asReason
 import java.io.File
@@ -43,10 +45,14 @@ class PhoneFolders(context: Context) : FolderSource {
 class StorageFolders(private val storages: Storages, private val remote: String, private val hasShares: Boolean) : FolderSource {
     override suspend fun list(path: List<String>): Listing = when (val answer = storages.list(folder(path))) {
         is Storages.Answer.Ok -> {
-            val (folders, files) = answer.value.filter { it.name != BACKUP_FOLDER }.partition { it.isFolder }
+            val (folders, files) = answer.value.filter { it.name !in HIDDEN }.partition { it.isFolder }
             Listing.Folders(folders.map { it.name }, files.map { it.name to it.size })
         }
         is Storages.Answer.Failed -> Listing.Failed(answer.problem.asReason(), (answer.problem as? Problem.Other)?.message)
+    }
+
+    private companion object {
+        val HIDDEN = setOf(BACKUP_FOLDER, VISIBLE_BACKUP_FOLDER, HIDDEN_BACKUP_FOLDER)
     }
 
     override suspend fun create(path: List<String>): Boolean = storages.create(folder(path)) is Storages.Answer.Ok

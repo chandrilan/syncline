@@ -12,6 +12,7 @@ import androidx.work.WorkManager
 import androidx.work.await
 import io.github.chandrilan.syncline.R
 import io.github.chandrilan.syncline.SynclineApp
+import io.github.chandrilan.syncline.engine.BACKUP_FOLDER
 import io.github.chandrilan.syncline.engine.AndroidPaths
 import io.github.chandrilan.syncline.engine.RemoteFolder
 import io.github.chandrilan.syncline.engine.Scratch
@@ -105,7 +106,10 @@ class SelfTests(private val app: SynclineApp, private val rclone: RcloneClient) 
 
     private fun test(report: SelfTestReport, volume: Int) = SelfTest(
         rclone,
-        Scratch(Paths.get(report.volumes[volume].path), RemoteFolder(report.storage, report.share), report.key),
+        Scratch(
+            Paths.get(report.volumes[volume].path), RemoteFolder(report.storage, report.share), report.key,
+            if (report.share.isEmpty()) app.backupPlaces.current(report.storage) else BACKUP_FOLDER,
+        ),
         File(app.noBackupFilesDir, "self-test").toPath(),
         hasStorageAccess = { !AndroidPaths.needsAllFilesAccess(it, app.packageName) || Environment.isExternalStorageManager() },
     )

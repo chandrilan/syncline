@@ -96,6 +96,9 @@ class PolicyTest {
         val safe = Safety.withBackups(task, "7")
         assertEquals("/storage/emulated/0/.syncline-backup/7", safe.localBackup)
         assertEquals(".syncline-backup/7", safe.remoteBackup)
+        // A chosen place on the storage, the phone keeps its own. Shares keep theirs.
+        assertEquals("Apps/Syncline-Backup/7", Safety.withBackups(task, "7", place = "Apps/Syncline-Backup").remoteBackup)
+        assertEquals("a/.syncline-backup/7", Safety.withBackups(task, "7", inShares = true, place = ".syncline").remoteBackup)
         assertEquals("/storage/1A2B-3C4D", Safety.volumeOf("/storage/1A2B-3C4D/Music"))
         assertNull(Safety.withBackups(task.copy(direction = Direction.Upload), "7").localBackup)
         // The top level of these storages holds shares or buckets, not folders.

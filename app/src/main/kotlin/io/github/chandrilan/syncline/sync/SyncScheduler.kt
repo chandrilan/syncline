@@ -54,6 +54,7 @@ class SyncScheduler(
     /** The text of rclone.conf. */
     private val configuration: () -> String,
     private val watcher: Watcher,
+    private val places: BackupPlaces,
 ) {
     private val work get() = WorkManager.getInstance(context)
     private val alarms get() = context.getSystemService(AlarmManager::class.java)
@@ -346,6 +347,7 @@ class SyncScheduler(
 
     /** Adds a task with the safety net that it needs. */
     suspend fun add(task: TaskEntity, keepBackups: Boolean = true): Long {
+        places.decide(task.remote)
         val id = database.tasks().add(task)
         val safe = withBackups(task.copy(id = id), keepBackups)
         database.tasks().update(safe)
@@ -356,7 +358,7 @@ class SyncScheduler(
     /** Two-way tasks cannot do without. */
     private fun withBackups(task: TaskEntity, keep: Boolean): TaskEntity =
         if (!keep && task.direction != Direction.TwoWay) task.copy(localBackup = null, remoteBackup = null)
-        else Safety.withBackups(task, key = task.id.toString(), inShares = Safety.hasShares(configuration(), task.remote))
+        else Safety.withBackups(task, key = task.id.toString(), inShares = !places.applies(task.remote), place = places.current(task.remote))
 
     /** Stores a changed task. Whoever changed what a preview showed has to agree to a new one. */
     suspend fun update(task: TaskEntity, keepBackups: Boolean) {

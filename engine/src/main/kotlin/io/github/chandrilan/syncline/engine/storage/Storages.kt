@@ -40,6 +40,19 @@ public class Storages(private val rclone: RcloneClient) {
 
     public suspend fun create(folder: RemoteFolder): Answer<Unit> = ask(folder, "mkdir") { }
 
+    /** Moves what is in [from] to [to] on the same storage, without replacing anything there. */
+    internal suspend fun move(from: RemoteFolder, to: RemoteFolder): Answer<Unit> {
+        require(from.remote == to.remote && from.path.isNotEmpty() && to.path.isNotEmpty())
+        // No time limit for the whole: a storage may move file by file.
+        return ask(from, "move", to.address, "--ignore-existing", "--delete-empty-src-dirs") { }
+    }
+
+    /** Removes [folder] if nothing is in it. */
+    internal suspend fun removeEmpty(folder: RemoteFolder): Answer<Unit> {
+        require(folder.path.isNotEmpty()) { "never the whole storage" }
+        return ask(folder, "rmdir") { }
+    }
+
     /** Deletes [folder] with everything in it. */
     internal suspend fun delete(folder: RemoteFolder): Answer<Unit> {
         require(folder.path.isNotEmpty()) { "never the whole storage" }

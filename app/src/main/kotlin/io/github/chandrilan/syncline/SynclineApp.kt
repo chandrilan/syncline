@@ -28,6 +28,7 @@ import io.github.chandrilan.syncline.storage.Logins
 import io.github.chandrilan.syncline.storage.Transfer
 import io.github.chandrilan.syncline.storage.Vault
 import io.github.chandrilan.syncline.sync.Notifications
+import io.github.chandrilan.syncline.sync.BackupPlaces
 import io.github.chandrilan.syncline.sync.SyncRunner
 import io.github.chandrilan.syncline.sync.LateNotes
 import io.github.chandrilan.syncline.sync.SyncScheduler
@@ -57,7 +58,7 @@ class SynclineApp : Application() {
     val database: SyncDatabase by lazy { SyncDatabase.open(this) }
     val notifications: Notifications by lazy { Notifications(this) { settings.settings.value.tellSuccess } }
     val scheduler: SyncScheduler by lazy {
-        SyncScheduler(this, database, runner, notifications, storages::text, watcher)
+        SyncScheduler(this, database, runner, notifications, storages::text, watcher, backupPlaces)
     }
     val runner by lazy { SyncRunner(database, engine, runLogs, watcher, needsLogin = { storages.config.value[it]?.needsLogin == true }, onSuccess = ::tidyBackups) }
 
@@ -83,6 +84,7 @@ class SynclineApp : Application() {
     /** Asks a storage something, apart from runs. */
     val remotes: Storages by lazy { Storages(rclone) }
     val settings: SettingsStore by lazy { SettingsStore(this) }
+    val backupPlaces: BackupPlaces by lazy { BackupPlaces(settings, database, remotes, storages::text) }
     val overview: Overview by lazy { Overview(database, conditions(this), runner.live) }
 
     private val connector by lazy { Connector(storages, remotes::list) { old, sameAccount ->
@@ -113,6 +115,7 @@ class SynclineApp : Application() {
         // Not if a sync was added in the meantime.
         if (database.tasks().all().any { it.remote == name }) return true
         storages.update { it.without(name) }
+        backupPlaces.forget(name)
         return nextcloud.revoke(storage)
     }
 
@@ -136,7 +139,11 @@ class SynclineApp : Application() {
     /** Once a day for each task, and not as part of the run: it neither fails nor takes longer because of this. */
     private fun tidyBackups(task: TaskEntity) {
         val today = LocalDate.now()
-        if (tidied.put(task.id, today) != today) background.launch { Backups.tidy(task.toSyncTask(), remotes, today) }
+        if (tidied.put(task.id, today) == today) return
+        background.launch {
+            backupPlaces.finish(task.remote)
+            Backups.tidy(task.toSyncTask(), remotes, today)
+        }
     }
 
     /** The widget and the tile show what the database says, but only hear of it from here. */

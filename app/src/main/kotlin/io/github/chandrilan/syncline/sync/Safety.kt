@@ -9,14 +9,15 @@ object Safety {
     /**
      * Folders for what a run deletes or overwrites, wherever the task has none. They lie at the top of the
      * storage, because rclone moves files there, which only works within one storage.
+     * On the storage the user may choose another folder, see [BackupPlaces].
      *
      * @param key keeps the backups of different tasks apart
      * @param inShares whether the first name of a remote path is a share or bucket, see [hasShares]
      */
-    fun withBackups(task: TaskEntity, key: String, inShares: Boolean = false): TaskEntity {
+    fun withBackups(task: TaskEntity, key: String, inShares: Boolean = false, place: String = BACKUP_FOLDER): TaskEntity {
         val local = task.localBackup ?: "${volumeOf(task.localPath)}/$BACKUP_FOLDER/$key"
         val share = if (inShares) task.remotePath.trim('/').substringBefore('/') + "/" else ""
-        val remote = task.remoteBackup ?: "$share$BACKUP_FOLDER/$key"
+        val remote = task.remoteBackup ?: "$share${if (inShares) BACKUP_FOLDER else place}/$key"
         return task.copy(
             localBackup = local.takeIf { task.direction != Direction.Upload },
             remoteBackup = remote.takeIf { task.direction != Direction.Download },

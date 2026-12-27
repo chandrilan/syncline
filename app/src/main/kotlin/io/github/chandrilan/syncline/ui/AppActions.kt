@@ -6,6 +6,7 @@ import android.content.Intent
 import android.webkit.MimeTypeMap
 import android.widget.Toast
 import androidx.core.content.FileProvider
+import io.github.chandrilan.syncline.sync.BackupPlaces
 import io.github.chandrilan.syncline.R
 import io.github.chandrilan.syncline.SynclineApp
 import io.github.chandrilan.syncline.data.TaskEntity
@@ -122,6 +123,14 @@ class AppActions(private val context: Context) : Actions {
 
     private suspend fun change(task: Long, change: (TaskEntity) -> TaskEntity): TaskEntity? =
         database.tasks().get(task)?.let(change)?.also { database.tasks().update(it) }
+
+    suspend fun tellMoved(result: BackupPlaces.Result) = tell(
+        when (result) {
+            BackupPlaces.Result.Done -> R.string.backup_place_moved
+            BackupPlaces.Result.Busy -> R.string.backup_place_busy
+            BackupPlaces.Result.Unfinished -> R.string.backup_place_unfinished
+        },
+    )
 
     suspend fun tell(text: Int) = withContext(Dispatchers.Main) { Toast.makeText(context, text, Toast.LENGTH_LONG).show() }
 }
