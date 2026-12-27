@@ -6,6 +6,12 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 
 ## Unreleased
 
+### Fixed
+
+- A chosen backup folder now appears in your cloud at once, not only when a sync keeps something in it.
+- When you chose the backup folder, folders named `Syncline-Backup` or `.syncline` were not listed, even ones you had just made.
+  Choosing one now uses that folder, not another folder inside it.
+
 ## 0.8.0 - 2026-12-27
 
 You can now choose where your cloud keeps deleted and overwritten files. After the update Syncline asks once and offers a

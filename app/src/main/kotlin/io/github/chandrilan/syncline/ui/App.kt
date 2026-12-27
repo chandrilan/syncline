@@ -693,7 +693,7 @@ private class Pages(
         val changed by app.settings.places.collectAsStateWithLifecycle()
         val place = remember(config, changed) { app.backupPlaces.current(name).takeIf { app.backupPlaces.applies(name) } }
         if (choosing) {
-            val source = remember(name) { StorageFolders(app.remotes, name, hasShares = false) }
+            val source = remember(name) { StorageFolders(app.remotes, name, hasShares = false, showBackups = true) }
             return BrowseScreen(stringResource(R.string.backup_place), source, { choosing = false }) { parent ->
                 choosing = false
                 app.background.launch {

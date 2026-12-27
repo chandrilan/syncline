@@ -43,7 +43,7 @@ Beidseitige Syncs heben Gelöschtes und Überschriebenes immer 90 Tage auf, die 
 
 Ordner mit einem Punkt am Anfang zeigt deine Datei-App vielleicht erst, wenn du versteckte Dateien einblendest. In der Nextcloud im Browser schaltest du sie in den Einstellungen der Dateien-App ein.
 
-**Den Sicherungsordner ändern:** Tippe unter „Speicher“ auf deine Cloud, dann auf „Sicherungsordner“, und wähle einen Ordner. Die bisherigen Sicherungen ziehen mit um. Ein neues Handy findet den Ordner an den üblichen Stellen selbst. Hast du einen anderen Ort gewählt, stellst du ihn dort einmal ein.
+**Den Sicherungsordner ändern:** Tippe unter „Speicher“ auf deine Cloud, dann auf „Sicherungsordner“, und wähle einen Ordner. Syncline legt darin `Syncline-Backup` an; wählst du selbst einen Sicherungsordner, wird genau dieser genommen. Die bisherigen Sicherungen ziehen mit um. Ein neues Handy findet den Ordner an den üblichen Stellen selbst. Hast du einen anderen Ort gewählt, stellst du ihn dort einmal ein.
 
 ## Wenn ein Sync nicht pünktlich startet
 

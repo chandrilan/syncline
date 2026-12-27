@@ -43,7 +43,7 @@ Two-way syncs always keep deleted and overwritten files for 90 days, the others 
 
 Your file app may hide folders whose name starts with a dot until you turn on hidden files. In Nextcloud in the browser you do that in the settings of the Files app.
 
-**To change the backup folder:** under "Storages" tap your cloud, then "Backup folder", and choose a folder. What was kept so far moves along. A new phone finds the folder in the usual places. If you chose another one, set it there once.
+**To change the backup folder:** under "Storages" tap your cloud, then "Backup folder", and choose a folder. Syncline makes `Syncline-Backup` inside it; if you choose a backup folder itself, it is used as it is. What was kept so far moves along. A new phone finds the folder in the usual places. If you chose another one, set it there once.
 
 ## If a sync does not start in time
 

@@ -10,10 +10,18 @@ public object BackupPlace {
     /** Folders that many Nextclouds have for what apps keep. */
     private val APP_FOLDERS = listOf("Apps", "NextcloudApps")
 
-    /** The place inside [parent], the empty path being the top of the storage. */
+    private val NAMES = setOf(BACKUP_FOLDER, VISIBLE_BACKUP_FOLDER, HIDDEN_BACKUP_FOLDER)
+
+    /**
+     * The place inside [parent], the empty path being the top of the storage. A backup folder, or a folder in one,
+     * means that backup folder itself, or it would lie inside another one.
+     */
     public fun inside(parent: String): String {
         val path = parent.trim('/')
-        return if (path.isEmpty()) HIDDEN_BACKUP_FOLDER else "$path/$VISIBLE_BACKUP_FOLDER"
+        if (path.isEmpty()) return HIDDEN_BACKUP_FOLDER
+        val names = path.split('/')
+        val backup = names.indexOfFirst { it in NAMES }
+        return if (backup < 0) "$path/$VISIBLE_BACKUP_FOLDER" else names.take(backup + 1).joinToString("/")
     }
 
     /**
@@ -40,7 +48,7 @@ public object BackupPlace {
      */
     public suspend fun move(storages: Storages, remote: String, from: String, to: String): Storages.Answer<Unit> {
         require(from.isNotEmpty() && to.isNotEmpty()) { "never the whole storage" }
-        require(from != to && !from.startsWith("$to/") && !to.startsWith("$from/")) { "one place inside the other" }
+        require(from != to && !to.startsWith("$from/")) { "a place cannot move into itself" }
         // Listing a folder that is not there fails like anything else, so look for it first.
         val parent = from.substringBeforeLast('/', "")
         when (val answer = storages.list(RemoteFolder(remote, parent))) {

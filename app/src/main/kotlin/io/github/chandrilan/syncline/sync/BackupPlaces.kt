@@ -3,6 +3,7 @@ package io.github.chandrilan.syncline.sync
 import io.github.chandrilan.syncline.data.SyncDatabase
 import io.github.chandrilan.syncline.engine.BACKUP_FOLDER
 import io.github.chandrilan.syncline.engine.BackupPlace
+import io.github.chandrilan.syncline.engine.RemoteFolder
 import io.github.chandrilan.syncline.engine.storage.Storages
 import io.github.chandrilan.syncline.state.SettingsStore
 
@@ -42,7 +43,7 @@ class BackupPlaces(
         val old = current(remote)
         if (place == old) {
             settings.setBackupPlace(remote, place)
-            return finish(remote)
+            return finish(remote).also { create(remote, place) }
         }
         // A run that is at work still writes to the old place.
         if (database.runs().isAnyRunning()) return Result.Busy
@@ -51,14 +52,19 @@ class BackupPlaces(
         for (task in database.tasks().all()) {
             if (task.remote == remote && task.remoteBackup != null) database.tasks().update(task.copy(remoteBackup = "$place/${task.id}"))
         }
-        return finish(remote)
+        return finish(remote).also { create(remote, place) }
+    }
+
+    /** So that the choice can be seen on the storage at once. If it fails, the next run that keeps something makes it. */
+    private suspend fun create(remote: String, place: String) {
+        storages.create(RemoteFolder(remote, place))
     }
 
     /** Carries out moves that are still to do, for example after the network was lost. */
     suspend fun finish(remote: String): Result {
         val to = current(remote)
         for (from in settings.moves(remote)) {
-            if (from.startsWith("$to/") || to.startsWith("$from/")) continue
+            if (to.startsWith("$from/")) continue
             if (BackupPlace.move(storages, remote, from, to) !is Storages.Answer.Ok) return Result.Unfinished
             settings.setMoves(remote, settings.moves(remote) - from)
         }

@@ -42,10 +42,14 @@ class PhoneFolders(context: Context) : FolderSource {
 }
 
 /** The folders of a storage. */
-class StorageFolders(private val storages: Storages, private val remote: String, private val hasShares: Boolean) : FolderSource {
+class StorageFolders(
+    private val storages: Storages, private val remote: String, private val hasShares: Boolean,
+    /** Backup folders cannot be synced, but one of them can be chosen for backups. */
+    private val showBackups: Boolean = false,
+) : FolderSource {
     override suspend fun list(path: List<String>): Listing = when (val answer = storages.list(folder(path))) {
         is Storages.Answer.Ok -> {
-            val (folders, files) = answer.value.filter { it.name !in HIDDEN }.partition { it.isFolder }
+            val (folders, files) = answer.value.filter { showBackups || it.name !in HIDDEN }.partition { it.isFolder }
             Listing.Folders(folders.map { it.name }, files.map { it.name to it.size })
         }
         is Storages.Answer.Failed -> Listing.Failed(answer.problem.asReason(), (answer.problem as? Problem.Other)?.message)

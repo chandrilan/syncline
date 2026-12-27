@@ -1,6 +1,6 @@
 # Plan: Syncline
 
-Stand: 27.12.2026 · veröffentlicht: 0.8.0
+Stand: 28.12.2026 · veröffentlicht: 0.8.0
 
 **Das Ziel:** Ordner auf dem Handy und in der Nextcloud bleiben gleich. Von allein, ohne Datenverlust, und man versteht jederzeit, was passiert ist.
 
@@ -122,7 +122,7 @@ Du benutzt die App einfach. Prüfen und Protokollieren macht sie selbst.
 | ✅ | Sicherheitsdurchsicht. Der ganze neue Code ist durchgesehen, jede gefundene Lücke mit Test behoben. Die Tests mit echten Servern und auf virtuellen Handys mit Android 13 und 17 sind grün ([CI-Lauf 51273517738](https://github.com/chandrilan/syncline/actions/runs/51273517738)). Verliert Android den Schlüssel für die Zugangsdaten, startet die App trotzdem, behält alle Syncs und bittet um eine neue Anmeldung (`ConfigStoreTest`). Ein entfernter Speicher gibt sein App-Passwort an die Nextcloud zurück (`RefusalTest`) | 🟦 |
 | ⬜ | Tempo und Akku mit deiner echten Ordnergröße messen und verbessern | 🟦🟦 |
 | ✅ | Kurzanleitung und F-Droid-Seite, Deutsch und Englisch: [Anleitung](ANLEITUNG.md), [Guide](GUIDE.md), neue Texte und je fünf Bilder (24.12.2026). Auf der F-Droid-Seite erscheinen sie mit dem nächsten Release | 🟦 |
-| 🔨 | Sicherungsordner in der Cloud wählbar: neu in `Apps/Syncline-Backup`, sonst `.syncline`. Beim Ändern zieht das Aufbewahrte mit um. Mit Tests gebaut, es fehlt der Versuch auf deinem Handy | 🟦🟦 |
+| 🔨 | Sicherungsordner in der Cloud wählbar: neu in `Apps/Syncline-Backup`, sonst `.syncline`. Beim Ändern zieht das Aufbewahrte mit um. Mit Tests gebaut. Beim Versuch auf dem Handy fiel auf: Der neue Ordner war in der Cloud nicht zu sehen und Sicherungsordner fehlten in der Auswahl. Behoben, es fehlt der neue Versuch | 🟦🟦 |
 | ⬜ | Keine bekannten Datenverlust-Fehler offen, Tag `v1.0.0` | 🟦 |
 
 ## 3. Was die App kann, und was nicht

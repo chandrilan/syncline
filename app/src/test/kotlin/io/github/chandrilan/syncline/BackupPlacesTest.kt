@@ -34,12 +34,19 @@ class BackupPlacesTest {
     @Test
     fun aNewPlaceAppliesAtOnceAndAFailedMoveIsTriedAgain() = runBlocking {
         val id = task()
-        assertEquals(BackupPlaces.Result.Unfinished, places(Answer(code = 1)).change("cloud", "Apps/Syncline-Backup"))
+        assertEquals(BackupPlaces.Result.Unfinished, places(Answer(code = 1), Answer()).change("cloud", "Apps/Syncline-Backup"))
         assertEquals("Apps/Syncline-Backup/$id", database.tasks().get(id)!!.remoteBackup)
         assertEquals(setOf(".syncline-backup"), settings.moves("cloud"))
         // Nothing lies at the old place.
         assertEquals(BackupPlaces.Result.Done, places(Answer(output = listOf("[]"))).finish("cloud"))
         assertEquals(emptySet<String>(), settings.moves("cloud"))
+    }
+
+    @Test
+    fun aChosenPlaceIsMadeAtOnce() = runBlocking {
+        val rclone = FakeRclone(Answer(output = listOf("[]")), Answer())
+        BackupPlaces(settings, database, Storages(rclone)) { "[cloud]\ntype = webdav\n" }.change("cloud", "Apps/Syncline-Backup")
+        assertEquals(listOf("mkdir", "cloud:Apps/Syncline-Backup"), rclone.commands.last().arguments.take(2))
     }
 
     @Test
