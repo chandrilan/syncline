@@ -6,6 +6,11 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 
 ## Unreleased
 
+## 0.8.0 - 2026-12-27
+
+You can now choose where your cloud keeps deleted and overwritten files. After the update Syncline asks once and offers a
+folder inside `Apps`; "Skip" leaves everything as it is.
+
 ### Added
 
 - A backup folder in the cloud that you choose, under Storages. What was kept so far moves there.
