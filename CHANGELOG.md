@@ -6,6 +6,10 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 
 ## Unreleased
 
+## 0.8.1 - 2026-12-29
+
+A backup folder that you choose now appears in your cloud at once. Nothing to do after the update.
+
 ### Fixed
 
 - The page of a sync did not say which backup folder is on the phone and which in the cloud. The cloud now comes first.
