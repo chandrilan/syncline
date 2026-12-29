@@ -99,8 +99,10 @@ class PagePicturesTest : Pictures() {
         val runs = listOf(
             done.copy(id = 9), done.copy(id = 8, taskId = 1, startedAt = NOW - 4_000_000, created = 48, updated = 0, deleted = 0),
             done.copy(id = 7, startedAt = NOW - 90_000_000, state = RunState.Blocked, reason = Reason.TooManyDeletes), done.copy(id = 6, taskId = 3, created = 0, updated = 0, deleted = 0),
+            // Nothing changed, but something was left out, so it is not hidden.
+            done.copy(id = 5, taskId = 3, startedAt = NOW - 95_000_000, created = 0, updated = 0, deleted = 0),
         )
-        HistoryScreen(runs, Examples.safe.map { it.task }, null, {}) {}
+        HistoryScreen(runs, Examples.safe.map { it.task }, null, {}, leftOut = setOf(5)) {}
     }
 
     @Test fun conflict() = picture("conflict") {

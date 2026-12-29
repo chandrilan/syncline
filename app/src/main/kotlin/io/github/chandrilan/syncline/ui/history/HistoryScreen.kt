@@ -46,12 +46,13 @@ import java.util.Date
  * @param only the task to show, or null for all
  */
 @Composable
-fun HistoryScreen(runs: List<RunEntity>, tasks: List<TaskEntity>, only: Long?, onOnly: (Long?) -> Unit, bottomSpace: Dp = 96.dp, onOpen: (RunEntity) -> Unit) {
+fun HistoryScreen(runs: List<RunEntity>, tasks: List<TaskEntity>, only: Long?, onOnly: (Long?) -> Unit, bottomSpace: Dp = 96.dp, leftOut: Set<Long> = emptySet(), onOpen: (RunEntity) -> Unit) {
     var showQuiet by rememberSaveable { mutableStateOf(false) }
     val names = tasks.associate { it.id to it.name }
     val finished = remember(runs, only) { runs.filter { (only == null || it.taskId == only) && it.state != RunState.Running && it.state != RunState.Waiting } }
-    val quiet = finished.count(::isQuiet)
-    val shown = if (showQuiet) finished else finished.filterNot(::isQuiet)
+    fun quiet(run: RunEntity) = isQuiet(run) && run.id !in leftOut
+    val quiet = finished.count(::quiet)
+    val shown = if (showQuiet) finished else finished.filterNot(::quiet)
     PlainPage(stringResource(R.string.tab_history), bottomSpace = bottomSpace + 16.dp) {
         if (tasks.size > 1) part("chips") {
             Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
@@ -74,9 +75,9 @@ fun HistoryScreen(runs: List<RunEntity>, tasks: List<TaskEntity>, only: Long?, o
             part(run.id) {
                 if (newDay) Heading(dayName(run.startedAt))
                 val reason = run.reason
-                val what = if (reason != null && hasProblem(run)) stringResource(reasonTitle(reason)) else if (run.state == RunState.Interrupted) stringResource(R.string.history_stopped) else summary(run)
+                val what = if (reason != null && hasProblem(run)) stringResource(reasonTitle(reason)) else if (run.state == RunState.Interrupted) stringResource(R.string.history_stopped) else if (run.id in leftOut) stringResource(R.string.history_left_out) else summary(run)
                 val time = DateFormat.getTimeFormat(LocalContext.current).format(Date(run.startedAt))
-                Item(if (hasProblem(run) || run.conflicts > 0) Icons.Alert else if (run.state == RunState.Interrupted) Icons.Pause else Icons.Check, names[run.taskId].orEmpty(), "$time, $what") { onOpen(run) }
+                Item(if (hasProblem(run) || run.conflicts > 0 || run.id in leftOut) Icons.Alert else if (run.state == RunState.Interrupted) Icons.Pause else Icons.Check, names[run.taskId].orEmpty(), "$time, $what") { onOpen(run) }
             }
         }
         if (quiet > 0) part {

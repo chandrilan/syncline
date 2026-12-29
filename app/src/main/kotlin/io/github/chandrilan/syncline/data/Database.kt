@@ -114,6 +114,10 @@ interface RunDao {
     @Query("SELECT id FROM run")
     suspend fun ids(): List<Long>
 
+    /** The runs that could not sync everything, though nothing else may have happened in them. */
+    @Query("SELECT DISTINCT runId FROM change WHERE kind = 'LeftOut'")
+    fun observeLeftOut(): Flow<List<Long>>
+
     /** Files that both sides changed, according to the runs that are still known. */
     @Query("SELECT DISTINCT change.path FROM change JOIN run ON run.id = change.runId WHERE run.taskId = :taskId AND NOT run.preview AND change.kind = 'Conflict' ORDER BY change.path")
     suspend fun conflictPaths(taskId: Long): List<String>

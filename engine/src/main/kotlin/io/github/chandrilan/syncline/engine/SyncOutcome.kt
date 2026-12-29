@@ -22,7 +22,7 @@ public data class SyncReport(
     /** Files that could not be transferred, and the side that lacks them. Empty if the whole run was cut off. */
     val failed: Map<String, Side> = emptyMap(),
     /** Files and folders that stay in the cloud, because the phone takes their name for that of another one. */
-    val leftOut: Set<String> = emptySet(),
+    val leftOut: Map<String, Side> = emptyMap(),
 ) {
     public fun count(kind: Change.Kind, side: Side? = null): Int =
         changes.count { it.kind == kind && (side == null || it.side == side) }

@@ -120,4 +120,4 @@ fun SyncOutcome.changeRows(runId: Long): List<ChangeEntity> =
     report.changes.map { ChangeEntity(runId, it.side, it.path, ChangeKind.valueOf(it.kind.name)) } +
         report.conflicts.map { ChangeEntity(runId, Side.Local, it, ChangeKind.Conflict) } +
         report.failed.map { (path, side) -> ChangeEntity(runId, side, path, ChangeKind.Failed) } +
-        report.leftOut.map { ChangeEntity(runId, Side.Local, it, ChangeKind.LeftOut) }
+        report.leftOut.map { (path, side) -> ChangeEntity(runId, side, path, ChangeKind.LeftOut) }

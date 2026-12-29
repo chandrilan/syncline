@@ -122,7 +122,7 @@ class NamesTest {
         run()
         // Left out, as the phone has no room for them.
         world.put(Remote, "photo.jpg" to "another photo", "trip/a" to "another a")
-        assertEquals(setOf("photo.jpg", "trip"), run().leftOut)
+        assertEquals(mapOf("photo.jpg" to Remote, "trip" to Remote), run().leftOut)
         assertEquals(13, world.files(Local).size)
 
         // Now the phone takes over their names.

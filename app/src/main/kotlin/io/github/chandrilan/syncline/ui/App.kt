@@ -336,7 +336,8 @@ private class Pages(
                 )
                 Tab.History -> {
                     val runs by remember { app.database.runs().observeHistory(HISTORY) }.collectAsStateWithLifecycle(emptyList())
-                    HistoryScreen(runs, folders.map { it.task }, main.history, { go.home(main.copy(history = it)) }, bottom) { go.open(Screen.Run(it.id)) }
+                    val leftOut by remember { app.database.runs().observeLeftOut() }.collectAsStateWithLifecycle(emptyList())
+                    HistoryScreen(runs, folders.map { it.task }, main.history, { go.home(main.copy(history = it)) }, bottom, leftOut.toSet()) { go.open(Screen.Run(it.id)) }
                 }
                 Tab.Storages -> {
                     val free by produceState(emptyMap(), config) {

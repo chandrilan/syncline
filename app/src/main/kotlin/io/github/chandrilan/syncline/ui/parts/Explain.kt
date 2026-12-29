@@ -137,6 +137,6 @@ fun kindName(change: ChangeEntity): String = stringResource(
         ChangeKind.Deleted -> R.string.kind_deleted
         ChangeKind.Conflict -> R.string.kind_conflict
         ChangeKind.Failed -> if (change.side == Side.Local) R.string.kind_failed_phone else R.string.kind_failed_cloud
-        ChangeKind.LeftOut -> R.string.kind_left_out
+        ChangeKind.LeftOut -> if (change.side == Side.Local) R.string.kind_left_out_phone else R.string.kind_left_out
     },
 )

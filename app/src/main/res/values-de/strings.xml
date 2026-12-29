@@ -242,6 +242,7 @@
     <string name="kind_failed_phone">Nicht aufs Handy übertragen</string>
     <string name="kind_failed_cloud">Nicht in die Cloud übertragen</string>
     <string name="kind_left_out">Bleibt in der Cloud: heißt für das Handy wie eine andere Datei</string>
+    <string name="kind_left_out_phone">Bleibt auf dem Handy: heißt für die Cloud wie ein anderer Eintrag</string>
     <string name="which_version">Welche soll bleiben?</string>
     <string name="which_version_text">%1$s wurde an zwei Orten geändert.</string>
     <string name="version_number">Fassung %1$d</string>
@@ -311,6 +312,7 @@
     </plurals>
     <string name="history_quiet_hide">Läufe ohne Änderung ausblenden</string>
     <string name="history_stopped">Angehalten</string>
+    <string name="history_left_out">nicht alles synchronisiert</string>
     <string name="which_folders">Welche Ordner?</string>
     <string name="camera_preset">Kamera sichern</string>
     <string name="camera_preset_text">Alles vorausgefüllt: neue Fotos hochladen, nie löschen</string>

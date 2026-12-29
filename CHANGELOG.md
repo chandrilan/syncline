@@ -6,6 +6,12 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 
 ## Unreleased
 
+### Fixed
+
+- A run that had to leave something out, because two names count as the same one, was hidden in the history as a run without
+  changes. It now shows with a warning.
+- Such a file or folder on the phone was said to stay in the cloud.
+
 ## 0.8.1 - 2026-12-29
 
 A backup folder that you choose now appears in your cloud at once. Nothing to do after the update.

@@ -243,6 +243,7 @@
     <string name="kind_failed_phone">Not transferred to the phone</string>
     <string name="kind_failed_cloud">Not transferred to the cloud</string>
     <string name="kind_left_out">Stays in the cloud: for the phone it has the same name as another one</string>
+    <string name="kind_left_out_phone">Stays on the phone: for the cloud it has the same name as another one</string>
     <string name="which_version">Which one should stay?</string>
     <string name="which_version_text">%1$s was changed in two places.</string>
     <string name="version_number">Version %1$d</string>
@@ -312,6 +313,7 @@
     </plurals>
     <string name="history_quiet_hide">Hide runs without changes</string>
     <string name="history_stopped">Stopped</string>
+    <string name="history_left_out">not everything synced</string>
     <string name="which_folders">Which folders?</string>
     <string name="camera_preset">Back up the camera</string>
     <string name="camera_preset_text">All filled in: upload new photos, never delete</string>

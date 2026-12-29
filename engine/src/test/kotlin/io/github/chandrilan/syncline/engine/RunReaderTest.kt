@@ -91,7 +91,12 @@ class RunReaderTest {
         long.failed("open /docs/xxx: file name too long", "xxx")
         long.read(RcloneMessage(Level.Notice, "Duplicate object found in destination - ignoring", "photo.jpg", "*webdav.Object"))
         assertEquals(Problem.NameTooLong, long.problem())
-        assertEquals(SyncReport(failed = mapOf("xxx" to Local), leftOut = setOf("photo.jpg")), long.report())
+        assertEquals(SyncReport(failed = mapOf("xxx" to Local), leftOut = mapOf("photo.jpg" to Remote)), long.report())
+
+        // Two folders of the phone that the cloud would give one name.
+        val twice = RunReader(twoWay, dryRun = false)
+        twice.read(RcloneMessage(Level.Notice, "Duplicate directory found in source - ignoring", "a \"b\"", "*fs.Dir"))
+        assertEquals(mapOf("a \"b\"" to Local), twice.report().leftOut)
 
         val folder = RunReader(upload, dryRun = false)
         folder.failed("mkdir /docs/t: not a directory", "t/inner")

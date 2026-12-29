@@ -23,7 +23,7 @@ internal class RunReader(private val task: SyncTask, private val dryRun: Boolean
     private val movedAway = mutableSetOf<Pair<Side, String>>()
 
     private val failed = mutableMapOf<String, Side>()
-    private val leftOut = mutableSetOf<String>()
+    private val leftOut = mutableMapOf<String, Side>()
 
     val errors = mutableListOf<String>()
 
@@ -41,7 +41,7 @@ internal class RunReader(private val task: SyncTask, private val dryRun: Boolean
         // A copy names the file it reads, everything else the file it touches.
         val written = if (twoWay) side.other else target
         if (message.level == RcloneMessage.Level.Error && text.startsWith("Failed to copy")) failed[file] = written
-        if (DUPLICATE.containsMatchIn(text)) leftOut += file
+        DUPLICATE.find(text)?.let { leftOut[file] = holding(it.groupValues[2]) }
         if (dryRun) {
             // Without a common state bisync prints no plan, only what it left out.
             if (twoWay && !firstRun) return
@@ -72,6 +72,12 @@ internal class RunReader(private val task: SyncTask, private val dryRun: Boolean
             text == "Deleted" -> changes[side to file] = Kind.Deleted
             text.startsWith("Updated modification time") -> changes[written to file] = Kind.Updated
         }
+    }
+
+    /** The side of rclone's "source" or "destination". The source of bisync is its first path, the phone. */
+    private fun holding(end: String): Side {
+        val source = if (task.mode is SyncMode.Download) Side.Remote else Side.Local
+        return if (end == "source") source else source.other
     }
 
     private fun copied(side: Side, file: String, replaced: Boolean = false) {
@@ -191,7 +197,7 @@ internal class RunReader(private val task: SyncTask, private val dryRun: Boolean
 
     private companion object {
         const val NEW_CASE = "Fixed case by renaming to: "
-        val DUPLICATE = Regex("^Duplicate (object|directory) found in")
+        val DUPLICATE = Regex("^Duplicate (object|directory) found in (source|destination)")
         const val LOCAL_FILE = "*local.Object"
         val FOUND = Regex("""- Path([12]) +File (is new|was deleted|changed: .*?) +- (.*)""", RegexOption.DOT_MATCHES_ALL)
         val CONFLICT = Regex("""- WARNING +New or changed in both paths +- (.*)""", RegexOption.DOT_MATCHES_ALL)
