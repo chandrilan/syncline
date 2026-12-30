@@ -16,8 +16,8 @@ Stand: 30.12.2026 · veröffentlicht: 0.8.1
 | ✅ | **2. Neuer Motor** | Bewiesen: Der Sync verliert nichts | intern | 🟦🟦🟦 | 6 von 6 |
 | ✅ | **3. Neuer Android-Teil** | Läuft pünktlich im Hintergrund, übersteht Abbruch und Neustart | intern | 🟦🟦🟦 | 7 von 7 |
 | 🔨 | **4. Neue Oberfläche** | Eine richtig schicke, einfache App, in der alles bedienbar ist. Der alte Code ist weg | 0.5 | 🟦🟦🟦 | 10 von 11 |
-| 🔨 | **5. Probebetrieb** | 🏁 **Daily Driver** | 0.9 | 🟦🟦 + 2 Wochen | 1 von 4 |
-| 🔨 | **6. Feinschliff** | Fertige App, auch für andere | 1.0 | 🟦🟦 | 3 von 7 |
+| 🔨 | **5. Probebetrieb** | 🏁 **Daily Driver** | 0.9 | 🟦🟦 + 2 Wochen | 2 von 4 |
+| 🔨 | **6. Feinschliff** | Fertige App, auch für andere | 1.0 | 🟦🟦 | 4 von 6 |
 
 ✅ fertig und geprüft · 🔨 in Arbeit · 👉 als Nächstes · ⬜ offen.
 🟦 klein: eine einzelne Änderung · 🟦🟦 mittel: mehrere Änderungen mit Tests · 🟦🟦🟦 groß: ein ganzer Umbau. Größen sind geschätzt.
@@ -107,7 +107,7 @@ Du benutzt die App einfach. Prüfen und Protokollieren macht sie selbst.
 | | Aufgabe | Was es bedeutet | Wer | Arbeit |
 |:-:|---|---|---|---|
 | ✅ | Selbsttest in der App | Ein Knopf testet auf deinem Handy mit einem Wegwerf-Ordner alles: Änderungszeiten, SD-Karte, Löschen, Konflikt, Abbruch, Hintergrundlauf. Am Ende steht ein Bericht. Gebaut. Er findet absichtlich eingebaute Fehler und besteht mit echter Nextcloud, SFTP, SMB und S3 ([CI-Lauf 51212428695](https://github.com/chandrilan/syncline/actions/runs/51212428695)). Auf virtuellen Handys mit Android 13 und 17 besteht er auch bei geschlossener App ([CI-Lauf 51226491694](https://github.com/chandrilan/syncline/actions/runs/51226491694)). Nur der Abbruch ließ sich auf Android 17 nicht prüfen, die Übertragung war zu schnell. Auf deinem Handy hast du ihn mit einer früheren Version gemacht, alles war grün (von dir gemeldet am 24.12.2026) | Claude | 🟦🟦 |
-| 🔨 | Selbstüberwachung | Die App vergleicht regelmäßig beide Seiten und meldet verpasste Läufe mit Grund, etwa die Akku-Optimierung. Verglichen werden einmal am Tag nach einem Lauf Namen, Größen und Änderungszeiten, nicht der Inhalt. Zu spät heißt: mehr als eine Stunde. Gebaut und auf dem Rechner getestet. Es fehlt der Versuch auf einem Handy | Claude | 🟦🟦 |
+| ✅ | Selbstüberwachung | Die App vergleicht regelmäßig beide Seiten und meldet verpasste Läufe mit Grund, etwa die Akku-Optimierung. Verglichen werden einmal am Tag nach einem Lauf Namen, Größen und Änderungszeiten, nicht der Inhalt. Zu spät heißt: mehr als eine Stunde. Gebaut und getestet. Auf deinem Handy laut Fehlerbericht vom 29.12.2026: 80 von 80 Starts pünktlich, Wartezeiten mit Grund vermerkt, 3 Vergleiche beider Seiten | Claude | 🟦🟦 |
 | ⬜ | Zwei Wochen mit einer Kopie deiner Daten | Der Selbsttest ist bestanden, jetzt normal benutzen | **Du** | rund 5 Minuten |
 | ⬜ | Gefundene Fehler beheben | Jeder bekommt einen automatischen Test | Claude | offen |
 
@@ -117,10 +117,9 @@ Du benutzt die App einfach. Prüfen und Protokollieren macht sie selbst.
 
 | | Aufgabe | Arbeit |
 |:-:|---|---|
-| 🔨 | Design-Durchgang: Bewegung, Tablet, Vorlesefunktion, große Schrift. Alle Seiten sind mit doppelter Schriftgröße, auf Tablet-Breite und die Startseite im Querformat durchgesehen. Was abgeschnitten, verrutscht oder falsch vorgelesen war, ist behoben und mit Bildern und einem Test abgesichert (24.12.2026). Es fehlt ein Blick auf Bewegung und TalkBack auf deinem Handy | 🟦🟦 |
-| 🔨 | `docs/ANDROID-API-MATRIX.md` vollständig, Android 18 berücksichtigt. Alles, was sich mit der Doku und auf dem Rechner klären lässt, ist geklärt. Auf dem virtuellen Handy läuft die App auch dann, wenn ihr alle neuen Regeln von Android 18 aufgezwungen werden ([Handylauf 51487380410](https://github.com/chandrilan/syncline/actions/runs/51487380410), 24.12.2026). Es fehlen Versuche auf deinem Handy, und Android 18 ist noch nicht fertig | 🟦🟦 |
+| ✅ | Design-Durchgang: Bewegung, Tablet, Vorlesefunktion, große Schrift. Alle Seiten sind mit doppelter Schriftgröße, auf Tablet-Breite und die Startseite im Querformat durchgesehen. Was abgeschnitten, verrutscht oder falsch vorgelesen war, ist behoben und mit Bildern und einem Test abgesichert (24.12.2026). Bewegung und TalkBack werden nicht eigens auf deinem Handy geprüft (entschieden am 30.12.2026) | 🟦🟦 |
+| 🔨 | `docs/ANDROID-API-MATRIX.md` vollständig, Android 18 berücksichtigt. Alles, was sich mit der Doku und auf dem Rechner klären lässt, ist geklärt. Auf dem virtuellen Handy läuft die App auch dann, wenn ihr alle neuen Regeln von Android 18 aufgezwungen werden ([Handylauf 51487380410](https://github.com/chandrilan/syncline/actions/runs/51487380410), 24.12.2026). Versuche auf deinem Handy gibt es dafür nicht (entschieden am 30.12.2026). Es fehlt, dass Android 18 fertig ist | 🟦🟦 |
 | ✅ | Sicherheitsdurchsicht. Der ganze neue Code ist durchgesehen, jede gefundene Lücke mit Test behoben. Die Tests mit echten Servern und auf virtuellen Handys mit Android 13 und 17 sind grün ([CI-Lauf 51273517738](https://github.com/chandrilan/syncline/actions/runs/51273517738)). Verliert Android den Schlüssel für die Zugangsdaten, startet die App trotzdem, behält alle Syncs und bittet um eine neue Anmeldung (`ConfigStoreTest`). Ein entfernter Speicher gibt sein App-Passwort an die Nextcloud zurück (`RefusalTest`) | 🟦 |
-| ⬜ | Tempo und Akku mit deiner echten Ordnergröße messen und verbessern | 🟦🟦 |
 | ✅ | Kurzanleitung und F-Droid-Seite, Deutsch und Englisch: [Anleitung](ANLEITUNG.md), [Guide](GUIDE.md), neue Texte und je fünf Bilder (24.12.2026). Auf der F-Droid-Seite erscheinen sie mit dem nächsten Release | 🟦 |
 | ✅ | Sicherungsordner in der Cloud wählbar: neu in `Apps/Syncline-Backup`, sonst `.syncline`. Beim Ändern zieht das Aufbewahrte mit um. Mit Tests gebaut. Beim Versuch auf dem Handy fiel auf: Der neue Ordner war in der Cloud nicht zu sehen und Sicherungsordner fehlten in der Auswahl. Mit 0.8.1 behoben und am 29.12.2026 auf dem Handy bestätigt | 🟦🟦 |
 | ⬜ | Keine bekannten Datenverlust-Fehler offen, Tag `v1.0.0` | 🟦 |
