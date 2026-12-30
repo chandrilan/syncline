@@ -27,7 +27,8 @@ A change is ready when lint reports no errors and the unit tests pass. CI runs t
 
 ## Integration tests
 
-They run the engine with a real rclone against Nextcloud, SFTP, SMB and S3 in containers. CI does this on every push.
+They run the engine with a real rclone against Nextcloud, SFTP, SMB and S3 in containers. CI does this on every push. The random test and the tests on virtual phones
+run at night, or when you start `nightly.yml` by hand.
 Locally they need Docker and Go:
 
 ```sh
@@ -59,7 +60,8 @@ PATCH, and from 1.0.0 on a change that forces users to act raises MAJOR. `versio
 
 Maintainers only:
 
-1. CI and the latest nightly run are green for the commit to release.
+1. CI is green for the commit to release, and so is `nightly.yml`, started by hand for it. Only that run tests on virtual
+   phones.
 2. Set `versionName` in `app/build.gradle.kts`.
 3. In `CHANGELOG.md`, rename `Unreleased` to `<version> - <YYYY-MM-DD>` and start a new, empty `Unreleased`. The section
    becomes the release notes: one or two sentences on what matters most, then the lists. Known problems and what users

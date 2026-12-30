@@ -5,7 +5,7 @@ on:
   workflow_call:
     inputs:
       random-cases:
-        description: How many random cases to run
+        description: How many random cases to run. 0 skips the random test.
         type: number
         default: 8
       many-files:
@@ -34,6 +34,8 @@ jobs:
       fail-fast: false
       matrix:
         tests: [BasicSyncTest, InterruptionTest, NamesTest, PreviewTest, RefusalTest, RandomTest, ComparisonTest, SelfTestTest, SolveConflictTest, StorageTest]
+        exclude:
+          - tests: ${{ inputs.random-cases == 0 && 'RandomTest' || 'none' }}
         include:
           - tests: ${{ inputs.many-files > 0 && 'ManyFilesTest' || 'BasicSyncTest' }}
     steps:

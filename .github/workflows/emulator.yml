@@ -1,4 +1,4 @@
-# Tests on virtual phones. CI runs a small choice on every push, the nightly run all of them.
+# Tests on virtual phones. They take about an hour, so only the nightly run starts them.
 name: Emulator tests
 
 on:

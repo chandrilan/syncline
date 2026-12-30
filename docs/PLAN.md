@@ -1,6 +1,6 @@
 # Plan: Syncline
 
-Stand: 29.12.2026 · veröffentlicht: 0.8.1
+Stand: 30.12.2026 · veröffentlicht: 0.8.1
 
 **Das Ziel:** Ordner auf dem Handy und in der Nextcloud bleiben gleich. Von allein, ohne Datenverlust, und man versteht jederzeit, was passiert ist.
 
@@ -62,7 +62,7 @@ Reines Kotlin ohne Android. Läuft und testet sich auf jedem Rechner.
 | ✅ | Sync bei neuen Dateien | Fotos gehen kurz nach der Aufnahme hoch, nicht erst nachts | 🟦🟦 |
 | ✅ | Sicherheitsnetz | Pflicht-Probelauf vor dem ersten Bisync, strenge Löschgrenze, Sicherungsordner für Gelöschtes und Überschriebenes | 🟦🟦 |
 | ✅ | Neue Benachrichtigungen | Leise bei Erfolg, laut bei Problemen, mit funktionierendem „Wiederholen“ | 🟦 |
-| ✅ | Virtuelle Handys im automatischen Test | Android 13 bis 17, dazu die Beta von 18. Zwei bei jedem Push, alle nachts | 🟦🟦 |
+| ✅ | Virtuelle Handys im automatischen Test | Android 13 bis 17, dazu die Beta von 18. Nachts und vor einer neuen Version | 🟦🟦 |
 
 **Nachweis (23.12.2026)**
 
@@ -256,8 +256,8 @@ Dazu im alten Code gefunden: Zeitpläne vergleichen nur die Minute (ein Plan fü
 | Ebene | Was | Wann |
 |---|---|---|
 | **A. Regeln** | Befehle, Regeln, Meldungen lesen, Ablauf mit Test-rclone. Sekunden | bei jedem Push |
-| **B. Echtes rclone** | S1 bis S10 und Zufallstest gegen einen Nextcloud-Container, dazu S1 bis S4 gegen SFTP, SMB und S3. Der Zufallstest läuft auch auf einem Speicher mit den Regeln des Handys (S11). Der Startwert steht im Log, jeder Fehlschlag ist wiederholbar | bei jedem Push, nachts länger und mit der neuesten rclone-Version |
-| **C. Emulator** | Zeitplan, Neustart, Abbruch, Berechtigungen, Änderungszeiten auf `/sdcard`. Die Oberfläche wird automatisch durchgeklickt und mit gespeicherten Bildern verglichen: hell, dunkel, große Schrift, Tablet | bei jedem Push Android 13 und 17, nachts alle Versionen |
+| **B. Echtes rclone** | S1 bis S10 und Zufallstest gegen einen Nextcloud-Container, dazu S1 bis S4 gegen SFTP, SMB und S3. Der Zufallstest läuft auch auf einem Speicher mit den Regeln des Handys (S11). Der Startwert steht im Log, jeder Fehlschlag ist wiederholbar | bei jedem Push, der Zufallstest nur nachts. Nachts länger und mit der neuesten rclone-Version |
+| **C. Emulator** | Zeitplan, Neustart, Abbruch, Berechtigungen, Änderungszeiten auf `/sdcard`. Die Oberfläche wird automatisch durchgeklickt und mit gespeicherten Bildern verglichen: hell, dunkel, große Schrift, Tablet | nachts und vor einer neuen Version |
 | **D. Echtes Handy** | Der Selbsttest der App. Ein Tipp, der Rest läuft allein | vor größeren Releases |
 
 | Nr. | Prüfung | Erwartung |

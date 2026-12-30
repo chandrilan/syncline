@@ -17,7 +17,7 @@ env:
 
 concurrency:
   group: ci-${{ github.ref }}
-  # The virtual phones need an hour. A new push waits for them, and of several that wait only the latest runs.
+  # A new push waits for the one before it, and of several that wait only the latest runs.
   cancel-in-progress: false
 
 jobs:
@@ -79,10 +79,6 @@ jobs:
   integration:
     name: Real servers
     uses: ./.github/workflows/integration.yml
-
-  emulator:
-    name: Virtual phones
-    uses: ./.github/workflows/emulator.yml
     with:
-      # The oldest and the newest Android. All others run at night.
-      images: '["android-33;default;x86_64", "android-37.2;default;x86_64"]'
+      # The random test and the virtual phones take long and run at night, see nightly.yml.
+      random-cases: 0
