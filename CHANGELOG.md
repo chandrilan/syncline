@@ -6,6 +6,10 @@ A release is the git tag `v<version>`; its notes are the matching section below.
 
 ## Unreleased
 
+## 0.8.2 - 2026-12-30
+
+The history no longer hides a run that had to leave a file or folder out. Nothing to do after the update.
+
 ### Fixed
 
 - A run that had to leave something out, because two names count as the same one, was hidden in the history as a run without
