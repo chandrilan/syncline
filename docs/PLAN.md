@@ -8,16 +8,16 @@ Stand: 30.12.2026 · veröffentlicht: 0.8.1
 
 ## 1. Wo stehen wir?
 
-**3 von 6 Etappen geschafft.** Die neue Oberfläche ist gebaut und auf dem Handy ausprobiert, nur das Verbinden mit der Nextcloud dauert noch zu lange. Als Nächstes: der Probebetrieb. Seine Werkzeuge sind gebaut.
+**3 von 6 Etappen geschafft.** Die neue Oberfläche ist gebaut und auf dem Handy ausprobiert. Jetzt läuft der Probebetrieb: die App zwei Wochen lang normal benutzen.
 
 | | Etappe | Was du danach hast | Version | Arbeit | Erledigt |
 |:-:|---|---|---|---|---|
 | ✅ | **1. Fundament** | Eigene, schlanke App, die sich installieren lässt | 0.1.0 | 🟦🟦🟦 | 4 von 4 |
 | ✅ | **2. Neuer Motor** | Bewiesen: Der Sync verliert nichts | intern | 🟦🟦🟦 | 6 von 6 |
 | ✅ | **3. Neuer Android-Teil** | Läuft pünktlich im Hintergrund, übersteht Abbruch und Neustart | intern | 🟦🟦🟦 | 7 von 7 |
-| 🔨 | **4. Neue Oberfläche** | Eine richtig schicke, einfache App, in der alles bedienbar ist. Der alte Code ist weg | 0.5 | 🟦🟦🟦 | 10 von 11 |
+| 🔨 | **4. Neue Oberfläche** | Eine richtig schicke, einfache App, in der alles bedienbar ist. Der alte Code ist weg | 0.5 | 🟦🟦🟦 | 11 von 11 |
 | 🔨 | **5. Probebetrieb** | 🏁 **Daily Driver** | 0.9 | 🟦🟦 + 2 Wochen | 2 von 4 |
-| 🔨 | **6. Feinschliff** | Fertige App, auch für andere | 1.0 | 🟦🟦 | 4 von 6 |
+| 🔨 | **6. Feinschliff** | Fertige App, auch für andere | 1.0 | 🟦🟦 | 5 von 6 |
 
 ✅ fertig und geprüft · 🔨 in Arbeit · 👉 als Nächstes · ⬜ offen.
 🟦 klein: eine einzelne Änderung · 🟦🟦 mittel: mehrere Änderungen mit Tests · 🟦🟦🟦 groß: ein ganzer Umbau. Größen sind geschätzt.
@@ -89,7 +89,7 @@ Reines Kotlin ohne Android. Läuft und testet sich auf jedem Rechner.
 | ✅ | Klickbarer Entwurf | Du siehst und änderst die App, bevor sie programmiert wird. [prototype.html](design/prototype.html), am 22.12.2026 von dir angenommen | 🟦🟦 |
 | ✅ | Designsystem | Farben, Schrift, Formen, Bewegung und Bausteine, hell und dunkel, einmal festgelegt. Bei jedem Test werden alle Seiten gezeichnet und mit [gespeicherten Bildern](../app/src/test/pictures) verglichen | 🟦🟦 |
 | ✅ | Startseite | Eine Zeile pro Ordner: alles gut, läuft gerade, braucht dich. Belegt mit Bildern für hell, dunkel, Systemfarben, große Schrift, viele Ordner und jeden Zustand | 🟦🟦 |
-| 🔨 | Nextcloud verbinden | Anmelden im Browser, kein Passwort in der App. WebDAV per Formular. Gebaut, der Ablauf ist gegen einen nachgebauten Server getestet. Am 23.12.2026 auf einem Pixel 9a mit einer echten Nextcloud angemeldet. Dabei fehlte die Rückmeldung beim Suchen, und die Suche blieb manchmal hängen. Mit 0.7.1 öffnet sich der Browser beim ersten Mal, braucht aber noch rund 10 Sekunden. Mit 0.7.2 ist es genauso. Die App misst jetzt, was so lange dauert, und schreibt es in den Fehlerbericht | 🟦🟦 |
+| ✅ | Nextcloud verbinden | Anmelden im Browser, kein Passwort in der App. WebDAV per Formular. Gebaut, der Ablauf ist gegen einen nachgebauten Server getestet. Am 23.12.2026 auf einem Pixel 9a mit einer echten Nextcloud angemeldet. Dabei fehlte die Rückmeldung beim Suchen, und die Suche blieb manchmal hängen. Mit 0.7.1 öffnet sich der Browser beim ersten Mal, braucht aber noch rund 10 Sekunden. Mit 0.7.2 ist es genauso. Die App misst jetzt, was so lange dauert, und schreibt es in den Fehlerbericht. Die 10 Sekunden bleiben so (von dir entschieden am 29.12.2026) | 🟦🟦 |
 | ✅ | SFTP, SMB, S3 und Ähnliche verbinden | Die App baut die Formulare aus rclones eigener Anbieterliste. Google Drive, OneDrive und Dropbox sind ausgegraut: „noch nicht unterstützt“. Gebaut, die Formulare sind getestet. Der Betreiber hat keinen solchen Speicher (23.12.2026), deshalb bleibt es bei den Testservern, gegen die Sync und Selbsttest laufen | 🟦🟦 |
 | ✅ | Sync einrichten | In drei Schritten: Ordner, Richtung, wann. „Erweitert“: Filter, Löschgrenze, Konfliktregel, Sicherungsordner, WLAN, Laden, Folge-Sync. Gebaut und auf dem Handy benutzt. Ein Sync, dessen Vorschau löschen wollte, ließ sich nicht einrichten. Das ist behoben und klappt auf dem Handy (23.12.2026, Hochladen mit Löschen). Beim ersten Start lassen sich Speicher und Ordner mit „Später einrichten“ überspringen | 🟦🟦 |
 | ✅ | Verlauf und Fehler | Was wurde kopiert, geändert, gelöscht. Fehler mit Lösung statt Code. Jeder Fehler des Motors hat einen Text und mindestens einen Knopf, das erzwingt der Compiler | 🟦🟦 |
@@ -118,7 +118,7 @@ Du benutzt die App einfach. Prüfen und Protokollieren macht sie selbst.
 | | Aufgabe | Arbeit |
 |:-:|---|---|
 | ✅ | Design-Durchgang: Bewegung, Tablet, Vorlesefunktion, große Schrift. Alle Seiten sind mit doppelter Schriftgröße, auf Tablet-Breite und die Startseite im Querformat durchgesehen. Was abgeschnitten, verrutscht oder falsch vorgelesen war, ist behoben und mit Bildern und einem Test abgesichert (24.12.2026). Bewegung und TalkBack werden nicht eigens auf deinem Handy geprüft (entschieden am 30.12.2026) | 🟦🟦 |
-| 🔨 | `docs/ANDROID-API-MATRIX.md` vollständig, Android 18 berücksichtigt. Alles, was sich mit der Doku und auf dem Rechner klären lässt, ist geklärt. Auf dem virtuellen Handy läuft die App auch dann, wenn ihr alle neuen Regeln von Android 18 aufgezwungen werden ([Handylauf 51487380410](https://github.com/chandrilan/syncline/actions/runs/51487380410), 24.12.2026). Versuche auf deinem Handy gibt es dafür nicht (entschieden am 30.12.2026). Es fehlt, dass Android 18 fertig ist | 🟦🟦 |
+| ✅ | `docs/ANDROID-API-MATRIX.md` vollständig, Android 18 berücksichtigt. Alles, was sich mit der Doku und auf dem Rechner klären lässt, ist geklärt. Auf dem virtuellen Handy läuft die App auch dann, wenn ihr alle neuen Regeln von Android 18 aufgezwungen werden ([Handylauf 51487380410](https://github.com/chandrilan/syncline/actions/runs/51487380410), 24.12.2026). Versuche auf deinem Handy gibt es dafür nicht (entschieden am 30.12.2026). 1.0 wartet nicht auf das fertige Android 18, was sich dort noch ändert, kommt mit einem späteren Update (von dir entschieden am 30.12.2026) | 🟦🟦 |
 | ✅ | Sicherheitsdurchsicht. Der ganze neue Code ist durchgesehen, jede gefundene Lücke mit Test behoben. Die Tests mit echten Servern und auf virtuellen Handys mit Android 13 und 17 sind grün ([CI-Lauf 51273517738](https://github.com/chandrilan/syncline/actions/runs/51273517738)). Verliert Android den Schlüssel für die Zugangsdaten, startet die App trotzdem, behält alle Syncs und bittet um eine neue Anmeldung (`ConfigStoreTest`). Ein entfernter Speicher gibt sein App-Passwort an die Nextcloud zurück (`RefusalTest`) | 🟦 |
 | ✅ | Kurzanleitung und F-Droid-Seite, Deutsch und Englisch: [Anleitung](ANLEITUNG.md), [Guide](GUIDE.md), neue Texte und je fünf Bilder (24.12.2026). Auf der F-Droid-Seite erscheinen sie mit dem nächsten Release | 🟦 |
 | ✅ | Sicherungsordner in der Cloud wählbar: neu in `Apps/Syncline-Backup`, sonst `.syncline`. Beim Ändern zieht das Aufbewahrte mit um. Mit Tests gebaut. Beim Versuch auf dem Handy fiel auf: Der neue Ordner war in der Cloud nicht zu sehen und Sicherungsordner fehlten in der Auswahl. Mit 0.8.1 behoben und am 29.12.2026 auf dem Handy bestätigt | 🟦🟦 |
