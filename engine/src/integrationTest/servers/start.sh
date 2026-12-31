@@ -6,9 +6,11 @@ rclone=$(realpath "$1")
 conf=$(realpath -m "$2")
 cd "$(dirname "$0")"
 # Every source of the official images limits downloads per address, and CI shares its addresses with others.
-for OFFICIAL_IMAGES in docker.io/library public.ecr.aws/docker/library mirror.gcr.io/library none; do
-  if [ $OFFICIAL_IMAGES = none ]; then echo "The images could not be loaded"; exit 1; fi
-  export OFFICIAL_IMAGES
+# linuxserver publishes the same SFTP image in two places. Each line is one attempt: official images, SFTP image.
+for sources in 'docker.io/library ghcr.io/linuxserver' 'public.ecr.aws/docker/library docker.io/linuxserver' \
+  'mirror.gcr.io/library ghcr.io/linuxserver' none; do
+  if [ "$sources" = none ]; then echo "The images could not be loaded"; exit 1; fi
+  export OFFICIAL_IMAGES="${sources% *}" LINUXSERVER_IMAGES="${sources#* }"
   docker compose pull --quiet --policy missing && break
   # The other images have only one source, which may be overloaded for a moment.
   sleep 30

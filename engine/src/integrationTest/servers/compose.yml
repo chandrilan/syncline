@@ -44,7 +44,7 @@ services:
     entrypoint: sh -c 'mkdir -p /data/bucket && exec /usr/local/bin/versitygw posix /data'
 
   sftp:
-    image: ghcr.io/linuxserver/openssh-server:10.3_p1-r2-ls248
+    image: ${LINUXSERVER_IMAGES:-ghcr.io/linuxserver}/openssh-server:10.3_p1-r2-ls248
     ports: ['127.0.0.1:2222:2222']
     environment:
       USER_NAME: tester
