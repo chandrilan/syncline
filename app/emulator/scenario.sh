@@ -389,7 +389,8 @@ if [ "$sdk" -ge 37 ]; then
   echo "limit for the app: $("$adb" shell am memory-limiter manual "$main" 8 2>&1 | head -1)"
   sleep 10
   echo "MEASURED 10 s after the limits: app alive $(alive "$main"), rclone alive $(alive "$child")"
-  "$adb" logcat -d | grep "MemoryLimiter: onLimitExceeded.*uid=$uid" || fail "the app never went over the limit, so this proves nothing"
+  # Android notes it, unless the kernel is quicker and ends the app at the limit itself.
+  "$adb" logcat -d | grep -E "(MemoryLimiter: onLimitExceeded|oom-kill: *constraint=CONSTRAINT_MEMCG).*uid=$uid\b" || fail "the app never went over the limit, so this proves nothing"
   await_files 900 "^$run Manual Succeeded"
   same || fail "not equal after the memory limit: $(tail -20 "$work/check.log")"
   "$adb" shell am memory-limiter manual -u "$uid" none > /dev/null 2>&1 || true
